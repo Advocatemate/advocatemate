@@ -9,10 +9,10 @@ import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../favourites/favourites_screen.dart';
 import '../live_courts/favourite_live.dart';
-import '../live_courts/favourite_live_view.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 
-/// Home: the user's favourite advocates, each with today's matters sorted by item number across courts.
+/// Home: the user's favourite advocates, each a compact card (as in the owner's reference): today's
+/// matter and court counts, the courts in item-number order, and View Details for the full list.
 class FavouriteAdvocatesSection extends ConsumerWidget {
   const FavouriteAdvocatesSection({super.key});
 
@@ -111,16 +111,12 @@ class _AdvocateCard extends ConsumerWidget {
         children: [
           Text(l.mattersAndCourts(cases.length, courts.length), style: note),
           const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [for (final c in courts) _CourtPill(l.court(c))],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          for (final (i, c) in cases.indexed) ...[
-            if (i > 0) Divider(height: 1, color: tk.cardBorder),
-            _CaseRow(listing: c),
-          ],
         ],
       ),
       AsyncError() => Row(
@@ -143,11 +139,9 @@ class _AdvocateCard extends ConsumerWidget {
             name,
             style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 2),
-          Text('${l.advocateCode}: ${fav.advocateCode}', style: t.textTheme.bodySmall),
           const SizedBox(height: AppSpacing.sm),
           body,
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton.tonal(
@@ -184,80 +178,6 @@ class _CourtPill extends StatelessWidget {
         border: Border.all(color: tk.cardBorder),
       ),
       child: Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary)),
-    );
-  }
-}
-
-/// One matter: item badge, case number, court and list, parties. Tapping opens the case.
-class _CaseRow extends StatelessWidget {
-  const _CaseRow({required this.listing});
-  final AdvocateListing listing;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final t = Theme.of(context);
-    final tk = context.tokens;
-    final c = listing;
-    final parties = [
-      if (c.petitioner != null) c.petitioner!,
-      if (c.respondent != null) '${l.versus} ${c.respondent!}',
-    ].join(' ');
-    return InkWell(
-      key: Key('homeFavCase-${c.courtNo}-${c.itemNo}-${c.caseNumber ?? c.rawCase}'),
-      onTap: () => openListingCase(context, c),
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              constraints: const BoxConstraints(minWidth: 50),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              decoration: BoxDecoration(color: tk.goldSoft, borderRadius: BorderRadius.circular(AppSpacing.radiusSm)),
-              child: Semantics(
-                label: l.itemNo(c.itemNo),
-                excludeSemantics: true,
-                child: Column(
-                  children: [
-                    Text('ITEM', style: t.textTheme.labelSmall?.copyWith(color: tk.goldText, fontSize: 9, letterSpacing: 1.1)),
-                    Text(
-                      c.itemNo,
-                      style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    c.caseNumber ?? c.rawCase,
-                    style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [l.court(c.courtNo), c.listType, if (c.application != null) c.application!].join(' · '),
-                    style: t.textTheme.labelMedium?.copyWith(color: tk.goldText),
-                  ),
-                  if (parties.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(parties, style: t.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  ],
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4, left: 4),
-              child: Icon(AppIcons.chevronRight, size: 18, color: tk.textTertiary),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

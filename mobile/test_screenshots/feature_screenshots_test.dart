@@ -127,7 +127,7 @@ void main() {
     await pumpApp(tester, deps, goTo: '/');
     await tester.scrollUntilVisible(find.byKey(const Key('homeFavouriteAdvocates')), 400,
         scrollable: find.byType(Scrollable).first);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
     await _shot(tester, '2_home_favourite_advocates');
   });
 

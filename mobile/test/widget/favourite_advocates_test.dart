@@ -47,27 +47,29 @@ double _y(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
 bool _opened(TestDeps deps, String caseId) => deps.backend.paths().any((p) => p.contains('/cases/$caseId'));
 
 void main() {
-  testWidgets('Home lists favourite advocates with their cases by item number; a case opens its details',
+  testWidgets('Home shows a compact card per favourite advocate; View Details opens the sorted list',
       (tester) async {
     final deps = await _depsWithFavourite();
     await pumpApp(tester, deps, goTo: '/');
     final card = find.byKey(const Key('homeFav-12345'));
     await tester.scrollUntilVisible(card, 300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
+    expect(find.descendant(of: card, matching: find.text('ADVOCATE ONE')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('3 matters · 2 courts')), findsOneWidget);
+    // Courts in item-number order: item 1 is in Court 3, item 28.1 in Court 1.
+    final c3 = find.descendant(of: card, matching: find.text('Court 3'));
+    final c1 = find.descendant(of: card, matching: find.text('Court 1'));
+    expect(tester.getTopLeft(c3).dx < tester.getTopLeft(c1).dx, isTrue);
+    // No case list on Home, as in the reference.
+    expect(find.descendant(of: card, matching: find.text('WP/11111/2026')), findsNothing);
 
-    final first = find.byKey(const Key('homeFavCase-3-1-WP/11111/2026'));
-    final second = find.byKey(const Key('homeFavCase-1-28.1-WP(PIL)/22/2025'));
-    final third = find.byKey(const Key('homeFavCase-3-59-CMA/506/2012'));
-    await tester.scrollUntilVisible(third, 200, scrollable: find.byType(Scrollable).first);
+    final details = find.byKey(const Key('homeFavDetails-12345'));
+    await tester.ensureVisible(details);
     await tester.pumpAndSettle();
-    // 1 (Court 3) < 28.1 (Court 1) < 59 (Court 3): one order across courts.
-    expect(_y(tester, first) < _y(tester, second) && _y(tester, second) < _y(tester, third), isTrue);
-
-    await tester.tap(first);
+    await tester.tap(details);
     await tester.pumpAndSettle();
-    expect(_opened(deps, 'c1'), isTrue);
-    expect(_opened(deps, 'c2') || _opened(deps, 'c3'), isFalse);
+    expect(find.text('Sorted by item number across all courts'), findsOneWidget);
+    expect(find.text('WP/11111/2026'), findsOneWidget);
   });
 
   testWidgets('Home shows an empty state without favourite advocates', (tester) async {
