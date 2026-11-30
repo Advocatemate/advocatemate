@@ -780,4 +780,121 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get caseCompleted => 'కేసు పూర్తయింది';
+
+  @override
+  String liveOfficeChip(int count) {
+    return 'ఆఫీస్ · $count';
+  }
+
+  @override
+  String liveAlertsChip(int count) {
+    return 'కస్టమ్ అలర్ట్‌లు · $count';
+  }
+
+  @override
+  String get customAlertButton => 'కస్టమ్ అలర్ట్';
+
+  @override
+  String get addCustomAlert => 'కస్టమ్ అలర్ట్ జోడించండి';
+
+  @override
+  String hearingDate(String date) {
+    return 'విచారణ తేదీ: $date';
+  }
+
+  @override
+  String get courtLabel => 'కోర్టు';
+
+  @override
+  String get itemNumberLabel => 'అంశం సంఖ్య';
+
+  @override
+  String get customAlertItemHelp =>
+      'బోర్డు లేదా కాజ్ లిస్ట్‌లో చూపిన అంశాన్నే ఉపయోగించండి, ఉదా. 36, 24.1 లేదా S-3.';
+
+  @override
+  String get optionalLabel => 'ఐచ్ఛిక లేబుల్';
+
+  @override
+  String get saveAlert => 'అలర్ట్ సేవ్ చేయండి';
+
+  @override
+  String get customAlertCourtRequired => 'కోర్టును ఎంచుకోండి.';
+
+  @override
+  String get customAlertItemInvalid =>
+      'అంశం సంఖ్యను చూపిన విధంగానే నమోదు చేయండి, ఉదా. 36 లేదా 24.1.';
+
+  @override
+  String get customAlertSaved => 'కస్టమ్ అలర్ట్ సేవ్ అయింది.';
+
+  @override
+  String get noCustomAlerts =>
+      'ఈరోజు కస్టమ్ అలర్ట్‌లు లేవు. కోర్టు ఒక అంశానికి చేరువవుతున్నప్పుడు తెలుసుకోవడానికి ఒకటి జోడించండి.';
+
+  @override
+  String get liveColLabel => 'లేబుల్';
+
+  @override
+  String get customAlertsHint =>
+      'బోర్డు 5 అంశాల లోపు, 2 అంశాల లోపు ఉన్నప్పుడు మరియు అంశానికి చేరినప్పుడు మీకు తెలియజేస్తాము. అలర్ట్ తొలగించడానికి వరుసను నొక్కండి.';
+
+  @override
+  String get customAlertSheetNote =>
+      'నోటిఫికేషన్‌లు APHC డిస్‌ప్లే బోర్డు నుండి వస్తాయి: 5 అంశాల లోపు, 2 అంశాల లోపు, మరియు ఈ అంశానికి చేరినప్పుడు.';
+
+  @override
+  String get deleteAlert => 'అలర్ట్ తొలగించండి';
+
+  @override
+  String get officeNoMattersToday =>
+      'ఈరోజు మీ ఇష్టమైన న్యాయవాదులకు ట్రాక్ చేసిన కేసులు లేవు.';
+
+  @override
+  String get liveColStatus => 'స్థితి';
+
+  @override
+  String get liveColBench => 'బెంచ్';
+
+  @override
+  String get allCourtsTableHint =>
+      'కోర్టు రోజువారీ కాజ్ లిస్ట్ తెరవడానికి కోర్టును నొక్కండి.';
+
+  @override
+  String get goodMorning => 'శుభోదయం';
+
+  @override
+  String get goodAfternoon => 'శుభ మధ్యాహ్నం';
+
+  @override
+  String get goodEvening => 'శుభ సాయంత్రం';
+
+  @override
+  String trackedMattersToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ట్రాక్ చేసిన కేసులు ఉన్నాయి',
+      one: '1 ట్రాక్ చేసిన కేసు ఉంది',
+      zero: 'ట్రాక్ చేసిన కేసులు లేవు',
+    );
+    return 'ఈరోజు మీకు $_temp0.';
+  }
+
+  @override
+  String get trackedMattersChecking =>
+      'ఈరోజు ట్రాక్ చేసిన కేసులను తనిఖీ చేస్తున్నాము…';
+
+  @override
+  String get officePdfPrompt =>
+      'ఈరోజు సమగ్ర ఆఫీస్ PDF రూపొందించండి లేదా డౌన్‌లోడ్ చేయండి';
+
+  @override
+  String get officePdf => 'ఆఫీస్ PDF';
+
+  @override
+  String get liveInSession => 'విచారణలో';
+
+  @override
+  String get liveCourtsShort => 'ప్రత్యక్ష కోర్టులు';
 }

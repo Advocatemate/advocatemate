@@ -135,3 +135,14 @@ def court_paces(db: Session, list_date: date | None = None) -> dict[str, float]:
         if items >= _MIN_ITEMS_FOR_PACE:
             out[court_no] = round(sum(s[0] for s in steps) / items, 2)
     return out
+
+
+def completed_items(db: Session, list_date: date | None = None) -> dict[str, list[str]]:
+    """court_no -> items the board confirmed as completed today, as the board writes them ("D-29")."""
+    list_date = list_date or court_date()
+    out: dict[str, list[str]] = {}
+    for o in db.scalars(select(BoardItemObservation).where(BoardItemObservation.list_date == list_date,
+                                                           BoardItemObservation.outcome == "completed")
+                        .order_by(BoardItemObservation.outcome_at)):
+        out.setdefault(o.court_no, []).append(f"{o.list_prefix}-{o.item_no}")
+    return out

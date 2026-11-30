@@ -779,4 +779,119 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get caseCompleted => 'Case Completed';
+
+  @override
+  String liveOfficeChip(int count) {
+    return 'OFFICE · $count';
+  }
+
+  @override
+  String liveAlertsChip(int count) {
+    return 'CUSTOM ALERTS · $count';
+  }
+
+  @override
+  String get customAlertButton => 'Custom Alert';
+
+  @override
+  String get addCustomAlert => 'Add Custom Alert';
+
+  @override
+  String hearingDate(String date) {
+    return 'Hearing date: $date';
+  }
+
+  @override
+  String get courtLabel => 'Court';
+
+  @override
+  String get itemNumberLabel => 'Item number';
+
+  @override
+  String get customAlertItemHelp =>
+      'Use the exact item shown on the board or cause list, e.g. 36, 24.1 or S-3.';
+
+  @override
+  String get optionalLabel => 'Optional label';
+
+  @override
+  String get saveAlert => 'Save Alert';
+
+  @override
+  String get customAlertCourtRequired => 'Choose a court.';
+
+  @override
+  String get customAlertItemInvalid =>
+      'Enter the item number exactly as shown, e.g. 36 or 24.1.';
+
+  @override
+  String get customAlertSaved => 'Custom alert saved.';
+
+  @override
+  String get noCustomAlerts =>
+      'No custom alerts for today. Add one to be told as the court approaches an item.';
+
+  @override
+  String get liveColLabel => 'Label';
+
+  @override
+  String get customAlertsHint =>
+      'You are notified when the board is within 5 items, within 2 items, and when it reaches the item. Tap a row to remove an alert.';
+
+  @override
+  String get customAlertSheetNote =>
+      'Notifications come from the APHC display board: within 5 items, within 2 items, and when it reaches this item.';
+
+  @override
+  String get deleteAlert => 'Delete alert';
+
+  @override
+  String get officeNoMattersToday =>
+      'No tracked matters for your favourite advocates today.';
+
+  @override
+  String get liveColStatus => 'Status';
+
+  @override
+  String get liveColBench => 'Bench';
+
+  @override
+  String get allCourtsTableHint => 'Tap a court to open its daily cause list.';
+
+  @override
+  String get goodMorning => 'Good morning';
+
+  @override
+  String get goodAfternoon => 'Good afternoon';
+
+  @override
+  String get goodEvening => 'Good evening';
+
+  @override
+  String trackedMattersToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracked matters',
+      one: '1 tracked matter',
+      zero: 'no tracked matters',
+    );
+    return 'You have $_temp0 today.';
+  }
+
+  @override
+  String get trackedMattersChecking => 'Checking today\'s tracked matters…';
+
+  @override
+  String get officePdfPrompt =>
+      'Generate or download today\'s comprehensive office PDF';
+
+  @override
+  String get officePdf => 'Office PDF';
+
+  @override
+  String get liveInSession => 'In session';
+
+  @override
+  String get liveCourtsShort => 'Live Courts';
 }

@@ -153,3 +153,22 @@ class CaseDetailsQuery(_In):
 
 class DateParam(BaseModel):
     value: date
+
+
+# ------------------------------------------------------------------ custom alerts
+class CustomAlertIn(_In):
+    court_no: str = Field(min_length=1, max_length=4, pattern=r"^\d+$")
+    # The exact item as shown on the board or cause list: "36", "24.1", "D-36" or "S-3".
+    item_no: str = Field(min_length=1, max_length=12, pattern=r"^(?:[DdSs]\s*-\s*)?\d{1,4}(?:\.\d{1,3})?$")
+    label: str | None = Field(default=None, max_length=80)
+    list_date: date | None = None  # hearing date; default today
+
+
+class CustomAlertOut(BaseModel):
+    id: str
+    list_date: date
+    court_no: str
+    list_prefix: str
+    item_no: str
+    label: str | None
+    created_at: datetime

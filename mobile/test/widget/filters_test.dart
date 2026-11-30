@@ -16,22 +16,22 @@ void main() {
     expect(find.descendant(of: all, matching: find.text('All')), findsOneWidget);
     expect(find.text('Filters'), findsNothing);
     expect(_chipSelected(tester, all), isTrue);
-    expect(find.text('Court 1'), findsOneWidget);
-    expect(find.text('Court 21'), findsOneWidget);
+    expect(find.byKey(const ValueKey('courtRow-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('courtRow-21')), findsOneWidget);
 
     final court21 = find.widgetWithText(ChoiceChip, '21');
     await tester.tap(court21);
     await tester.pumpAndSettle();
     expect(_chipSelected(tester, court21), isTrue);
     expect(_chipSelected(tester, all), isFalse);
-    expect(find.text('Court 1'), findsNothing);
-    expect(find.text('Court 21'), findsOneWidget);
+    expect(find.byKey(const ValueKey('courtRow-1')), findsNothing);
+    expect(find.byKey(const ValueKey('courtRow-21')), findsOneWidget);
 
     await tester.tap(all);
     await tester.pumpAndSettle();
     expect(_chipSelected(tester, all), isTrue);
-    expect(find.text('Court 1'), findsOneWidget);
-    expect(find.text('Court 21'), findsOneWidget);
+    expect(find.byKey(const ValueKey('courtRow-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('courtRow-21')), findsOneWidget);
   });
 
   testWidgets('Court-wise listing: All is the default stage, a stage filters, All resets', (tester) async {

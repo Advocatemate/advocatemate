@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError, ServiceUnavailable
 from app.db.base import as_utc, utcnow
 from app.models import Court, PublicationStatus
-from app.services import board_progress, circuit, notifications, passed_over, sources
+from app.services import board_progress, circuit, custom_alerts, notifications, passed_over, sources
 from app.services.upstream_errors import translate_upstream
 
 logger = logging.getLogger(__name__)
@@ -45,6 +45,11 @@ def poll_display_board(db: Session) -> int:
                 notifications.cases_completed(db, done)
     except Exception:  # noqa: BLE001 - never lose the board snapshot because of completion tracking
         logger.exception("could not record board progress from the display board")
+    try:
+        with db.begin_nested():
+            custom_alerts.check_board(db, rows)
+    except Exception:  # noqa: BLE001 - alerts never cost the board snapshot
+        logger.exception("could not check custom alerts against the display board")
     return len(rows)
 
 
@@ -61,7 +66,9 @@ def live_board(db: Session, court_no: str | None = None) -> dict:
     rows = sorted(rows, key=lambda r: int(r["court_no"]) if r["court_no"].isdigit() else 9999)
     # Observed pace (minutes per item) for the live ETA; only while the snapshot is current.
     paces = {} if stale else board_progress.court_paces(db)
-    rows = [{**r, "minutes_per_item": paces.get(r["court_no"])} for r in rows]
+    done = board_progress.completed_items(db)
+    rows = [{**r, "minutes_per_item": paces.get(r["court_no"]), "completed_items": done.get(r["court_no"], [])}
+            for r in rows]
     return {
         "fetched_at": fetched_at,
         "age_seconds": int(age),

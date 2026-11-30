@@ -9,6 +9,7 @@ import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../favourites/favourites_screen.dart';
 import '../live_courts/favourite_live.dart';
+import '../live_courts/favourite_live_view.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 
 /// Home: the user's favourite advocates, each a compact card (as in the owner's reference): today's
@@ -99,7 +100,7 @@ class _AdvocateCard extends ConsumerWidget {
     final value = ref.watch(advocateCauseListProvider(key));
     final list = value.value?.data;
     final name = fav.advocateName ?? list?.advocateName ?? fav.advocateCode;
-    final cases = list == null || !list.dateOfferedBySource ? const <AdvocateListing>[] : dedupeAndSort(allListings(list));
+    final cases = list == null || !list.dateOfferedBySource ? const <AdvocateListing>[] : dedupeAndSort(trackedListings(list));
     final courts = <String>{for (final c in cases) c.courtNo}.toList(); // in item order
     final note = t.textTheme.bodyMedium?.copyWith(color: tk.textSecondary);
 
@@ -178,6 +179,91 @@ class _CourtPill extends StatelessWidget {
         border: Border.all(color: tk.cardBorder),
       ),
       child: Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary)),
+    );
+  }
+}
+
+
+/// "Good afternoon · You have N tracked matters today": every favourite advocate's matters on the lists
+/// the board calls (daily / supplementary), counted once however many of them share a matter, plus
+/// today's custom alerts.
+class TrackedMattersCard extends ConsumerWidget {
+  const TrackedMattersCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final t = Theme.of(context);
+    final today = Fmt.isoDate(DateTime.now());
+    final favs = ref.watch(favouriteAdvocatesProvider);
+    final alerts = ref.watch(customAlertsProvider);
+    final lists = [
+      for (final f in favs.value ?? const <FavouriteAdvocate>[])
+        ref.watch(advocateCauseListProvider((code: f.advocateCode, date: today))),
+    ];
+    final loading = favs.isLoading && !favs.hasValue || lists.any((v) => v.isLoading && !v.hasValue);
+    final matters = dedupeAndSort([
+      for (final v in lists)
+        if (v.value?.data case final list? when list.dateOfferedBySource) ...trackedListings(list),
+    ]).length;
+    final count = matters + (alerts.value?.length ?? 0);
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12 ? l.goodMorning : (hour < 17 ? l.goodAfternoon : l.goodEvening);
+    return AppCard(
+      key: const Key('trackedMattersCard'),
+      radius: 20,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(greeting, style: t.textTheme.headlineSmall?.copyWith(color: t.colorScheme.primary)),
+          const SizedBox(height: 4),
+          Text(
+            loading ? l.trackedMattersChecking : l.trackedMattersToday(count),
+            key: const Key('trackedMattersText'),
+            style: t.textTheme.bodyLarge?.copyWith(color: context.tokens.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Generate or download today's comprehensive office PDF" with the Office PDF button.
+class OfficePdfCard extends StatelessWidget {
+  const OfficePdfCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final t = Theme.of(context);
+    final tk = context.tokens;
+    void open() => context.push('/pdf?kind=office&date=${Fmt.isoDate(DateTime.now())}');
+    return AppCard(
+      key: const Key('officePdfCard'),
+      radius: 20,
+      onTap: open,
+      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+      child: Row(
+        children: [
+          Icon(AppIcons.officePdf, color: t.colorScheme.primary, size: 24),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: Text(l.officePdfPrompt, style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500))),
+          const SizedBox(width: AppSpacing.sm),
+          FilledButton.tonal(
+            key: const Key('officePdfButton'),
+            onPressed: open,
+            style: FilledButton.styleFrom(
+              backgroundColor: tk.subtleFill,
+              foregroundColor: t.colorScheme.primary,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: const StadiumBorder(),
+            ),
+            child: Text(l.officePdf),
+          ),
+        ],
+      ),
     );
   }
 }

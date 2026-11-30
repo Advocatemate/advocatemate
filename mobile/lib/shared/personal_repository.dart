@@ -39,6 +39,17 @@ class PersonalRepository {
 
   Future<void> removeFavouriteCase(String id) => _api.delete('/favourites/cases/$id');
 
+  Future<List<CustomAlert>> customAlerts(String isoDate) async {
+    final json = await _api.get('/custom-alerts', query: {'date': isoDate}) as List;
+    return [for (final j in json) CustomAlert.fromJson(j as Map<String, dynamic>)];
+  }
+
+  Future<CustomAlert> addCustomAlert({required String courtNo, required String itemNo, String? label}) async =>
+      CustomAlert.fromJson(await _api.post('/custom-alerts',
+          data: {'court_no': courtNo, 'item_no': itemNo, if (label != null && label.isNotEmpty) 'label': label}));
+
+  Future<void> deleteCustomAlert(String id) => _api.delete('/custom-alerts/$id');
+
   Future<NotificationPage> notifications({bool unreadOnly = false}) async =>
       NotificationPage.fromJson(await _api.get('/notifications', query: {if (unreadOnly) 'unread_only': 'true'}));
 

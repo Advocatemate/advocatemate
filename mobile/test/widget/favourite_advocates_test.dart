@@ -80,54 +80,143 @@ void main() {
     expect(empty, findsOneWidget);
   });
 
-  testWidgets('Live: favourite advocates view, board table, and item numbers open the right case', (tester) async {
+  testWidgets('Live Office: every favourite advocate in one table; items open the right case', (tester) async {
     final deps = await _depsWithFavourite(second: true);
     await pumpApp(tester, deps, goTo: '/live');
-    expect(find.text('D-52'), findsOneWidget); // All courts view is unchanged and stays the default
+    expect(find.byKey(const Key('allCourtsTable')), findsOneWidget); // All courts, now a table
+    expect(find.text('D-52'), findsOneWidget);
 
     await tester.tap(find.text('Favourite advocates'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('liveMonitoringBanner')), findsOneWidget);
+    expect(find.byKey(const Key('liveOfficeTable')), findsOneWidget);
+    expect(find.text('OFFICE · 4'), findsOneWidget);
     expect(find.textContaining('Live monitoring active · Refreshes every 45 seconds'), findsOneWidget);
     for (final h in ['Pri', 'Ct', 'Adv', 'Curr', 'Item', 'Ahd', 'ETA']) {
       expect(find.text(h), findsWidgets);
     }
-    expect(find.byKey(const Key('liveFavSection-12345')), findsOneWidget);
-    expect(find.byKey(const Key('liveFavSection-67890')), findsOneWidget);
-
+    // One table, by item number across courts and advocates: D-1, D-28.1, D-59 (ADVOCATE ONE), D-70 (TWO).
+    final ys = [
+      for (final k in ['liveItem-3-D-1', 'liveItem-1-D-28.1', 'liveItem-3-D-59', 'liveItem-3-D-70'])
+        _y(tester, find.byKey(Key(k))),
+    ];
+    expect(ys, [...ys]..sort());
+    expect(find.text('A O'), findsNWidgets(3));
+    expect(find.text('A T'), findsOneWidget);
     // Item 59 in Court 3 with the board at D-40: 18 items ahead, 19 x 0.5 min.
-    final item59 = find.byKey(const Key('liveItem-3-D-59'));
-    expect(item59, findsOneWidget);
     expect(find.text('18'), findsOneWidget);
     expect(find.text('10m'), findsOneWidget);
-    // Court order is not item order: D-1 (Court 3), D-28.1 (Court 1), D-59 (Court 3).
-    final y1 = _y(tester, find.byKey(const Key('liveItem-3-D-1')));
-    final y2 = _y(tester, find.byKey(const Key('liveItem-1-D-28.1')));
-    expect(y1 < y2 && y2 < _y(tester, item59), isTrue);
 
-    // Filter to one advocate (its chip may start off-screen in the chip strip).
-    final chip = find.byKey(const Key('liveFav-67890'), skipOffstage: false);
-    await tester.dragUntilVisible(chip, find.byKey(const Key('liveFavAll')), const Offset(-150, 0));
-    await tester.pumpAndSettle();
-    await tester.tap(chip);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('liveFavSection-12345')), findsNothing);
-    // No case behind this row: a message, not a wrong case or a crash.
+    // No case behind a row: a message, not a wrong case or a crash.
     await tester.tap(find.byKey(const Key('liveItem-3-D-70')));
     await tester.pump();
     expect(find.text('Case details are not available for this item.'), findsOneWidget);
     expect(deps.backend.paths().where((p) => p.contains('/cases/') || p.contains('/case-details')), isEmpty);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
 
-    final all = find.byKey(const Key('liveFavAll'), skipOffstage: false);
-    await tester.dragUntilVisible(all, chip, const Offset(150, 0));
+    // One advocate's chip.
+    final chip = find.byKey(const Key('liveFav-67890'), skipOffstage: false);
+    await tester.dragUntilVisible(chip, find.byKey(const Key('liveOffice')), const Offset(-150, 0));
     await tester.pumpAndSettle();
-    await tester.tap(all);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('liveFavSection-67890')), findsOneWidget);
+    expect(find.byKey(const Key('liveItem-3-D-59')), findsNothing);
+
+    final office = find.byKey(const Key('liveOffice'), skipOffstage: false);
+    await tester.dragUntilVisible(office, chip, const Offset(150, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(office);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('liveItem-3-D-59')));
     await tester.tap(find.byKey(const Key('liveItem-3-D-59')));
     await tester.pumpAndSettle();
     expect(_opened(deps, 'c3'), isTrue);
     expect(_opened(deps, 'c1') || _opened(deps, 'c2'), isFalse);
+  });
+
+  testWidgets('Live Office leaves out items the board confirmed completed, and weekly-list matters', (tester) async {
+    final deps = await _depsWithFavourite();
+    deps.backend.on('GET', '/live-courts', (_) => {
+          'fetched_at': DateTime.now().toUtc().toIso8601String(), 'age_seconds': 5, 'stale': false, 'is_current': true,
+          'courts': [
+            {'court_no': '3', 'state': 'in_progress', 'current_item': 'D-40', 'pending_serials': [], 'completed_items': ['D-1']},
+          ],
+        });
+    deps.backend.on('GET', '/cause-list/advocate/12345', (r) => {
+          'advocate_code': '12345', 'advocate_name': 'ADVOCATE ONE', 'list_date': r.queryParameters['date'],
+          'date_offered_by_source': true, 'total_cases': 3,
+          'courts': [
+            {'court_no': '3', 'cases': [
+              {'item_no': '1', 'court_no': '3', 'list_type': 'Daily', 'raw_case': 'WP/11111/2026', 'case_number': 'WP/11111/2026', 'case_id': 'c1'},
+              {'item_no': '59', 'court_no': '3', 'list_type': 'Daily', 'raw_case': 'CMA/506/2012', 'case_number': 'CMA/506/2012', 'case_id': 'c3'},
+            ]},
+            {'court_no': '15', 'cases': [
+              {'item_no': '4', 'court_no': '15', 'list_type': 'Weekly', 'raw_case': 'WP/9/2020', 'case_number': 'WP/9/2020', 'case_id': 'c9'},
+            ]},
+          ],
+        });
+    await pumpApp(tester, deps, goTo: '/live');
+    await tester.tap(find.text('Favourite advocates'));
+    await tester.pumpAndSettle();
+    expect(find.text('OFFICE · 1'), findsOneWidget);
+    expect(find.byKey(const Key('liveItem-3-D-59')), findsOneWidget);
+    expect(find.byKey(const Key('liveItem-3-D-1')), findsNothing); // completed
+    expect(find.byKey(const Key('liveItem-15-W-4')), findsNothing); // weekly list: not on the board
+  });
+
+  testWidgets('Custom alerts: add from the app bar, shown in their table, removed from the row sheet', (tester) async {
+    final deps = await _depsWithFavourite();
+    await pumpApp(tester, deps, goTo: '/live');
+    await tester.tap(find.byKey(const Key('customAlertButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Custom Alert'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('customAlertSave')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the item number exactly as shown, e.g. 36 or 24.1.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('customAlertItem')), '55');
+    await tester.enterText(find.byKey(const Key('customAlertLabel')), 'Bail');
+    await tester.tap(find.byKey(const Key('customAlertSave')));
+    await tester.pumpAndSettle();
+    expect(find.text('Custom alert saved.'), findsOneWidget);
+    final post = deps.backend.requests.lastWhere((r) => r.method == 'POST' && r.uri.path.endsWith('/custom-alerts'));
+    expect(post.data, {'court_no': '1', 'item_no': '55', 'label': 'Bail'});
+    // Court 1 is at D-52: 2 items ahead.
+    expect(find.text('CUSTOM ALERTS · 1'), findsOneWidget);
+    expect(find.byKey(const Key('liveItem-1-D-55')), findsOneWidget);
+    expect(find.text('Bail'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('liveItem-1-D-55')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('deleteCustomAlert')));
+    await tester.pumpAndSettle();
+    expect(find.text('CUSTOM ALERTS · 0'), findsOneWidget);
+    expect(find.byKey(const Key('liveItem-1-D-55')), findsNothing);
+  });
+
+  testWidgets('All courts table: a court row opens its daily cause list', (tester) async {
+    final deps = await _depsWithFavourite();
+    await pumpApp(tester, deps, goTo: '/live');
+    await tester.tap(find.text('D-52'));
+    await tester.pumpAndSettle();
+    expect(deps.backend.paths().any((p) => p.contains('/cause-list/court/1')), isTrue);
+  });
+
+  testWidgets('Home: tracked matters today and the Office PDF', (tester) async {
+    final deps = await _depsWithFavourite(second: true);
+    await pumpApp(tester, deps, goTo: '/');
+    // ADVOCATE ONE: 3 daily matters; ADVOCATE TWO: 1.
+    expect(find.text('You have 4 tracked matters today.'), findsOneWidget);
+    final pdf = find.byKey(const Key('officePdfButton'));
+    await tester.scrollUntilVisible(pdf, 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(pdf);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // The office PDF viewer opens, labelled as generated (not an official court document).
+    expect(find.byKey(const Key('generatedNotice')), findsOneWidget);
   });
 
   testWidgets('A favourite advocate\'s list is sorted by item number across courts', (tester) async {

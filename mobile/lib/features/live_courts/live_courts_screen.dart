@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
@@ -11,10 +12,13 @@ import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../favourites/favourites_screen.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
+import '../../core/providers.dart';
 import '../settings/app_settings.dart';
 import 'favourite_live_view.dart';
 
 enum LiveView { allCourts, favourites }
+
+const _emptyBoard = LiveBoard(fetchedAt: '', ageSeconds: 0, stale: true, isCurrent: false);
 
 final liveBoardProvider = FutureProvider.autoDispose<Loaded<LiveBoard>>((ref) => ref.watch(courtRepositoryProvider).liveBoard());
 
@@ -36,11 +40,38 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
   Timer? _timer;
   String? _court;
   late LiveView _view = widget.initialView;
+  int _alertsFocus = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reopen the view used last time (only when the caller did not ask for a specific one).
+    if (!_restored && widget.initialView == LiveView.allCourts) {
+      _restored = true;
+      if (ref.read(preferencesProvider).liveView == LiveView.favourites.name) _view = LiveView.favourites;
+    }
+  }
+
+  bool _restored = false;
+
+  void _setView(LiveView v) {
+    setState(() => _view = v);
+    ref.read(preferencesProvider).setLiveView(v.name);
+  }
+
+  Future<void> _addAlert(List<String> courts) async {
+    final saved = await showCustomAlertDialog(context, ref, courts: courts);
+    if (!saved || !mounted) return;
+    _setView(LiveView.favourites);
+    setState(() => _alertsFocus++);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.customAlertSaved)));
+  }
 
   Future<void> _refresh() async {
     if (_view == LiveView.favourites) {
       ref.invalidate(favouriteAdvocatesProvider);
       ref.invalidate(advocateCauseListProvider);
+      ref.invalidate(customAlertsProvider);
     }
     await refreshProvider(ref, liveBoardProvider);
   }
@@ -62,7 +93,7 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
           ),
         ],
         selected: {_view},
-        onSelectionChanged: (s) => setState(() => _view = s.first),
+        onSelectionChanged: (s) => _setView(s.first),
       ),
     );
   }
@@ -88,11 +119,16 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
     final tk = context.tokens;
     final settings = ref.watch(appSettingsProvider);
     final value = ref.watch(liveBoardProvider);
-    final textScale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.6);
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.liveCourts),
+        title: Text(l.liveCourtsShort), // short, as on the reference, so Custom Alert fits beside it
         actions: [
+          TextButton.icon(
+            key: const Key('customAlertButton'),
+            onPressed: () => _addAlert(liveCourtNumbers(value.value?.data ?? _emptyBoard)),
+            icon: const Icon(AppIcons.addAlert, size: 20),
+            label: Text(l.customAlertButton),
+          ),
           IconButton(
             tooltip: l.refresh,
             icon: const Icon(AppIcons.refresh),
@@ -126,6 +162,7 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
                     board: loaded,
                     refreshSeconds: widget.refreshInterval.inSeconds,
                     autoRefresh: settings.liveAutoRefresh,
+                    alertsFocus: _alertsFocus,
                   )
                 else ...[
                 Padding(
@@ -192,18 +229,13 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
                       ],
                     ),
                   ),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: AppLayout.page(context, top: AppSpacing.md, bottom: AppSpacing.md),
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 220,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    mainAxisExtent: 136 * textScale,
-                  ),
-                  itemCount: courts.length,
-                  itemBuilder: (_, i) => _CourtTile(court: courts[i], current: current),
+                Padding(
+                  padding: AppLayout.page(context, top: AppSpacing.md, bottom: AppSpacing.sm),
+                  child: _AllCourtsTable(courts: courts, current: current),
+                ),
+                Padding(
+                  padding: AppLayout.page(context, bottom: AppSpacing.sm),
+                  child: Text(l.allCourtsTableHint, style: t.textTheme.bodySmall?.copyWith(color: tk.textTertiary)),
                 ),
                 if (b.source != null)
                   Padding(
@@ -220,83 +252,52 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
   }
 }
 
-class _CourtTile extends StatelessWidget {
-  const _CourtTile({required this.court, required this.current});
-  final BoardCourt court;
+/// All courts as a board table: Ct | Curr | Status | Kept back | Bench. A row opens the court's daily list.
+class _AllCourtsTable extends StatelessWidget {
+  const _AllCourtsTable({required this.courts, required this.current});
+  final List<BoardCourt> courts;
   final bool current;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final t = Theme.of(context);
-    final tk = context.tokens;
-    final active = court.state == 'in_progress';
-    final stateText = switch (court.state) {
-      'not_in_session' => l.notInSession,
-      'session_started' => l.sessionStarted,
-      _ => l.currentItem,
-    };
-    final dot = !current
-        ? tk.textTertiary
-        : (active ? tk.success : (court.state == 'session_started' ? tk.warning : tk.textTertiary));
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Semantics(
-        label: '${l.court(court.courtNo)}, $stateText ${court.currentItem ?? ''}${current ? '' : ', ${l.liveNotCurrent}'}',
-        excludeSemantics: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(AppIcons.court, size: 14, color: tk.goldText),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(l.court(court.courtNo), style: t.textTheme.titleSmall, overflow: TextOverflow.ellipsis),
-                ),
-                if (court.coram != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: tk.goldSoft, borderRadius: BorderRadius.circular(6)),
-                    child: Text(
-                      court.coram!,
-                      style: t.textTheme.labelSmall?.copyWith(color: tk.onGoldSoft, letterSpacing: .3),
-                    ),
-                  ),
-              ],
-            ),
-            const Spacer(),
-            Row(
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(stateText, style: t.textTheme.bodySmall, overflow: TextOverflow.ellipsis),
-                ),
-              ],
-            ),
-            if (active)
-              Text(
-                court.currentItem ?? '-',
-                style: t.textTheme.headlineMedium?.copyWith(
-                  color: current ? t.colorScheme.primary : t.colorScheme.onSurface.withValues(alpha: .4),
-                  height: 1.15,
-                ),
+    final today = Fmt.isoDate(DateTime.now());
+    final faded = current ? null : boardInk.withValues(alpha: .45);
+    return BoardTable(
+      key: const Key('allCourtsTable'),
+      heads: [l.liveColCourt, l.liveColCurrent, l.liveColStatus, l.keptBack, l.liveColBench],
+      flex: const [0.8, 1.3, 1.9, 1.5, 1.3],
+      rows: [
+        for (final c in courts)
+          BoardRow(
+            key: ValueKey('courtRow-${c.courtNo}'),
+            onTap: () => context.push('/court/D/${c.courtNo}?date=$today'),
+            semantics: '${l.court(c.courtNo)}, ${switch (c.state) {
+              'not_in_session' => l.notInSession,
+              'session_started' => l.sessionStarted,
+              _ => '${l.currentItem} ${c.currentItem ?? ''}',
+            }}${current ? '' : ', ${l.liveNotCurrent}'}',
+            cells: [
+              (text: c.courtNo, color: faded ?? boardBlue, bold: false),
+              (
+                text: c.state == 'in_progress' ? (c.currentItem ?? '—') : '—',
+                color: faded ?? (c.state == 'in_progress' ? boardGreen : boardInk),
+                bold: c.state == 'in_progress',
               ),
-            if (court.keptBack != null)
-              Text(
-                '${l.keptBack}: ${court.keptBack}',
-                style: t.textTheme.labelSmall?.copyWith(color: tk.textSecondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              (
+                text: switch (c.state) {
+                  'not_in_session' => l.notInSession,
+                  'session_started' => l.sessionStarted,
+                  _ => l.liveInSession,
+                },
+                color: faded ?? boardInk,
+                bold: false,
               ),
-          ],
-        ),
-      ),
+              (text: c.keptBack ?? '—', color: faded ?? boardRed, bold: false),
+              (text: c.coram ?? '—', color: faded ?? boardInk, bold: false),
+            ],
+          ),
+      ],
     );
   }
 }

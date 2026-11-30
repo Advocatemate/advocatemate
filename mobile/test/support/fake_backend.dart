@@ -259,6 +259,26 @@ FakeBackend standardBackend() {
   b.on('GET', '/favourites/cases', (_) => [
         {'id': 'f1', 'case_id': 'c1', 'case_number': 'WP/11111/2026', 'petitioner': 'PETITIONER ALPHA', 'created_at': '2026-11-18T10:00:00Z'}
       ]);
+  final alerts = <Map<String, Object?>>[];
+  b.on('GET', '/custom-alerts', (_) => alerts);
+  b.on('POST', '/custom-alerts', (r) {
+    final d = r.data as Map;
+    final item = (d['item_no'] as String).replaceFirst(RegExp(r'^[DdSs]\s*-\s*'), '');
+    final prefix = RegExp(r'^[Ss]').hasMatch(d['item_no'] as String) ? 'S' : 'D';
+    final m = <String, Object?>{'id': 'al${alerts.length + 1}', 'list_date': DateTime.now().toIso8601String().substring(0, 10),
+      'court_no': d['court_no'], 'list_prefix': prefix, 'item_no': item, 'label': d['label'],
+      'created_at': '2026-11-30T10:00:00Z'};
+    alerts.add(m);
+    b.on('DELETE', '/custom-alerts/${m['id']}', (_) {
+      alerts.remove(m);
+      return FakeResponse(204, null);
+    });
+    return FakeResponse(201, m);
+  });
+  b.on('GET', '/office/report.pdf', (_) => FakeResponse(200, Uint8List.fromList('%PDF-1.4 office'.codeUnits), headers: {
+        'content-type': ['application/pdf'],
+        'x-document-official': ['false'],
+      }));
   final favAdvocates = <Map<String, Object?>>[];
   b.on('GET', '/favourites/advocates', (_) => favAdvocates);
   b.on('POST', '/favourites/advocates', (r) {

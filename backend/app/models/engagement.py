@@ -144,3 +144,21 @@ class SearchHistory(UUIDPk, Base):
     query: Mapped[str] = mapped_column(String(120), nullable=False)
     filters: Mapped[dict] = mapped_column(JsonType, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class CustomAlert(UUIDPk, Base):
+    """A user's own watch on one court item for one hearing date ("Custom Alert").
+
+    Notified from the display board: once within 5 items, once within 2, and when the board reaches it.
+    """
+
+    __tablename__ = "custom_alerts"
+    __table_args__ = (UniqueConstraint("user_id", "list_date", "court_no", "list_prefix", "item_no"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    list_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    court_no: Mapped[str] = mapped_column(String(16), nullable=False)
+    list_prefix: Mapped[str] = mapped_column(String(4), nullable=False, default="D")  # D daily / S supplementary
+    item_no: Mapped[str] = mapped_column(String(16), nullable=False)
+    label: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

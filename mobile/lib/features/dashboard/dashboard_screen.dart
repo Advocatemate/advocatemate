@@ -14,6 +14,7 @@ import '../authentication/session_controller.dart';
 import '../favourites/favourites_screen.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 import '../../shared/widgets/brand_art.dart';
+import '../live_courts/favourite_live_view.dart';
 import 'favourite_advocates_section.dart';
 
 final publicationStatusProvider = FutureProvider.autoDispose<Loaded<PublicationStatus>>(
@@ -46,6 +47,7 @@ class DashboardScreen extends ConsumerWidget {
             ref.invalidate(publicationStatusProvider);
             ref.invalidate(unreadCountProvider);
             ref.invalidate(favouriteAdvocatesProvider);
+            ref.invalidate(customAlertsProvider);
             // every advocate's list on Home: the user's own and each favourite advocate's
             ref.invalidate(advocateCauseListProvider);
           },
@@ -58,6 +60,8 @@ class DashboardScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const FadeSlideIn(child: TrackedMattersCard()),
+                    const SizedBox(height: AppSpacing.lg),
                     FadeSlideIn(child: _MyListCard(value: myList)),
                     const SizedBox(height: AppSpacing.lg),
                     const FadeSlideIn(order: 1, child: _PublicationCard()),
@@ -65,7 +69,9 @@ class DashboardScreen extends ConsumerWidget {
                     const FadeSlideIn(order: 2, child: _QuickAccess()),
                     const SizedBox(height: AppSpacing.xl),
                     const FadeSlideIn(order: 3, child: FavouriteAdvocatesSection()),
-                    const SizedBox(height: AppSpacing.lg - 4),
+                    const SizedBox(height: AppSpacing.xs),
+                    const FadeSlideIn(order: 3, child: OfficePdfCard()),
+                    const SizedBox(height: AppSpacing.lg + 4),
                     const FadeSlideIn(order: 4, child: _JusticeBanner()),
                   ],
                 ),

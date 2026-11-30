@@ -25,6 +25,9 @@ abstract final class AppIcons {
   static const IconData dateMissing = LucideIcons.calendarX2;
   static const IconData passedOver = LucideIcons.listRestart;
   static const IconData liveBoard = LucideIcons.monitorPlay;
+  static const IconData office = LucideIcons.building2;
+  static const IconData addAlert = LucideIcons.bellPlus;
+  static const IconData officePdf = LucideIcons.fileDown;
   static const IconData court = LucideIcons.landmark;
   static const IconData judge = LucideIcons.scale;
   static const IconData cases = LucideIcons.briefcaseBusiness;

@@ -21,7 +21,8 @@ def test_live_board_after_backend_poll(client, user_headers, fake_aphc):
     assert [c["court_no"] for c in r["courts"]][:3] == ["1", "3", "7"]
     one = client.get("/api/v1/live-courts?court_no=1", headers=user_headers).json()["courts"]
     assert one == [{"court_no": "1", "state": "in_progress", "current_item": "D-52", "kept_back": "1",
-                    "pending_serials": ["1", "37"], "coram": "DB-I", "minutes_per_item": None}]
+                    "pending_serials": ["1", "37"], "coram": "DB-I", "minutes_per_item": None,
+                    "completed_items": []}]
     # mobile reads never trigger upstream polling
     polls = sum(1 for c in fake_aphc.calls if c[0] == "display")
     client.get("/api/v1/live-courts", headers=user_headers)

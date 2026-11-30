@@ -6,11 +6,13 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
+from app.core import rate_limit
 from app.core.errors import AppError, Conflict, NotFound
 from app.db.base import utcnow
 from app.db.session import get_db
@@ -25,6 +27,8 @@ from app.models import (
     NotificationPreference,
 )
 from app.schemas import (
+    CustomAlertIn,
+    CustomAlertOut,
     DeviceIn,
     DeviceOut,
     FavouriteAdvocateIn,
@@ -35,7 +39,7 @@ from app.schemas import (
     NotificationPage,
     PreferencesIO,
 )
-from app.services import advocates
+from app.services import advocates, custom_alerts, office_report
 from app.services.cases import get_case_or_404, get_or_create_case, parse_identity_or_400
 
 router = APIRouter()
@@ -209,3 +213,37 @@ def put_prefs(body: PreferencesIO, current: CurrentUser = Depends(get_current_us
         setattr(p, k, v)
     db.flush()
     return body
+
+
+# ------------------------------------------------------------------ custom alerts
+@router.get("/custom-alerts", tags=["custom alerts"], response_model=list[CustomAlertOut])
+def list_custom_alerts(list_date: date | None = Query(None, alias="date"),
+                       current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The user's alerts for a hearing date (default: today)."""
+    return custom_alerts.list_alerts(db, current.id, list_date)
+
+
+@router.post("/custom-alerts", tags=["custom alerts"], response_model=CustomAlertOut, status_code=201)
+def add_custom_alert(body: CustomAlertIn, current: CurrentUser = Depends(get_current_user),
+                     db: Session = Depends(get_db)):
+    """Watch one court item: notified within 5 items, within 2, and when the display board reaches it."""
+    return custom_alerts.create(db, current.id, court_no=body.court_no, item_no=body.item_no, label=body.label,
+                                list_date=body.list_date)
+
+
+@router.delete("/custom-alerts/{alert_id}", tags=["custom alerts"], status_code=204)
+def delete_custom_alert(alert_id: uuid.UUID, current: CurrentUser = Depends(get_current_user),
+                        db: Session = Depends(get_db)):
+    custom_alerts.delete(db, current.id, alert_id)
+
+
+# ------------------------------------------------------------------ office report
+@router.get("/office/report.pdf", tags=["pdf"], response_class=FileResponse,
+            summary="AdvocateMate-generated office PDF: favourite advocates' matters and custom alerts for a date")
+def office_pdf(list_date: date | None = Query(None, alias="date"), current: CurrentUser = Depends(get_current_user),
+               db: Session = Depends(get_db)):
+    from app.api.v1.court_data import _pdf_response
+
+    rate_limit.hit(f"office-pdf:{current.id}", 20, 3600)
+    doc = office_report.office_pdf(db, current.id, list_date)
+    return _pdf_response(doc, f"office-report-{doc.list_date.isoformat()}-advocatemate-generated.pdf")

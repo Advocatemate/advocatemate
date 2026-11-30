@@ -1406,6 +1406,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Case Completed'**
   String get caseCompleted;
+
+  /// No description provided for @liveOfficeChip.
+  ///
+  /// In en, this message translates to:
+  /// **'OFFICE · {count}'**
+  String liveOfficeChip(int count);
+
+  /// No description provided for @liveAlertsChip.
+  ///
+  /// In en, this message translates to:
+  /// **'CUSTOM ALERTS · {count}'**
+  String liveAlertsChip(int count);
+
+  /// No description provided for @customAlertButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Alert'**
+  String get customAlertButton;
+
+  /// No description provided for @addCustomAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Custom Alert'**
+  String get addCustomAlert;
+
+  /// No description provided for @hearingDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearing date: {date}'**
+  String hearingDate(String date);
+
+  /// No description provided for @courtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Court'**
+  String get courtLabel;
+
+  /// No description provided for @itemNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Item number'**
+  String get itemNumberLabel;
+
+  /// No description provided for @customAlertItemHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the exact item shown on the board or cause list, e.g. 36, 24.1 or S-3.'**
+  String get customAlertItemHelp;
+
+  /// No description provided for @optionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional label'**
+  String get optionalLabel;
+
+  /// No description provided for @saveAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Alert'**
+  String get saveAlert;
+
+  /// No description provided for @customAlertCourtRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a court.'**
+  String get customAlertCourtRequired;
+
+  /// No description provided for @customAlertItemInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the item number exactly as shown, e.g. 36 or 24.1.'**
+  String get customAlertItemInvalid;
+
+  /// No description provided for @customAlertSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom alert saved.'**
+  String get customAlertSaved;
+
+  /// No description provided for @noCustomAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'No custom alerts for today. Add one to be told as the court approaches an item.'**
+  String get noCustomAlerts;
+
+  /// No description provided for @liveColLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get liveColLabel;
+
+  /// No description provided for @customAlertsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You are notified when the board is within 5 items, within 2 items, and when it reaches the item. Tap a row to remove an alert.'**
+  String get customAlertsHint;
+
+  /// No description provided for @customAlertSheetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications come from the APHC display board: within 5 items, within 2 items, and when it reaches this item.'**
+  String get customAlertSheetNote;
+
+  /// No description provided for @deleteAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete alert'**
+  String get deleteAlert;
+
+  /// No description provided for @officeNoMattersToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracked matters for your favourite advocates today.'**
+  String get officeNoMattersToday;
+
+  /// No description provided for @liveColStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get liveColStatus;
+
+  /// No description provided for @liveColBench.
+  ///
+  /// In en, this message translates to:
+  /// **'Bench'**
+  String get liveColBench;
+
+  /// No description provided for @allCourtsTableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a court to open its daily cause list.'**
+  String get allCourtsTableHint;
+
+  /// No description provided for @goodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get goodMorning;
+
+  /// No description provided for @goodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get goodAfternoon;
+
+  /// No description provided for @goodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get goodEvening;
+
+  /// No description provided for @trackedMattersToday.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count, plural, =0{no tracked matters} =1{1 tracked matter} other{{count} tracked matters}} today.'**
+  String trackedMattersToday(int count);
+
+  /// No description provided for @trackedMattersChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking today\'s tracked matters…'**
+  String get trackedMattersChecking;
+
+  /// No description provided for @officePdfPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate or download today\'s comprehensive office PDF'**
+  String get officePdfPrompt;
+
+  /// No description provided for @officePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Office PDF'**
+  String get officePdf;
+
+  /// No description provided for @liveInSession.
+  ///
+  /// In en, this message translates to:
+  /// **'In session'**
+  String get liveInSession;
+
+  /// No description provided for @liveCourtsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Courts'**
+  String get liveCourtsShort;
 }
 
 class _AppLocalizationsDelegate

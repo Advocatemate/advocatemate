@@ -156,7 +156,8 @@ def housekeeping() -> dict:
         }
         from pathlib import Path
 
-        expired = db.scalars(select(PdfDocument).where(PdfDocument.kind == "case_summary_generated",
+        generated = ("case_summary_generated", "office_report_generated")
+        expired = db.scalars(select(PdfDocument).where(PdfDocument.kind.in_(generated),
                                                        PdfDocument.expires_at < now)).all()
         for doc in expired:
             Path(doc.storage_path).unlink(missing_ok=True)

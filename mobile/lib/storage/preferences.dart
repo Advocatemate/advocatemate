@@ -27,6 +27,10 @@ class AppPreferences {
     return _prefs.setStringList('recent_advocate_codes', next);
   }
 
+  /// Last Live Court Display view ("all" / "favourites").
+  String? get liveView => _prefs.getString('live_view');
+  Future<void> setLiveView(String v) => _prefs.setString('live_view', v);
+
   String? get lastAdvocateCode => _prefs.getString('last_advocate_code');
   Future<void> setLastAdvocateCode(String code) => _prefs.setString('last_advocate_code', code);
 }

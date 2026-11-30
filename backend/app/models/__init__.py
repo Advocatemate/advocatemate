@@ -19,6 +19,7 @@ from app.models.cause_lists import (
 )
 from app.models.engagement import (
     AuditRecord,
+    CustomAlert,
     DeviceToken,
     FavouriteAdvocate,
     FavouriteCase,
@@ -66,6 +67,7 @@ __all__ = [
     "CauseListItem",
     "CauseListPdfParse",
     "Court",
+    "CustomAlert",
     "DeviceToken",
     "FavouriteAdvocate",
     "FavouriteCase",

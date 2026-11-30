@@ -6381,7 +6381,7 @@ $EnrichmentStatusCopyWith<$Res> get enrichment {
 /// @nodoc
 mixin _$BoardCourt {
 
- String get courtNo; String get state; String? get currentItem; String? get keptBack; List<String> get pendingSerials; String? get coram; double? get minutesPerItem;
+ String get courtNo; String get state; String? get currentItem; String? get keptBack; List<String> get pendingSerials; String? get coram; double? get minutesPerItem; List<String> get completedItems;
 /// Create a copy of BoardCourt
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -6395,20 +6395,20 @@ $BoardCourtCopyWith<BoardCourt> get copyWith => _$BoardCourtCopyWithImpl<BoardCo
 @override
 bool operator ==(Object other) {
   final _this = this as BoardCourt;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BoardCourt&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.currentItem, _this.currentItem) || other.currentItem == _this.currentItem)&&(identical(other.keptBack, _this.keptBack) || other.keptBack == _this.keptBack)&&const DeepCollectionEquality().equals(other.pendingSerials, _this.pendingSerials)&&(identical(other.coram, _this.coram) || other.coram == _this.coram)&&(identical(other.minutesPerItem, _this.minutesPerItem) || other.minutesPerItem == _this.minutesPerItem));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BoardCourt&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.currentItem, _this.currentItem) || other.currentItem == _this.currentItem)&&(identical(other.keptBack, _this.keptBack) || other.keptBack == _this.keptBack)&&const DeepCollectionEquality().equals(other.pendingSerials, _this.pendingSerials)&&(identical(other.coram, _this.coram) || other.coram == _this.coram)&&(identical(other.minutesPerItem, _this.minutesPerItem) || other.minutesPerItem == _this.minutesPerItem)&&const DeepCollectionEquality().equals(other.completedItems, _this.completedItems));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as BoardCourt;
-  return Object.hash(runtimeType,_this.courtNo,_this.state,_this.currentItem,_this.keptBack,const DeepCollectionEquality().hash(_this.pendingSerials),_this.coram,_this.minutesPerItem);
+  return Object.hash(runtimeType,_this.courtNo,_this.state,_this.currentItem,_this.keptBack,const DeepCollectionEquality().hash(_this.pendingSerials),_this.coram,_this.minutesPerItem,const DeepCollectionEquality().hash(_this.completedItems));
 }
 
 @override
 String toString() {
   final _this = this as BoardCourt;
-  return 'BoardCourt(courtNo: ${_this.courtNo}, state: ${_this.state}, currentItem: ${_this.currentItem}, keptBack: ${_this.keptBack}, pendingSerials: ${_this.pendingSerials}, coram: ${_this.coram}, minutesPerItem: ${_this.minutesPerItem})';
+  return 'BoardCourt(courtNo: ${_this.courtNo}, state: ${_this.state}, currentItem: ${_this.currentItem}, keptBack: ${_this.keptBack}, pendingSerials: ${_this.pendingSerials}, coram: ${_this.coram}, minutesPerItem: ${_this.minutesPerItem}, completedItems: ${_this.completedItems})';
 }
 
 
@@ -6419,7 +6419,7 @@ abstract mixin class $BoardCourtCopyWith<$Res>  {
   factory $BoardCourtCopyWith(BoardCourt value, $Res Function(BoardCourt) _then) = _$BoardCourtCopyWithImpl;
 @useResult
 $Res call({
- String courtNo, String state, String? currentItem, String? keptBack, List<String> pendingSerials, String? coram, double? minutesPerItem
+ String courtNo, String state, String? currentItem, String? keptBack, List<String> pendingSerials, String? coram, double? minutesPerItem, List<String> completedItems
 });
 
 
@@ -6436,7 +6436,7 @@ class _$BoardCourtCopyWithImpl<$Res>
 
 /// Create a copy of BoardCourt
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? courtNo = null,Object? state = null,Object? currentItem = freezed,Object? keptBack = freezed,Object? pendingSerials = null,Object? coram = freezed,Object? minutesPerItem = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? courtNo = null,Object? state = null,Object? currentItem = freezed,Object? keptBack = freezed,Object? pendingSerials = null,Object? coram = freezed,Object? minutesPerItem = freezed,Object? completedItems = null,}) {
   return _then(BoardCourt(
 courtNo: null == courtNo ? _self.courtNo : courtNo // ignore: cast_nullable_to_non_nullable
 as String,state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
@@ -6445,7 +6445,8 @@ as String?,keptBack: freezed == keptBack ? _self.keptBack : keptBack // ignore: 
 as String?,pendingSerials: null == pendingSerials ? _self.pendingSerials : pendingSerials // ignore: cast_nullable_to_non_nullable
 as List<String>,coram: freezed == coram ? _self.coram : coram // ignore: cast_nullable_to_non_nullable
 as String?,minutesPerItem: freezed == minutesPerItem ? _self.minutesPerItem : minutesPerItem // ignore: cast_nullable_to_non_nullable
-as double?,
+as double?,completedItems: null == completedItems ? _self.completedItems : completedItems // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 
@@ -6530,10 +6531,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem,  List<String> completedItems)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BoardCourt() when $default != null:
-return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem);case _:
+return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem,_that.completedItems);case _:
   return orElse();
 
 }
@@ -6551,10 +6552,10 @@ return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem,  List<String> completedItems)  $default,) {final _that = this;
 switch (_that) {
 case _BoardCourt():
-return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem);case _:
+return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem,_that.completedItems);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -6571,10 +6572,10 @@ return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem,  List<String> completedItems)?  $default,) {final _that = this;
 switch (_that) {
 case _BoardCourt() when $default != null:
-return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem);case _:
+return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem,_that.completedItems);case _:
   return null;
 
 }
@@ -6586,7 +6587,7 @@ return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that
 @JsonSerializable()
 
 class _BoardCourt implements BoardCourt {
-  const _BoardCourt({required this.courtNo, required this.state, this.currentItem, this.keptBack,  List<String> pendingSerials = const [], this.coram, this.minutesPerItem}): _pendingSerials = pendingSerials;
+  const _BoardCourt({required this.courtNo, required this.state, this.currentItem, this.keptBack,  List<String> pendingSerials = const [], this.coram, this.minutesPerItem,  List<String> completedItems = const []}): _pendingSerials = pendingSerials,_completedItems = completedItems;
   factory _BoardCourt.fromJson(Map<String, dynamic> json) => _$BoardCourtFromJson(json);
 
 @override final  String courtNo;
@@ -6602,6 +6603,13 @@ class _BoardCourt implements BoardCourt {
 
 @override final  String? coram;
 @override final  double? minutesPerItem;
+ final  List<String> _completedItems;
+@override@JsonKey() List<String> get completedItems {
+  if (_completedItems is EqualUnmodifiableListView) return _completedItems;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_completedItems);
+}
+
 
 /// Create a copy of BoardCourt
 /// with the given fields replaced by the non-null parameter values.
@@ -6616,18 +6624,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BoardCourt&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&(identical(other.state, state) || other.state == state)&&(identical(other.currentItem, currentItem) || other.currentItem == currentItem)&&(identical(other.keptBack, keptBack) || other.keptBack == keptBack)&&const DeepCollectionEquality().equals(other.pendingSerials, _pendingSerials)&&(identical(other.coram, coram) || other.coram == coram)&&(identical(other.minutesPerItem, minutesPerItem) || other.minutesPerItem == minutesPerItem));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BoardCourt&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&(identical(other.state, state) || other.state == state)&&(identical(other.currentItem, currentItem) || other.currentItem == currentItem)&&(identical(other.keptBack, keptBack) || other.keptBack == keptBack)&&const DeepCollectionEquality().equals(other.pendingSerials, _pendingSerials)&&(identical(other.coram, coram) || other.coram == coram)&&(identical(other.minutesPerItem, minutesPerItem) || other.minutesPerItem == minutesPerItem)&&const DeepCollectionEquality().equals(other.completedItems, _completedItems));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,courtNo,state,currentItem,keptBack,const DeepCollectionEquality().hash(_pendingSerials),coram,minutesPerItem);
+    return Object.hash(runtimeType,courtNo,state,currentItem,keptBack,const DeepCollectionEquality().hash(_pendingSerials),coram,minutesPerItem,const DeepCollectionEquality().hash(_completedItems));
 }
 
 @override
 String toString() {
-    return 'BoardCourt(courtNo: $courtNo, state: $state, currentItem: $currentItem, keptBack: $keptBack, pendingSerials: $pendingSerials, coram: $coram, minutesPerItem: $minutesPerItem)';
+    return 'BoardCourt(courtNo: $courtNo, state: $state, currentItem: $currentItem, keptBack: $keptBack, pendingSerials: $pendingSerials, coram: $coram, minutesPerItem: $minutesPerItem, completedItems: $completedItems)';
 }
 
 
@@ -6638,7 +6646,7 @@ abstract mixin class _$BoardCourtCopyWith<$Res> implements $BoardCourtCopyWith<$
   factory _$BoardCourtCopyWith(_BoardCourt value, $Res Function(_BoardCourt) _then) = __$BoardCourtCopyWithImpl;
 @override @useResult
 $Res call({
- String courtNo, String state, String? currentItem, String? keptBack, List<String> pendingSerials, String? coram, double? minutesPerItem
+ String courtNo, String state, String? currentItem, String? keptBack, List<String> pendingSerials, String? coram, double? minutesPerItem, List<String> completedItems
 });
 
 
@@ -6655,7 +6663,7 @@ class __$BoardCourtCopyWithImpl<$Res>
 
 /// Create a copy of BoardCourt
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? courtNo = null,Object? state = null,Object? currentItem = freezed,Object? keptBack = freezed,Object? pendingSerials = null,Object? coram = freezed,Object? minutesPerItem = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? courtNo = null,Object? state = null,Object? currentItem = freezed,Object? keptBack = freezed,Object? pendingSerials = null,Object? coram = freezed,Object? minutesPerItem = freezed,Object? completedItems = null,}) {
   return _then(_BoardCourt(
 courtNo: null == courtNo ? _self.courtNo : courtNo // ignore: cast_nullable_to_non_nullable
 as String,state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
@@ -6664,7 +6672,8 @@ as String?,keptBack: freezed == keptBack ? _self.keptBack : keptBack // ignore: 
 as String?,pendingSerials: null == pendingSerials ? _self._pendingSerials : pendingSerials // ignore: cast_nullable_to_non_nullable
 as List<String>,coram: freezed == coram ? _self.coram : coram // ignore: cast_nullable_to_non_nullable
 as String?,minutesPerItem: freezed == minutesPerItem ? _self.minutesPerItem : minutesPerItem // ignore: cast_nullable_to_non_nullable
-as double?,
+as double?,completedItems: null == completedItems ? _self._completedItems : completedItems // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 
@@ -7530,6 +7539,294 @@ as String,caseNumber: null == caseNumber ? _self.caseNumber : caseNumber // igno
 as String,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,petitioner: freezed == petitioner ? _self.petitioner : petitioner // ignore: cast_nullable_to_non_nullable
 as String?,respondent: freezed == respondent ? _self.respondent : respondent // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$CustomAlert {
+
+ String get id; String get listDate; String get courtNo; String get listPrefix; String get itemNo; String? get label; String get createdAt;
+/// Create a copy of CustomAlert
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CustomAlertCopyWith<CustomAlert> get copyWith => _$CustomAlertCopyWithImpl<CustomAlert>(this as CustomAlert, _$identity);
+
+  /// Serializes this CustomAlert to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CustomAlert;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomAlert&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.listDate, _this.listDate) || other.listDate == _this.listDate)&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&(identical(other.listPrefix, _this.listPrefix) || other.listPrefix == _this.listPrefix)&&(identical(other.itemNo, _this.itemNo) || other.itemNo == _this.itemNo)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CustomAlert;
+  return Object.hash(runtimeType,_this.id,_this.listDate,_this.courtNo,_this.listPrefix,_this.itemNo,_this.label,_this.createdAt);
+}
+
+@override
+String toString() {
+  final _this = this as CustomAlert;
+  return 'CustomAlert(id: ${_this.id}, listDate: ${_this.listDate}, courtNo: ${_this.courtNo}, listPrefix: ${_this.listPrefix}, itemNo: ${_this.itemNo}, label: ${_this.label}, createdAt: ${_this.createdAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CustomAlertCopyWith<$Res>  {
+  factory $CustomAlertCopyWith(CustomAlert value, $Res Function(CustomAlert) _then) = _$CustomAlertCopyWithImpl;
+@useResult
+$Res call({
+ String id, String listDate, String courtNo, String listPrefix, String itemNo, String? label, String createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$CustomAlertCopyWithImpl<$Res>
+    implements $CustomAlertCopyWith<$Res> {
+  _$CustomAlertCopyWithImpl(this._self, this._then);
+
+  final CustomAlert _self;
+  final $Res Function(CustomAlert) _then;
+
+/// Create a copy of CustomAlert
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? listDate = null,Object? courtNo = null,Object? listPrefix = null,Object? itemNo = null,Object? label = freezed,Object? createdAt = null,}) {
+  return _then(CustomAlert(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,listDate: null == listDate ? _self.listDate : listDate // ignore: cast_nullable_to_non_nullable
+as String,courtNo: null == courtNo ? _self.courtNo : courtNo // ignore: cast_nullable_to_non_nullable
+as String,listPrefix: null == listPrefix ? _self.listPrefix : listPrefix // ignore: cast_nullable_to_non_nullable
+as String,itemNo: null == itemNo ? _self.itemNo : itemNo // ignore: cast_nullable_to_non_nullable
+as String,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CustomAlert].
+extension CustomAlertPatterns on CustomAlert {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CustomAlert value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CustomAlert() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CustomAlert value)  $default,){
+final _that = this;
+switch (_that) {
+case _CustomAlert():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CustomAlert value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CustomAlert() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CustomAlert() when $default != null:
+return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt)  $default,) {final _that = this;
+switch (_that) {
+case _CustomAlert():
+return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt)?  $default,) {final _that = this;
+switch (_that) {
+case _CustomAlert() when $default != null:
+return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _CustomAlert implements CustomAlert {
+  const _CustomAlert({required this.id, required this.listDate, required this.courtNo, this.listPrefix = 'D', required this.itemNo, this.label, required this.createdAt});
+  factory _CustomAlert.fromJson(Map<String, dynamic> json) => _$CustomAlertFromJson(json);
+
+@override final  String id;
+@override final  String listDate;
+@override final  String courtNo;
+@override@JsonKey() final  String listPrefix;
+@override final  String itemNo;
+@override final  String? label;
+@override final  String createdAt;
+
+/// Create a copy of CustomAlert
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CustomAlertCopyWith<_CustomAlert> get copyWith => __$CustomAlertCopyWithImpl<_CustomAlert>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CustomAlertToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CustomAlert&&(identical(other.id, id) || other.id == id)&&(identical(other.listDate, listDate) || other.listDate == listDate)&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&(identical(other.listPrefix, listPrefix) || other.listPrefix == listPrefix)&&(identical(other.itemNo, itemNo) || other.itemNo == itemNo)&&(identical(other.label, label) || other.label == label)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,listDate,courtNo,listPrefix,itemNo,label,createdAt);
+}
+
+@override
+String toString() {
+    return 'CustomAlert(id: $id, listDate: $listDate, courtNo: $courtNo, listPrefix: $listPrefix, itemNo: $itemNo, label: $label, createdAt: $createdAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CustomAlertCopyWith<$Res> implements $CustomAlertCopyWith<$Res> {
+  factory _$CustomAlertCopyWith(_CustomAlert value, $Res Function(_CustomAlert) _then) = __$CustomAlertCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String listDate, String courtNo, String listPrefix, String itemNo, String? label, String createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$CustomAlertCopyWithImpl<$Res>
+    implements _$CustomAlertCopyWith<$Res> {
+  __$CustomAlertCopyWithImpl(this._self, this._then);
+
+  final _CustomAlert _self;
+  final $Res Function(_CustomAlert) _then;
+
+/// Create a copy of CustomAlert
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? listDate = null,Object? courtNo = null,Object? listPrefix = null,Object? itemNo = null,Object? label = freezed,Object? createdAt = null,}) {
+  return _then(_CustomAlert(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,listDate: null == listDate ? _self.listDate : listDate // ignore: cast_nullable_to_non_nullable
+as String,courtNo: null == courtNo ? _self.courtNo : courtNo // ignore: cast_nullable_to_non_nullable
+as String,listPrefix: null == listPrefix ? _self.listPrefix : listPrefix // ignore: cast_nullable_to_non_nullable
+as String,itemNo: null == itemNo ? _self.itemNo : itemNo // ignore: cast_nullable_to_non_nullable
+as String,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String,
   ));

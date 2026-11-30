@@ -591,6 +591,11 @@ _BoardCourt _$BoardCourtFromJson(Map<String, dynamic> json) => _BoardCourt(
       const [],
   coram: json['coram'] as String?,
   minutesPerItem: (json['minutes_per_item'] as num?)?.toDouble(),
+  completedItems:
+      (json['completed_items'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$BoardCourtToJson(_BoardCourt instance) =>
@@ -602,6 +607,7 @@ Map<String, dynamic> _$BoardCourtToJson(_BoardCourt instance) =>
       'pending_serials': instance.pendingSerials,
       'coram': ?instance.coram,
       'minutes_per_item': ?instance.minutesPerItem,
+      'completed_items': instance.completedItems,
     };
 
 _LiveBoard _$LiveBoardFromJson(Map<String, dynamic> json) => _LiveBoard(
@@ -668,6 +674,27 @@ Map<String, dynamic> _$FavouriteCaseToJson(_FavouriteCase instance) =>
       'note': ?instance.note,
       'petitioner': ?instance.petitioner,
       'respondent': ?instance.respondent,
+      'created_at': instance.createdAt,
+    };
+
+_CustomAlert _$CustomAlertFromJson(Map<String, dynamic> json) => _CustomAlert(
+  id: json['id'] as String,
+  listDate: json['list_date'] as String,
+  courtNo: json['court_no'] as String,
+  listPrefix: json['list_prefix'] as String? ?? 'D',
+  itemNo: json['item_no'] as String,
+  label: json['label'] as String?,
+  createdAt: json['created_at'] as String,
+);
+
+Map<String, dynamic> _$CustomAlertToJson(_CustomAlert instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'list_date': instance.listDate,
+      'court_no': instance.courtNo,
+      'list_prefix': instance.listPrefix,
+      'item_no': instance.itemNo,
+      'label': ?instance.label,
       'created_at': instance.createdAt,
     };
 

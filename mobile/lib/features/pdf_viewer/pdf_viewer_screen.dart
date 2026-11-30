@@ -16,7 +16,7 @@ import 'pdf_saver.dart';
 /// What to open: official weekly / court PDF (proxied by backend) or generated summary.
 class PdfRequest {
   const PdfRequest({required this.kind, this.caseId, this.courtNo, this.isoDate, this.label});
-  final String kind; // weekly | court | summary
+  final String kind; // weekly | court | summary | office
   final String? caseId;
   final String? courtNo;
   final String? isoDate;
@@ -32,15 +32,16 @@ class PdfRequest {
     label: q['label'],
   );
 
-  bool get isGenerated => kind == 'summary';
+  bool get isGenerated => kind == 'summary' || kind == 'office';
 
   String get path => switch (kind) {
         'summary' => '/cases/$caseId/pdf',
         'court' => '/cause-list/court/$courtNo/pdf',
+        'office' => '/office/report.pdf',
         _ => '/cause-list/weekly.pdf',
       };
 
-  Map<String, dynamic>? get query => kind == 'court' ? {'date': isoDate} : null;
+  Map<String, dynamic>? get query => kind == 'court' || (kind == 'office' && isoDate != null) ? {'date': isoDate} : null;
 
   /// Name for the copy saved by Download (the preview keeps [fileName] in the app's temporary folder).
   String get downloadName =>
@@ -49,6 +50,7 @@ class PdfRequest {
   String get fileName => switch (kind) {
         'summary' => 'case-summary-advocatemate-generated.pdf',
         'court' => 'aphc-court-$courtNo-$isoDate.pdf',
+        'office' => 'office-report-advocatemate-generated.pdf',
         _ => 'aphc-weekly-cause-list.pdf',
       };
 }

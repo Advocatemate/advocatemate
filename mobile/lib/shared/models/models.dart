@@ -356,6 +356,7 @@ abstract class BoardCourt with _$BoardCourt {
     @Default([]) List<String> pendingSerials,
     String? coram,
     double? minutesPerItem, // the court's observed pace today (backend); null until it has moved enough
+    @Default([]) List<String> completedItems, // items the board confirmed completed today ("D-29")
   }) = _BoardCourt;
 
   factory BoardCourt.fromJson(Map<String, dynamic> json) => _$BoardCourtFromJson(json);
@@ -404,6 +405,21 @@ abstract class FavouriteCase with _$FavouriteCase {
   }) = _FavouriteCase;
 
   factory FavouriteCase.fromJson(Map<String, dynamic> json) => _$FavouriteCaseFromJson(json);
+}
+
+@freezed
+abstract class CustomAlert with _$CustomAlert {
+  const factory CustomAlert({
+    required String id,
+    required String listDate,
+    required String courtNo,
+    @Default('D') String listPrefix,
+    required String itemNo,
+    String? label,
+    required String createdAt,
+  }) = _CustomAlert;
+
+  factory CustomAlert.fromJson(Map<String, dynamic> json) => _$CustomAlertFromJson(json);
 }
 
 @freezed

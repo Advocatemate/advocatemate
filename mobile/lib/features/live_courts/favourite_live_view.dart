@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -6,11 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/formatters.dart';
 import '../../core/loaded.dart';
 import '../../shared/models/models.dart';
+import '../../shared/personal_repository.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../favourites/favourites_screen.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 import 'favourite_live.dart';
+
+/// Today's custom alerts (the user's own watches on court items).
+final customAlertsProvider = FutureProvider.autoDispose<List<CustomAlert>>(
+  (ref) => ref.watch(personalRepositoryProvider).customAlerts(Fmt.isoDate(DateTime.now())),
+);
 
 /// Opens the case behind a listing: by its case id, else by its case number; says so when neither is known.
 void openListingCase(BuildContext context, AdvocateListing listing) {
@@ -21,54 +28,273 @@ void openListingCase(BuildContext context, AdvocateListing listing) {
   openCase(context, caseId: listing.caseId, caseNumber: listing.caseNumber);
 }
 
-/// Live display for the user's favourite advocates: one section per advocate with their matters today
-/// against the display board, in the board-style table.
+/// "Add Custom Alert": court, exact item number and an optional label for today's hearing.
+/// Returns true when an alert was saved.
+Future<bool> showCustomAlertDialog(BuildContext context, WidgetRef ref, {List<String> courts = const []}) async {
+  final saved = await showDialog<bool>(context: context, builder: (_) => _CustomAlertDialog(courts: courts));
+  if (saved == true) ref.invalidate(customAlertsProvider);
+  return saved == true;
+}
+
+class _CustomAlertDialog extends ConsumerStatefulWidget {
+  const _CustomAlertDialog({required this.courts});
+  final List<String> courts;
+
+  @override
+  ConsumerState<_CustomAlertDialog> createState() => _CustomAlertDialogState();
+}
+
+class _CustomAlertDialogState extends ConsumerState<_CustomAlertDialog> {
+  final _item = TextEditingController();
+  final _label = TextEditingController();
+  final _courtText = TextEditingController();
+  late String? _court = widget.courts.isEmpty ? null : widget.courts.first;
+  bool _busy = false;
+  String? _error;
+
+  static final _itemRe = RegExp(r'^(?:[DdSs]\s*-\s*)?\d{1,4}(?:\.\d{1,3})?$');
+
+  @override
+  void dispose() {
+    _item.dispose();
+    _label.dispose();
+    _courtText.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l = context.l10n;
+    final court = widget.courts.isEmpty ? _courtText.text.trim() : _court;
+    final item = _item.text.trim();
+    if (court == null || court.isEmpty || int.tryParse(court) == null) {
+      setState(() => _error = l.customAlertCourtRequired);
+      return;
+    }
+    if (!_itemRe.hasMatch(item)) {
+      setState(() => _error = l.customAlertItemInvalid);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(personalRepositoryProvider).addCustomAlert(courtNo: court, itemNo: item, label: _label.text.trim());
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = apiErrorText(context, unwrapError(e));
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final t = Theme.of(context);
+    return AlertDialog(
+      key: const Key('customAlertDialog'),
+      title: Text(l.addCustomAlert),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.hearingDate(Fmt.displayDate(DateTime.now(), locale: context.localeName)), style: t.textTheme.bodySmall),
+            const SizedBox(height: AppSpacing.md),
+            if (widget.courts.isNotEmpty)
+              DropdownButtonFormField<String>(
+                key: const Key('customAlertCourt'),
+                initialValue: _court,
+                decoration: InputDecoration(labelText: l.courtLabel),
+                items: [for (final c in widget.courts) DropdownMenuItem(value: c, child: Text(l.court(c)))],
+                onChanged: (v) => setState(() => _court = v),
+              )
+            else
+              TextField(
+                key: const Key('customAlertCourtText'),
+                controller: _courtText,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                decoration: InputDecoration(labelText: l.courtLabel),
+              ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const Key('customAlertItem'),
+              controller: _item,
+              decoration: InputDecoration(labelText: l.itemNumberLabel, helperText: l.customAlertItemHelp, helperMaxLines: 2),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const Key('customAlertLabel'),
+              controller: _label,
+              maxLength: 80,
+              decoration: InputDecoration(labelText: l.optionalLabel),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(_error!, style: t.textTheme.bodySmall?.copyWith(color: context.tokens.danger)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: Text(l.cancel)),
+        FilledButton(
+          key: const Key('customAlertSave'),
+          onPressed: _busy ? null : _save,
+          child: _busy ? const AppLoader(size: 18, color: Colors.white) : Text(l.saveAlert),
+        ),
+      ],
+    );
+  }
+}
+
+/// Live display for the user's office: "Office" (every favourite advocate's matters in one table),
+/// "Custom alerts", and one chip per favourite advocate.
 class FavouriteLiveView extends ConsumerStatefulWidget {
-  const FavouriteLiveView({super.key, required this.board, required this.refreshSeconds, required this.autoRefresh});
+  const FavouriteLiveView({
+    super.key,
+    required this.board,
+    required this.refreshSeconds,
+    required this.autoRefresh,
+    this.alertsFocus = 0,
+  });
   final Loaded<LiveBoard> board;
   final int refreshSeconds;
   final bool autoRefresh;
+
+  /// Bumped by the screen after a custom alert is added, to show the Custom alerts table.
+  final int alertsFocus;
 
   @override
   ConsumerState<FavouriteLiveView> createState() => _FavouriteLiveViewState();
 }
 
+const _office = '__office__';
+const _alerts = '__alerts__';
+
 class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
-  String? _advocate; // advocate code filter; null = all favourites
+  late String _filter = widget.alertsFocus > 0 ? _alerts : _office; // _office, _alerts or an advocate code
+
+  @override
+  void didUpdateWidget(FavouriteLiveView old) {
+    super.didUpdateWidget(old);
+    if (widget.alertsFocus != old.alertsFocus) _filter = _alerts;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final t = Theme.of(context);
+    final tk = context.tokens;
+    final today = Fmt.isoDate(DateTime.now());
+    final board = widget.board.data;
     final favs = ref.watch(favouriteAdvocatesProvider);
-    return switch (favs) {
-      AsyncData(value: final items) when items.isEmpty => EmptyState(
+    final alerts = ref.watch(customAlertsProvider);
+    final favList = favs.value ?? const <FavouriteAdvocate>[];
+    final sections = [
+      for (final f in favList) (fav: f, list: ref.watch(advocateCauseListProvider((code: f.advocateCode, date: today)))),
+    ];
+    String nameOf(FavouriteAdvocate f, AdvocateCauseList? list) => f.advocateName ?? list?.advocateName ?? f.advocateCode;
+    List<AdvocateListing> tracked(AdvocateCauseList? list) =>
+        list == null || !list.dateOfferedBySource ? const [] : trackedListings(list);
+    final office = officeRows([
+      for (final s in sections) (name: nameOf(s.fav, s.list.value?.data), listings: tracked(s.list.value?.data)),
+    ], board);
+    final alertList = alerts.value ?? const <CustomAlert>[];
+    final filter = _filter == _office || _filter == _alerts || favList.any((f) => f.advocateCode == _filter)
+        ? _filter
+        : _office;
+    final note = t.textTheme.bodyMedium?.copyWith(color: tk.textSecondary);
+
+    Widget chip(String key, String value, IconData icon, String label) => ChoiceChip(
+      key: Key(key),
+      showCheckmark: false,
+      avatar: Icon(icon, size: 16),
+      label: Text(label),
+      selected: filter == value,
+      onSelected: (_) => setState(() => _filter = value),
+    );
+
+    final Widget body;
+    if (filter == _alerts) {
+      body = switch (alerts) {
+        AsyncError(:final error) => ErrorState(error: error, onRetry: () => ref.invalidate(customAlertsProvider)),
+        AsyncData() when alertList.isEmpty => EmptyState(
+          message: l.noCustomAlerts,
+          icon: AppIcons.notifications,
+          action: FilledButton.tonal(
+            key: const Key('emptyAddCustomAlert'),
+            onPressed: () => showCustomAlertDialog(context, ref, courts: _courts(board)),
+            child: Text(l.addCustomAlert),
+          ),
+        ),
+        AsyncData() => Padding(
+          padding: AppLayout.page(context, top: AppSpacing.lg),
+          child: LiveFavTable(
+            rows: alertRows(alertList, board),
+            onOpen: (r) => _alertSheet(context, r),
+            advocateHeading: l.liveColLabel,
+          ),
+        ),
+        _ => const Padding(padding: EdgeInsets.all(AppSpacing.xl), child: Center(child: AppLoader())),
+      };
+    } else if (favs is AsyncError) {
+      body = ErrorState(error: (favs as AsyncError).error, onRetry: () => ref.invalidate(favouriteAdvocatesProvider));
+    } else if (favs is! AsyncData) {
+      body = const Padding(padding: EdgeInsets.all(AppSpacing.xl), child: Center(child: AppLoader()));
+    } else if (favList.isEmpty) {
+      body = EmptyState(
         message: l.liveNoFavouriteAdvocates,
         icon: AppIcons.advocates,
         action: FilledButton.tonal(onPressed: () => context.go('/saved'), child: Text(l.addFavouriteAdvocates)),
-      ),
-      AsyncData(value: final items) => _sections(context, items),
-      AsyncError(:final error) => ErrorState(error: error, onRetry: () => ref.invalidate(favouriteAdvocatesProvider)),
-      _ => const Padding(padding: EdgeInsets.all(AppSpacing.xl), child: Center(child: AppLoader())),
-    };
-  }
-
-  Widget _sections(BuildContext context, List<FavouriteAdvocate> favs) {
-    final l = context.l10n;
-    final today = Fmt.isoDate(DateTime.now());
-    final board = widget.board.data;
-    final sections = [
-      for (final f in favs)
-        (
-          fav: f,
-          list: ref.watch(advocateCauseListProvider((code: f.advocateCode, date: today))),
+      );
+    } else if (filter == _office) {
+      final loading = sections.any((s) => s.list.isLoading && !s.list.hasValue);
+      final waiting = [
+        for (final s in sections)
+          if (s.list.hasError || (s.list.value != null && !s.list.value!.data.dateOfferedBySource))
+            (name: nameOf(s.fav, s.list.value?.data), error: s.list.hasError),
+      ];
+      body = Padding(
+        padding: AppLayout.page(context, top: AppSpacing.lg),
+        child: Column(
+          key: const Key('liveOfficeTable'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (loading) const Padding(padding: EdgeInsets.only(bottom: AppSpacing.sm), child: LinearProgressIndicator()),
+            if (office.isNotEmpty)
+              LiveFavTable(rows: office, onOpen: (r) => openListingCase(context, r.listing!))
+            else if (!loading)
+              Text(l.officeNoMattersToday, style: note),
+            for (final w in waiting)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text('${w.name}: ${w.error ? l.favouriteListError : l.favouriteListNotOffered}',
+                    style: t.textTheme.bodySmall?.copyWith(color: tk.textSecondary)),
+              ),
+          ],
         ),
-    ];
-    String nameOf(FavouriteAdvocate f, AdvocateCauseList? list) =>
-        f.advocateName ?? list?.advocateName ?? f.advocateCode;
-    List<LiveFavRow> rowsOf(FavouriteAdvocate f, AdvocateCauseList? list) =>
-        list == null || !list.dateOfferedBySource ? const [] : liveRows(allListings(list), board, advocateName: nameOf(f, list));
-    final total = sections.fold<int>(0, (n, s) => n + rowsOf(s.fav, s.list.value?.data).length);
-    final selected = _advocate != null && favs.any((f) => f.advocateCode == _advocate) ? _advocate : null;
+      );
+    } else {
+      final s = sections.firstWhere((s) => s.fav.advocateCode == filter);
+      final list = s.list.value?.data;
+      body = Padding(
+        padding: AppLayout.page(context, top: AppSpacing.lg),
+        child: _AdvocateSection(
+          name: nameOf(s.fav, list),
+          code: s.fav.advocateCode,
+          list: s.list,
+          rows: liveRows(tracked(list), board, advocateName: nameOf(s.fav, list)),
+          onRetry: () => ref.invalidate(advocateCauseListProvider((code: s.fav.advocateCode, date: today))),
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,57 +303,96 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
           padding: AppLayout.page(context),
           child: ChipStrip(
             children: [
-              ChoiceChip(
-                key: const Key('liveFavAll'),
-                showCheckmark: false,
-                label: Text(l.liveFavouritesAll(total)),
-                selected: selected == null,
-                onSelected: (_) => setState(() => _advocate = null),
-              ),
+              chip('liveOffice', _office, AppIcons.office, l.liveOfficeChip(office.length)),
+              chip('liveAlerts', _alerts, AppIcons.notifications, l.liveAlertsChip(alertList.length)),
               for (final s in sections)
-                ChoiceChip(
-                  key: Key('liveFav-${s.fav.advocateCode}'),
-                  showCheckmark: false,
-                  avatar: const Icon(AppIcons.advocate, size: 16),
-                  label: Text('${nameOf(s.fav, s.list.value?.data)} · ${rowsOf(s.fav, s.list.value?.data).length}'),
-                  selected: selected == s.fav.advocateCode,
-                  onSelected: (_) => setState(() => _advocate = s.fav.advocateCode),
-                ),
+                chip('liveFav-${s.fav.advocateCode}', s.fav.advocateCode, AppIcons.advocate,
+                    '${nameOf(s.fav, s.list.value?.data)} · ${liveRows(tracked(s.list.value?.data), board, advocateName: '').length}'),
             ],
           ),
         ),
         Padding(
           padding: AppLayout.page(context, top: AppSpacing.md),
-          child: _MonitoringBanner(
+          child: MonitoringBanner(
             fetchedAt: board.fetchedAt,
             seconds: widget.refreshSeconds,
             autoRefresh: widget.autoRefresh,
           ),
         ),
-        for (final s in sections)
-          if (selected == null || selected == s.fav.advocateCode)
-            Padding(
-              padding: AppLayout.page(context, top: AppSpacing.lg),
-              child: _AdvocateSection(
-                name: nameOf(s.fav, s.list.value?.data),
-                code: s.fav.advocateCode,
-                list: s.list,
-                rows: rowsOf(s.fav, s.list.value?.data),
-                onRetry: () => ref.invalidate(advocateCauseListProvider((code: s.fav.advocateCode, date: today))),
-              ),
-            ),
+        body,
         Padding(
           padding: AppLayout.page(context, top: AppSpacing.md, bottom: AppSpacing.xl),
-          child: Text(l.liveTableHint, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.tokens.textTertiary)),
+          child: Text(filter == _alerts ? l.customAlertsHint : l.liveTableHint,
+              style: t.textTheme.bodySmall?.copyWith(color: tk.textTertiary)),
         ),
       ],
     );
   }
+
+  List<String> _courts(LiveBoard board) => liveCourtNumbers(board);
+
+  Future<void> _alertSheet(BuildContext context, LiveFavRow r) async {
+    final l = context.l10n;
+    final a = r.alert!;
+    final t = Theme.of(context);
+    final delete = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('${l.court(a.courtNo)} · ${l.itemNo(r.item)}', style: t.textTheme.titleLarge),
+              if (a.label != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(a.label!, style: t.textTheme.bodyLarge)),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  StatusChip('${l.liveColCurrent}: ${r.current ?? '—'}'),
+                  StatusChip('${l.liveColAhead}: ${r.ahead ?? '—'}', color: AppColors.warning),
+                  StatusChip('${l.liveColEta}: ${r.reached ? l.liveEtaNow : (r.etaMinutes == null ? '—' : etaLabel(r.etaMinutes!))}',
+                      color: AppColors.muted),
+                  if (r.position.completed) StatusChip(l.caseCompleted, color: AppColors.success),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(l.customAlertSheetNote, style: t.textTheme.bodySmall),
+              const SizedBox(height: AppSpacing.lg),
+              OutlinedButton.icon(
+                key: const Key('deleteCustomAlert'),
+                onPressed: () => Navigator.pop(ctx, true),
+                icon: Icon(AppIcons.delete, color: context.tokens.danger),
+                label: Text(l.deleteAlert, style: TextStyle(color: context.tokens.danger)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (delete != true || !mounted) return;
+    try {
+      await ref.read(personalRepositoryProvider).deleteCustomAlert(a.id);
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+    ref.invalidate(customAlertsProvider);
+  }
+}
+
+/// Court numbers on today's board, in number order (for the custom-alert court picker).
+List<String> liveCourtNumbers(LiveBoard board) {
+  final nums = {for (final c in board.courts) c.courtNo}.toList()
+    ..sort((a, b) => (int.tryParse(a) ?? 9999).compareTo(int.tryParse(b) ?? 9999));
+  return nums;
 }
 
 /// "Live monitoring active · Refreshes every N seconds · Last updated …" (green, as on the reference).
-class _MonitoringBanner extends StatelessWidget {
-  const _MonitoringBanner({required this.fetchedAt, required this.seconds, required this.autoRefresh});
+class MonitoringBanner extends StatelessWidget {
+  const MonitoringBanner({super.key, required this.fetchedAt, required this.seconds, required this.autoRefresh});
   final String fetchedAt;
   final int seconds;
   final bool autoRefresh;
@@ -188,7 +453,7 @@ class _AdvocateSection extends StatelessWidget {
     final Widget body = switch (list) {
       AsyncData(:final value) when !value.data.dateOfferedBySource => Text(l.favouriteListNotOffered, style: note),
       AsyncData() when rows.isEmpty => Text(l.favouriteNoMattersToday, style: note),
-      AsyncData() => LiveFavTable(rows: rows, onOpen: (r) => openListingCase(context, r.listing)),
+      AsyncData() => LiveFavTable(rows: rows, onOpen: (r) => openListingCase(context, r.listing!)),
       AsyncError() => Row(
         children: [
           Expanded(child: Text(l.favouriteListError, style: note)),
@@ -209,10 +474,7 @@ class _AdvocateSection extends StatelessWidget {
                 child: Text(name, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.primary)),
               ),
             ),
-            TextButton(
-              onPressed: () => context.push('/advocate/$code'),
-              child: Text(l.viewDetails),
-            ),
+            TextButton(onPressed: () => context.push('/advocate/$code'), child: Text(l.viewDetails)),
           ],
         ),
         if (rows.isNotEmpty)
@@ -227,97 +489,144 @@ class _AdvocateSection extends StatelessWidget {
 }
 
 // Display-board colours from the reference design (same in light and dark: it mirrors a court board).
-const _headFill = Color(0xFF263238);
-const _rowFill = Color(0xFFFFFFCC);
-const _rule = Color(0xFF1C1C1C);
-const _ink = Color(0xFF111111);
-const _blue = Color(0xFF1F1FD6);
-const _green = Color(0xFF168A16);
-const _red = Color(0xFFE21B1B);
+const boardHeadFill = Color(0xFF263238);
+const boardRowFill = Color(0xFFFFFFCC);
+const boardRule = Color(0xFF1C1C1C);
+const boardInk = Color(0xFF111111);
+const boardBlue = Color(0xFF1F1FD6);
+const boardGreen = Color(0xFF168A16);
+const boardRed = Color(0xFFE21B1B);
 
-/// The live table: Pri | Ct | Adv | Curr | Item | Ahd | ETA. Tapping a row or its item opens the case.
-class LiveFavTable extends StatelessWidget {
-  const LiveFavTable({super.key, required this.rows, required this.onOpen});
-  final List<LiveFavRow> rows;
-  final ValueChanged<LiveFavRow> onOpen;
+/// One cell of a board table.
+typedef BoardCell = ({String text, Color color, bool bold});
 
-  static const _flex = [0.9, 1.0, 2.0, 1.45, 1.55, 1.3, 1.6];
-  static const _minWidth = 330.0;
+/// One row of a board table; [itemCell] (if set) is the tappable item-number column.
+class BoardRow {
+  const BoardRow({required this.key, required this.cells, this.onTap, this.semantics, this.itemCell, this.itemKey});
+  final LocalKey key;
+  final List<BoardCell> cells;
+  final VoidCallback? onTap;
+  final String? semantics;
+  final int? itemCell;
+  final Key? itemKey;
+}
+
+/// Court-display-board table (dark header, pale yellow rows, black rules), shared by the live views.
+class BoardTable extends StatelessWidget {
+  const BoardTable({super.key, required this.heads, required this.flex, required this.rows, this.minWidth = 330});
+  final List<String> heads;
+  final List<double> flex;
+  final List<BoardRow> rows;
+  final double minWidth;
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
     final textScale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.6);
-    final heads = [
-      l.liveColPriority,
-      l.liveColCourt,
-      l.liveColAdvocate,
-      l.liveColCurrent,
-      l.liveColItem,
-      l.liveColAhead,
-      l.liveColEta,
-    ];
     return LayoutBuilder(
       builder: (context, c) {
-        final need = _minWidth * textScale;
+        final need = minWidth * textScale;
         final width = c.maxWidth < need ? need : c.maxWidth;
         final table = SizedBox(
           width: width,
           child: Material(
-            color: _rowFill,
+            color: boardRowFill,
             child: Table(
-              border: TableBorder.all(color: _rule, width: 1.2),
-              columnWidths: {for (final (i, f) in _flex.indexed) i: FlexColumnWidth(f)},
+              border: TableBorder.all(color: boardRule, width: 1.2),
+              columnWidths: {for (final (i, f) in flex.indexed) i: FlexColumnWidth(f)},
               defaultVerticalAlignment: TableCellVerticalAlignment.middle,
               children: [
                 TableRow(
-                  decoration: const BoxDecoration(color: _headFill),
+                  decoration: const BoxDecoration(color: boardHeadFill),
                   children: [
-                    for (final h in heads)
-                      Semantics(header: true, child: _Cell(h, color: Colors.white, bold: true, vertical: 13)),
+                    for (final h in heads) Semantics(header: true, child: _Cell(h, color: Colors.white, bold: true, vertical: 13)),
                   ],
                 ),
-                for (final r in rows) _row(context, r),
+                for (final r in rows)
+                  TableRow(
+                    key: ValueKey(('row', r.key)),
+                    children: [
+                      for (final (i, cell) in r.cells.indexed)
+                        if (i == r.itemCell)
+                          Semantics(
+                            button: true,
+                            label: cell.text,
+                            excludeSemantics: true,
+                            child: InkWell(
+                              key: r.itemKey,
+                              onTap: r.onTap,
+                              child: _Cell(cell.text, color: cell.color, bold: cell.bold),
+                            ),
+                          )
+                        else
+                          TableRowInkWell(
+                            // The row's key sits on its first cell, where finders and tools can see it.
+                            key: i == 0 ? r.key : null,
+                            onTap: r.onTap,
+                            child: i == 0 && r.semantics != null
+                                ? Semantics(
+                                    label: r.semantics,
+                                    excludeSemantics: true,
+                                    child: _Cell(cell.text, color: cell.color, bold: cell.bold),
+                                  )
+                                : _Cell(cell.text, color: cell.color, bold: cell.bold),
+                          ),
+                    ],
+                  ),
               ],
             ),
           ),
         );
-        return width > c.maxWidth
-            ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: table)
-            : table;
+        return width > c.maxWidth ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: table) : table;
       },
     );
   }
+}
 
-  TableRow _row(BuildContext context, LiveFavRow r) {
+/// The live table: Pri | Ct | Adv | Curr | Item | Ahd | ETA. Tapping a row or its item opens it.
+class LiveFavTable extends StatelessWidget {
+  const LiveFavTable({super.key, required this.rows, required this.onOpen, this.advocateHeading});
+  final List<LiveFavRow> rows;
+  final ValueChanged<LiveFavRow> onOpen;
+
+  /// Heading of the third column (default "Adv"; "Label" for custom alerts).
+  final String? advocateHeading;
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final ahead = r.ahead?.toString() ?? '—';
-    final eta = r.reached ? l.liveEtaNow : (r.etaMinutes == null ? '—' : etaLabel(r.etaMinutes!));
-    void open() => onOpen(r);
-    Widget cell(Widget child) => TableRowInkWell(onTap: open, child: child);
-    return TableRow(
-      key: ValueKey('liveRow-${r.courtNo}-${r.item}-${r.listing.caseNumber ?? r.listing.rawCase}'),
-      children: [
-        cell(Semantics(
-          label: l.liveRowSemantics(r.priority, r.courtNo, r.item, r.current ?? '—', ahead, eta),
-          excludeSemantics: true,
-          child: _Cell('${r.priority}', color: _ink),
-        )),
-        cell(_Cell(r.courtNo, color: _blue)),
-        cell(_Cell(r.advocateInitials, color: _green)),
-        cell(_Cell(r.current ?? '—', color: r.current == null ? _ink : _green)),
-        Semantics(
-          button: true,
-          label: '${l.liveColItem} ${r.item}',
-          excludeSemantics: true,
-          child: InkWell(
-            key: Key('liveItem-${r.courtNo}-${r.item}'),
-            onTap: open,
-            child: _Cell(r.item, color: _red, bold: r.reached),
-          ),
-        ),
-        cell(_Cell(ahead, color: _ink)),
-        cell(_Cell(eta, color: r.reached ? _green : _ink, bold: r.reached)),
+    return BoardTable(
+      heads: [
+        l.liveColPriority,
+        l.liveColCourt,
+        advocateHeading ?? l.liveColAdvocate,
+        l.liveColCurrent,
+        l.liveColItem,
+        l.liveColAhead,
+        l.liveColEta,
+      ],
+      flex: const [0.9, 1.0, 2.0, 1.45, 1.55, 1.3, 1.6],
+      rows: [
+        for (final r in rows)
+          () {
+            final ahead = r.ahead?.toString() ?? '—';
+            final eta = r.reached ? l.liveEtaNow : (r.etaMinutes == null ? '—' : etaLabel(r.etaMinutes!));
+            return BoardRow(
+              key: ValueKey('liveRow-${r.courtNo}-${r.item}-${r.listing?.caseNumber ?? r.listing?.rawCase ?? r.alert?.id}'),
+              onTap: () => onOpen(r),
+              semantics: l.liveRowSemantics(r.priority, r.courtNo, r.item, r.current ?? '—', ahead, eta),
+              itemCell: 4,
+              itemKey: Key('liveItem-${r.courtNo}-${r.item}'),
+              cells: [
+                (text: '${r.priority}', color: boardInk, bold: false),
+                (text: r.courtNo, color: boardBlue, bold: false),
+                (text: r.advocateInitials, color: boardGreen, bold: false),
+                (text: r.current ?? '—', color: r.current == null ? boardInk : boardGreen, bold: false),
+                (text: r.item, color: boardRed, bold: r.reached),
+                (text: ahead, color: boardInk, bold: false),
+                (text: eta, color: r.reached ? boardGreen : boardInk, bold: r.reached),
+              ],
+            );
+          }(),
       ],
     );
   }

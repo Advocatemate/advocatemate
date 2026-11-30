@@ -43,6 +43,7 @@ CATEGORY_PREF = {
     "enrichment": "enrichment",
     "announcement": "announcements",
     "case_completed": "case_updates",
+    "custom_alert": "court_board",
 }
 
 
