@@ -9,6 +9,7 @@ from app.models.admin import (
 )
 from app.models.cases import AdvocateCaseLink, Case
 from app.models.cause_lists import (
+    BoardItemObservation,
     CauseList,
     CauseListItem,
     CauseListPdfParse,
@@ -59,6 +60,7 @@ __all__ = [
     "AdvocateRegistryEntry",
     "AuditRecord",
     "AuthSession",
+    "BoardItemObservation",
     "Case",
     "CauseList",
     "CauseListItem",

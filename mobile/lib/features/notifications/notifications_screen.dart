@@ -19,6 +19,7 @@ IconData _icon(String category) => switch (category) {
   'case_update' => AppIcons.caseUpdate,
   'court_board' => AppIcons.liveBoard,
   'enrichment' => AppIcons.caseStatus,
+  'case_completed' => AppIcons.checkCircle,
   _ => AppIcons.notifications,
 };
 
@@ -72,7 +73,9 @@ class NotificationsScreen extends ConsumerWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md - 2),
                   itemBuilder: (_, i) {
                     final n = page.items[i];
+                    final completed = n.category == 'case_completed';
                     return AppCard(
+                      key: Key('notification-${n.id}'),
                       onTap: () => _open(context, ref, n),
                       color: n.read
                           ? null
@@ -85,8 +88,10 @@ class NotificationsScreen extends ConsumerWidget {
                             _icon(n.category),
                             size: 40,
                             iconSize: 19,
-                            background: n.read ? tk.subtleFill : tk.goldSoft,
-                            color: n.read ? t.colorScheme.primary : tk.onGoldSoft,
+                            background: completed
+                                ? tk.success.withValues(alpha: .14)
+                                : (n.read ? tk.subtleFill : tk.goldSoft),
+                            color: completed ? tk.success : (n.read ? t.colorScheme.primary : tk.onGoldSoft),
                           ),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(
@@ -113,6 +118,16 @@ class NotificationsScreen extends ConsumerWidget {
                                       ),
                                   ],
                                 ),
+                                if (completed)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4, bottom: 2),
+                                    child: StatusChip(
+                                      l.caseCompleted,
+                                      key: const Key('caseCompletedChip'),
+                                      color: tk.success,
+                                      icon: AppIcons.checkCircle,
+                                    ),
+                                  ),
                                 const SizedBox(height: 3),
                                 Text(n.body, style: t.textTheme.bodyMedium?.copyWith(color: tk.textSecondary)),
                                 const SizedBox(height: 6),

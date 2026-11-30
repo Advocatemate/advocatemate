@@ -338,5 +338,87 @@
     }
   },
   "pdfSaveFailed": "Could not save the PDF. Please try again.",
-  "pdfSavePermission": "Allow storage access to save PDFs on this device."
+  "pdfSavePermission": "Allow storage access to save PDFs on this device.",
+  "liveAllCourts": "All courts",
+  "liveFavouriteAdvocates": "Favourite advocates",
+  "liveMonitoringActive": "Live monitoring active · Refreshes every {seconds} seconds · Last updated {time}",
+  "@liveMonitoringActive": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveMonitoringPaused": "Auto-refresh is off · Last updated {time}",
+  "@liveMonitoringPaused": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveColPriority": "Pri",
+  "liveColCourt": "Ct",
+  "liveColAdvocate": "Adv",
+  "liveColCurrent": "Curr",
+  "liveColItem": "Item",
+  "liveColAhead": "Ahd",
+  "liveColEta": "ETA",
+  "liveEtaNow": "Now",
+  "liveRowSemantics": "Priority {priority}, court {court}, your item {item}, court now at {current}, {ahead} items ahead, estimated {eta}",
+  "@liveRowSemantics": {
+    "placeholders": {
+      "priority": {
+        "type": "int"
+      },
+      "court": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      },
+      "ahead": {
+        "type": "String"
+      },
+      "eta": {
+        "type": "String"
+      }
+    }
+  },
+  "liveTableHint": "Tap a row or item number to open the case. Ahd = items ahead; ETA from the court's pace today.",
+  "liveNoFavouriteAdvocates": "Add favourite advocates to follow their matters on the live display.",
+  "liveFavouritesAll": "All favourites · {count}",
+  "@liveFavouritesAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "favouriteNoMattersToday": "No matters listed today.",
+  "favouriteListNotOffered": "Waiting for the official cause list for this date. Automatic checks will continue.",
+  "favouriteListError": "Could not load this advocate's cause list.",
+  "caseDetailsUnavailable": "Case details are not available for this item.",
+  "mattersAndCourts": "{matters, plural, =1{1 matter} other{{matters} matters}} · {courts, plural, =1{1 court} other{{courts} courts}}",
+  "@mattersAndCourts": {
+    "placeholders": {
+      "matters": {
+        "type": "int"
+      },
+      "courts": {
+        "type": "int"
+      }
+    }
+  },
+  "viewDetails": "View Details",
+  "homeNoFavouriteAdvocates": "No favourite advocates yet. Add advocates in Favourites to see their cases here.",
+  "addFavouriteAdvocates": "Add favourite advocates",
+  "sortedByItemNumber": "Sorted by item number across all courts",
+  "caseCompleted": "Case Completed"
 }

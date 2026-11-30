@@ -11,8 +11,10 @@ import '../../shared/personal_repository.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../authentication/session_controller.dart';
+import '../favourites/favourites_screen.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 import '../../shared/widgets/brand_art.dart';
+import 'favourite_advocates_section.dart';
 
 final publicationStatusProvider = FutureProvider.autoDispose<Loaded<PublicationStatus>>(
   (ref) => ref.watch(courtRepositoryProvider).publicationStatus(),
@@ -43,7 +45,9 @@ class DashboardScreen extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(publicationStatusProvider);
             ref.invalidate(unreadCountProvider);
-            if (code != null) ref.invalidate(advocateCauseListProvider((code: code, date: Fmt.isoDate(today))));
+            ref.invalidate(favouriteAdvocatesProvider);
+            // every advocate's list on Home: the user's own and each favourite advocate's
+            ref.invalidate(advocateCauseListProvider);
           },
           child: ListView(
             padding: EdgeInsets.zero,
@@ -59,8 +63,10 @@ class DashboardScreen extends ConsumerWidget {
                     const FadeSlideIn(order: 1, child: _PublicationCard()),
                     const SizedBox(height: AppSpacing.xl),
                     const FadeSlideIn(order: 2, child: _QuickAccess()),
-                    const SizedBox(height: AppSpacing.lg + 4),
-                    const FadeSlideIn(order: 3, child: _JusticeBanner()),
+                    const SizedBox(height: AppSpacing.xl),
+                    const FadeSlideIn(order: 3, child: FavouriteAdvocatesSection()),
+                    const SizedBox(height: AppSpacing.lg - 4),
+                    const FadeSlideIn(order: 4, child: _JusticeBanner()),
                   ],
                 ),
               ),

@@ -590,6 +590,7 @@ _BoardCourt _$BoardCourtFromJson(Map<String, dynamic> json) => _BoardCourt(
           .toList() ??
       const [],
   coram: json['coram'] as String?,
+  minutesPerItem: (json['minutes_per_item'] as num?)?.toDouble(),
 );
 
 Map<String, dynamic> _$BoardCourtToJson(_BoardCourt instance) =>
@@ -600,6 +601,7 @@ Map<String, dynamic> _$BoardCourtToJson(_BoardCourt instance) =>
       'kept_back': ?instance.keptBack,
       'pending_serials': instance.pendingSerials,
       'coram': ?instance.coram,
+      'minutes_per_item': ?instance.minutesPerItem,
     };
 
 _LiveBoard _$LiveBoardFromJson(Map<String, dynamic> json) => _LiveBoard(

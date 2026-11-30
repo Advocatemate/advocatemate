@@ -19,8 +19,12 @@ from app.core.config import get_settings
 from app.db.base import utcnow
 from app.db.session import db_session
 from app.models import (
+    Advocate,
+    AdvocateCaseLink,
     AdvocateProfile,
     Case,
+    CauseList,
+    CauseListItem,
     DeviceToken,
     FavouriteAdvocate,
     FavouriteCase,
@@ -38,6 +42,7 @@ CATEGORY_PREF = {
     "court_board": "court_board",
     "enrichment": "enrichment",
     "announcement": "announcements",
+    "case_completed": "case_updates",
 }
 
 
@@ -189,4 +194,63 @@ def favourite_case_listed(db: Session, case_id: uuid.UUID, list_date: date, cour
                   dedupe_key=f"favcase:{case_id}:{list_date.isoformat()}:{court_no}:{item_no}",
                   deep_link=f"advocatemate://cases/{case_id}"):
             count += 1
+    return count
+
+
+def _list_prefix(list_type: str | None) -> str:
+    """Lexika "Daily" / "Supplementary" -> the display board's item prefix (D / S)."""
+    return (list_type or "").strip()[:1].upper()
+
+
+def cases_completed(db: Session, items) -> int:
+    """"Case Completed" for each case on items the display board confirmed as completed.
+
+    Recipients: users whose own advocate code or favourite advocates were listed on the item (from the
+    source's advocate-wise list), and users who saved a case listed on it. One notification per user,
+    case and item, however many of their advocates appear on it.
+    """
+    count = 0
+    for it in items:
+        # case_id -> {"case_number", "advocates": {code: name}, "users": set()}
+        cases: dict[uuid.UUID, dict] = {}
+        links = db.scalars(select(AdvocateCaseLink).where(
+            AdvocateCaseLink.list_date == it.list_date, AdvocateCaseLink.court_no == it.court_no,
+            AdvocateCaseLink.item_no == it.item_no))
+        for link in links:
+            if _list_prefix(link.list_type) != it.list_prefix:
+                continue
+            entry = cases.setdefault(link.case_id, {"advocates": {}, "users": set()})
+            adv = db.get(Advocate, link.advocate_code)
+            entry["advocates"][link.advocate_code] = adv.name if adv else None
+            entry["users"].update(db.scalars(
+                select(FavouriteAdvocate.user_id).where(FavouriteAdvocate.advocate_code == link.advocate_code)))
+            entry["users"].update(db.scalars(
+                select(AdvocateProfile.user_id).where(AdvocateProfile.advocate_code == link.advocate_code)))
+        listed = db.scalars(
+            select(CauseListItem.case_id).join(CauseList, CauseList.id == CauseListItem.cause_list_id).where(
+                CauseList.list_type == it.list_prefix, CauseList.list_date == it.list_date,
+                CauseList.court_no == it.court_no, CauseListItem.item_no == it.item_no,
+                CauseListItem.case_id.is_not(None)))
+        for case_id in set(listed):
+            saved_by = set(db.scalars(select(FavouriteCase.user_id).where(FavouriteCase.case_id == case_id)))
+            if saved_by:
+                cases.setdefault(case_id, {"advocates": {}, "users": set()})["users"].update(saved_by)
+
+        for case_id, entry in cases.items():
+            case = db.get(Case, case_id)
+            if case is None or not entry["users"]:
+                continue
+            names = [n or code for code, n in sorted(entry["advocates"].items())]
+            who = f" ({', '.join(names)})" if names else ""
+            body = f"{case.canonical_key}{who} \u2014 Court {it.court_no}, Item {it.item_no} has been completed."
+            for user_id in entry["users"]:
+                if notify(db, user_id, category="case_completed", title="Case Completed", body=body,
+                          dedupe_key=f"completed:{it.list_date.isoformat()}:{it.court_no}:{it.list_prefix}-"
+                                     f"{it.item_no}:{case_id}",
+                          deep_link=f"advocatemate://cases/{case_id}",
+                          data={"status": "completed", "case_id": str(case_id), "case_number": case.canonical_key,
+                                "court_no": it.court_no, "item_no": it.item_no, "list_prefix": it.list_prefix,
+                                "list_date": it.list_date.isoformat(),
+                                "advocates": [{"code": c, "name": n} for c, n in sorted(entry["advocates"].items())]}):
+                    count += 1
     return count

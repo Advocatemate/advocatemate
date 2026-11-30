@@ -666,4 +666,117 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pdfSavePermission =>
       'Allow storage access to save PDFs on this device.';
+
+  @override
+  String get liveAllCourts => 'All courts';
+
+  @override
+  String get liveFavouriteAdvocates => 'Favourite advocates';
+
+  @override
+  String liveMonitoringActive(int seconds, String time) {
+    return 'Live monitoring active · Refreshes every $seconds seconds · Last updated $time';
+  }
+
+  @override
+  String liveMonitoringPaused(String time) {
+    return 'Auto-refresh is off · Last updated $time';
+  }
+
+  @override
+  String get liveColPriority => 'Pri';
+
+  @override
+  String get liveColCourt => 'Ct';
+
+  @override
+  String get liveColAdvocate => 'Adv';
+
+  @override
+  String get liveColCurrent => 'Curr';
+
+  @override
+  String get liveColItem => 'Item';
+
+  @override
+  String get liveColAhead => 'Ahd';
+
+  @override
+  String get liveColEta => 'ETA';
+
+  @override
+  String get liveEtaNow => 'Now';
+
+  @override
+  String liveRowSemantics(
+    int priority,
+    String court,
+    String item,
+    String current,
+    String ahead,
+    String eta,
+  ) {
+    return 'Priority $priority, court $court, your item $item, court now at $current, $ahead items ahead, estimated $eta';
+  }
+
+  @override
+  String get liveTableHint =>
+      'Tap a row or item number to open the case. Ahd = items ahead; ETA from the court\'s pace today.';
+
+  @override
+  String get liveNoFavouriteAdvocates =>
+      'Add favourite advocates to follow their matters on the live display.';
+
+  @override
+  String liveFavouritesAll(int count) {
+    return 'All favourites · $count';
+  }
+
+  @override
+  String get favouriteNoMattersToday => 'No matters listed today.';
+
+  @override
+  String get favouriteListNotOffered =>
+      'Waiting for the official cause list for this date. Automatic checks will continue.';
+
+  @override
+  String get favouriteListError =>
+      'Could not load this advocate\'s cause list.';
+
+  @override
+  String get caseDetailsUnavailable =>
+      'Case details are not available for this item.';
+
+  @override
+  String mattersAndCourts(int matters, int courts) {
+    String _temp0 = intl.Intl.pluralLogic(
+      matters,
+      locale: localeName,
+      other: '$matters matters',
+      one: '1 matter',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      courts,
+      locale: localeName,
+      other: '$courts courts',
+      one: '1 court',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String get viewDetails => 'View Details';
+
+  @override
+  String get homeNoFavouriteAdvocates =>
+      'No favourite advocates yet. Add advocates in Favourites to see their cases here.';
+
+  @override
+  String get addFavouriteAdvocates => 'Add favourite advocates';
+
+  @override
+  String get sortedByItemNumber => 'Sorted by item number across all courts';
+
+  @override
+  String get caseCompleted => 'Case Completed';
 }

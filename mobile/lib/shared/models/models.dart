@@ -355,6 +355,7 @@ abstract class BoardCourt with _$BoardCourt {
     String? keptBack,
     @Default([]) List<String> pendingSerials,
     String? coram,
+    double? minutesPerItem, // the court's observed pace today (backend); null until it has moved enough
   }) = _BoardCourt;
 
   factory BoardCourt.fromJson(Map<String, dynamic> json) => _$BoardCourtFromJson(json);

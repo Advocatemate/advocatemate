@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError, ServiceUnavailable
 from app.db.base import as_utc, utcnow
 from app.models import Court, PublicationStatus
-from app.services import circuit, passed_over, sources
+from app.services import board_progress, circuit, notifications, passed_over, sources
 from app.services.upstream_errors import translate_upstream
 
 logger = logging.getLogger(__name__)
@@ -38,6 +38,13 @@ def poll_display_board(db: Session) -> int:
             passed_over.record_board(db, rows)
     except Exception:  # noqa: BLE001 - never lose the board snapshot because of the passed-over record
         logger.exception("could not record kept-back items from the display board")
+    try:
+        with db.begin_nested():
+            done = board_progress.record_board(db, rows)
+            if done:
+                notifications.cases_completed(db, done)
+    except Exception:  # noqa: BLE001 - never lose the board snapshot because of completion tracking
+        logger.exception("could not record board progress from the display board")
     return len(rows)
 
 
@@ -52,6 +59,9 @@ def live_board(db: Session, court_no: str | None = None) -> dict:
     if court_no:
         rows = [r for r in rows if r["court_no"] == court_no]
     rows = sorted(rows, key=lambda r: int(r["court_no"]) if r["court_no"].isdigit() else 9999)
+    # Observed pace (minutes per item) for the live ETA; only while the snapshot is current.
+    paces = {} if stale else board_progress.court_paces(db)
+    rows = [{**r, "minutes_per_item": paces.get(r["court_no"])} for r in rows]
     return {
         "fetched_at": fetched_at,
         "age_seconds": int(age),

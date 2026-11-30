@@ -9,14 +9,24 @@ import '../../shared/court_repository.dart';
 import '../../shared/models/models.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
+import '../favourites/favourites_screen.dart';
+import '../my_cause_list/my_cause_list_screen.dart';
 import '../settings/app_settings.dart';
+import 'favourite_live_view.dart';
+
+enum LiveView { allCourts, favourites }
 
 final liveBoardProvider = FutureProvider.autoDispose<Loaded<LiveBoard>>((ref) => ref.watch(courtRepositoryProvider).liveBoard());
 
 /// The app only reads the backend's snapshot; the backend alone polls APHC.
 class LiveCourtsScreen extends ConsumerStatefulWidget {
-  const LiveCourtsScreen({super.key, this.refreshInterval = const Duration(seconds: 45)});
+  const LiveCourtsScreen({
+    super.key,
+    this.refreshInterval = const Duration(seconds: 45),
+    this.initialView = LiveView.allCourts,
+  });
   final Duration refreshInterval;
+  final LiveView initialView;
 
   @override
   ConsumerState<LiveCourtsScreen> createState() => _LiveCourtsScreenState();
@@ -25,6 +35,37 @@ class LiveCourtsScreen extends ConsumerStatefulWidget {
 class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
   Timer? _timer;
   String? _court;
+  late LiveView _view = widget.initialView;
+
+  Future<void> _refresh() async {
+    if (_view == LiveView.favourites) {
+      ref.invalidate(favouriteAdvocatesProvider);
+      ref.invalidate(advocateCauseListProvider);
+    }
+    await refreshProvider(ref, liveBoardProvider);
+  }
+
+  Widget _switcher(BuildContext context) {
+    final l = context.l10n;
+    return Padding(
+      padding: AppLayout.page(context, top: AppSpacing.md),
+      child: SegmentedButton<LiveView>(
+        key: const Key('liveViewSwitch'),
+        showSelectedIcon: false,
+        expandedInsets: EdgeInsets.zero,
+        segments: [
+          ButtonSegment(value: LiveView.allCourts, label: Text(l.liveAllCourts), icon: const Icon(AppIcons.court)),
+          ButtonSegment(
+            value: LiveView.favourites,
+            label: Text(l.liveFavouriteAdvocates),
+            icon: const Icon(AppIcons.advocates),
+          ),
+        ],
+        selected: {_view},
+        onSelectionChanged: (s) => setState(() => _view = s.first),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -55,7 +96,7 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
           IconButton(
             tooltip: l.refresh,
             icon: const Icon(AppIcons.refresh),
-            onPressed: () => ref.invalidate(liveBoardProvider),
+            onPressed: _refresh,
           ),
           const SizedBox(width: AppSpacing.xs),
         ],
@@ -68,7 +109,7 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
           final current = b.isCurrent && !b.stale && !loaded.fromCache;
           final courts = _court == null ? b.courts : b.courts.where((c) => c.courtNo == _court).toList();
           return RefreshIndicator(
-            onRefresh: () => refreshProvider(ref, liveBoardProvider),
+            onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
@@ -79,6 +120,14 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
                     icon: AppIcons.warning,
                     text: b.note ?? l.liveStaleBanner,
                   ),
+                _switcher(context),
+                if (_view == LiveView.favourites)
+                  FavouriteLiveView(
+                    board: loaded,
+                    refreshSeconds: widget.refreshInterval.inSeconds,
+                    autoRefresh: settings.liveAutoRefresh,
+                  )
+                else ...[
                 Padding(
                   padding: AppLayout.page(context, top: AppSpacing.md),
                   child: AppCard(
@@ -161,6 +210,7 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
                     padding: AppLayout.page(context, bottom: AppSpacing.xl),
                     child: Text(l.source(b.source!), style: t.textTheme.bodySmall?.copyWith(color: tk.textTertiary)),
                   ),
+                ],
               ],
             ),
           );

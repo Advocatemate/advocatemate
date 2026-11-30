@@ -108,6 +108,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => MyCauseListScreen(
           advocateCode: s.pathParameters['code'],
           initialDate: DateTime.tryParse(s.uri.queryParameters['date'] ?? ''),
+          sortByItem: true, // favourite advocates: by item number across all courts
         ),
       ),
       GoRoute(path: '/pdf', builder: (_, s) => PdfViewerScreen(request: PdfRequest.fromQuery(s.uri.queryParameters))),

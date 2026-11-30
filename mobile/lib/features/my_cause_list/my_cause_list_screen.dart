@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
+import '../../core/item_order.dart';
 import '../../core/loaded.dart';
 import '../../shared/court_repository.dart';
 import '../../shared/models/models.dart';
@@ -30,11 +31,20 @@ const _soft = Color(0xFFC9D2E0);
 /// "My Cause List" (signed-in advocate) and any advocate's list (favourites / deep links / the Daily
 /// cause list's advocate-code view). [embedded] drops the screen's own header so the list can sit inside
 /// another screen, and moves to the latest date the source offers when today is not offered yet.
+/// [sortByItem] shows one list ordered by item number across all courts (favourite advocates) instead of
+/// court-wise groups.
 class MyCauseListScreen extends ConsumerStatefulWidget {
-  const MyCauseListScreen({super.key, this.advocateCode, this.initialDate, this.embedded = false});
+  const MyCauseListScreen({
+    super.key,
+    this.advocateCode,
+    this.initialDate,
+    this.embedded = false,
+    this.sortByItem = false,
+  });
   final String? advocateCode;
   final DateTime? initialDate;
   final bool embedded;
+  final bool sortByItem;
 
   @override
   ConsumerState<MyCauseListScreen> createState() => _MyCauseListScreenState();
@@ -136,6 +146,27 @@ class _MyCauseListScreenState extends ConsumerState<MyCauseListScreen> {
       for (final g in data.courts)
         if (_court == null || g.courtNo == _court) (court: g.courtNo, cases: g.cases.where(match).toList()),
     ].where((g) => g.cases.isNotEmpty).toList();
+    final sorted = widget.sortByItem
+        ? ItemOrder.sortByItem([for (final g in groups) ...g.cases],
+            itemNo: (c) => c.itemNo, courtNo: (c) => c.courtNo, tieBreak: (c) => c.caseNumber ?? c.rawCase)
+        : const <AdvocateListing>[];
+    Widget card(AdvocateListing c, {bool showCourt = false}) => Padding(
+      padding: AppLayout.page(context, bottom: AppSpacing.md - 2),
+      child: CaseCard(
+        itemNo: c.itemNo,
+        courtNo: showCourt ? c.courtNo : null,
+        caseNumber: c.caseNumber ?? c.rawCase,
+        petitioner: c.petitioner,
+        respondent: c.respondent,
+        subtitle: [
+          if (c.application != null) '${c.application}${c.applicationDescription != null ? ' – ${c.applicationDescription}' : ''}',
+          c.listType,
+          if (c.stage != null) c.stage!,
+        ].join(' · '),
+        advocates: [...c.petitionerAdvocates, ...c.respondentAdvocates],
+        onTap: c.caseNumber == null ? null : () => openCase(context, caseId: c.caseId, caseNumber: c.caseNumber),
+      ),
+    );
 
     return ListView(
       // The navy header already covers the status bar, so the list must not add its own top inset.
@@ -165,29 +196,26 @@ class _MyCauseListScreenState extends ConsumerState<MyCauseListScreen> {
             message: q.isEmpty ? l.emptyCauseList : l.emptySearch,
             icon: q.isEmpty ? AppIcons.empty : AppIcons.searchEmpty,
           )
-        else
+        else if (widget.sortByItem) ...[
+          Padding(
+            key: const Key('sortedByItem'),
+            padding: AppLayout.page(context, top: AppSpacing.md, bottom: AppSpacing.sm + 2),
+            child: Row(
+              children: [
+                Icon(AppIcons.sort, size: 16, color: context.tokens.goldText),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l.sortedByItemNumber, style: Theme.of(context).textTheme.labelLarge)),
+              ],
+            ),
+          ),
+          for (final c in sorted) card(c, showCourt: true),
+        ] else
           for (final g in groups) ...[
             Padding(
               padding: AppLayout.page(context, top: AppSpacing.md, bottom: AppSpacing.sm + 2),
               child: _CourtHeader(court: g.court, count: g.cases.length),
             ),
-            for (final c in g.cases)
-              Padding(
-                padding: AppLayout.page(context, bottom: AppSpacing.md - 2),
-                child: CaseCard(
-                  itemNo: c.itemNo,
-                  caseNumber: c.caseNumber ?? c.rawCase,
-                  petitioner: c.petitioner,
-                  respondent: c.respondent,
-                  subtitle: [
-                    if (c.application != null) '${c.application}${c.applicationDescription != null ? ' – ${c.applicationDescription}' : ''}',
-                    c.listType,
-                    if (c.stage != null) c.stage!,
-                  ].join(' · '),
-                  advocates: [...c.petitionerAdvocates, ...c.respondentAdvocates],
-                  onTap: c.caseNumber == null ? null : () => openCase(context, caseId: c.caseId, caseNumber: c.caseNumber),
-                ),
-              ),
+            for (final c in g.cases) card(c),
           ],
         const SizedBox(height: AppSpacing.xxl),
       ],

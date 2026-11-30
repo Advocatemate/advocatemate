@@ -666,4 +666,118 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get pdfSavePermission =>
       'PDFలను ఈ పరికరంలో సేవ్ చేయడానికి నిల్వ అనుమతి ఇవ్వండి.';
+
+  @override
+  String get liveAllCourts => 'అన్ని కోర్టులు';
+
+  @override
+  String get liveFavouriteAdvocates => 'ఇష్టమైన న్యాయవాదులు';
+
+  @override
+  String liveMonitoringActive(int seconds, String time) {
+    return 'ప్రత్యక్ష పర్యవేక్షణ సక్రియంగా ఉంది · ప్రతి $seconds సెకన్లకు రిఫ్రెష్ · చివరి నవీకరణ $time';
+  }
+
+  @override
+  String liveMonitoringPaused(String time) {
+    return 'ఆటో-రిఫ్రెష్ ఆఫ్‌లో ఉంది · చివరి నవీకరణ $time';
+  }
+
+  @override
+  String get liveColPriority => 'Pri';
+
+  @override
+  String get liveColCourt => 'Ct';
+
+  @override
+  String get liveColAdvocate => 'Adv';
+
+  @override
+  String get liveColCurrent => 'Curr';
+
+  @override
+  String get liveColItem => 'Item';
+
+  @override
+  String get liveColAhead => 'Ahd';
+
+  @override
+  String get liveColEta => 'ETA';
+
+  @override
+  String get liveEtaNow => 'ఇప్పుడు';
+
+  @override
+  String liveRowSemantics(
+    int priority,
+    String court,
+    String item,
+    String current,
+    String ahead,
+    String eta,
+  ) {
+    return 'ప్రాధాన్యం $priority, కోర్టు $court, మీ అంశం $item, కోర్టు ప్రస్తుతం $current వద్ద, ముందు $ahead అంశాలు, అంచనా $eta';
+  }
+
+  @override
+  String get liveTableHint =>
+      'కేసు తెరవడానికి వరుస లేదా అంశం సంఖ్యను నొక్కండి. Ahd = ముందున్న అంశాలు; ETA ఈరోజు కోర్టు వేగం ఆధారంగా.';
+
+  @override
+  String get liveNoFavouriteAdvocates =>
+      'ప్రత్యక్ష ప్రదర్శనలో వారి కేసులను అనుసరించడానికి ఇష్టమైన న్యాయవాదులను జోడించండి.';
+
+  @override
+  String liveFavouritesAll(int count) {
+    return 'అన్ని ఇష్టమైనవి · $count';
+  }
+
+  @override
+  String get favouriteNoMattersToday => 'ఈరోజు కేసులు ఏవీ జాబితాలో లేవు.';
+
+  @override
+  String get favouriteListNotOffered =>
+      'ఈ తేదీకి అధికారిక కాజ్ లిస్ట్ కోసం వేచి ఉంది. స్వయంచాలక తనిఖీలు కొనసాగుతాయి.';
+
+  @override
+  String get favouriteListError =>
+      'ఈ న్యాయవాది కాజ్ లిస్ట్‌ను లోడ్ చేయలేకపోయాము.';
+
+  @override
+  String get caseDetailsUnavailable =>
+      'ఈ అంశానికి కేసు వివరాలు అందుబాటులో లేవు.';
+
+  @override
+  String mattersAndCourts(int matters, int courts) {
+    String _temp0 = intl.Intl.pluralLogic(
+      matters,
+      locale: localeName,
+      other: '$matters కేసులు',
+      one: '1 కేసు',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      courts,
+      locale: localeName,
+      other: '$courts కోర్టులు',
+      one: '1 కోర్టు',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String get viewDetails => 'వివరాలు చూడండి';
+
+  @override
+  String get homeNoFavouriteAdvocates =>
+      'ఇంకా ఇష్టమైన న్యాయవాదులు లేరు. వారి కేసులు ఇక్కడ చూడటానికి ఇష్టమైనవిలో న్యాయవాదులను జోడించండి.';
+
+  @override
+  String get addFavouriteAdvocates => 'ఇష్టమైన న్యాయవాదులను జోడించండి';
+
+  @override
+  String get sortedByItemNumber =>
+      'అన్ని కోర్టులలో అంశం సంఖ్య ప్రకారం క్రమబద్ధీకరించబడింది';
+
+  @override
+  String get caseCompleted => 'కేసు పూర్తయింది';
 }

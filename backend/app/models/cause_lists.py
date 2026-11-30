@@ -131,3 +131,28 @@ class PassedOverItem(UUIDPk, Base):
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     last_pending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BoardItemObservation(UUIDPk, Base):
+    """An item the APHC display board showed as a court's *current* item, and what happened next.
+
+    Recorded from each display-board poll. ``outcome`` is set only from what the board itself shows:
+    ``completed`` once the board has moved on to another item for two consecutive polls without listing
+    this item as kept back, ``kept_back`` when the board lists it as kept back / pending. An item that
+    simply stops appearing is never treated as completed. The first-current times also give each court's
+    observed pace (minutes per item) for the live ETA.
+    """
+
+    __tablename__ = "board_item_observations"
+    __table_args__ = (UniqueConstraint("list_date", "court_no", "list_prefix", "item_no"),)
+
+    list_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    court_no: Mapped[str] = mapped_column(String(16), nullable=False)
+    list_prefix: Mapped[str] = mapped_column(String(4), nullable=False)  # D (daily) / S (supplementary)
+    item_no: Mapped[str] = mapped_column(String(16), nullable=False)
+    first_current_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    last_current_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    polls_after_left: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    outcome: Mapped[str | None] = mapped_column(String(16))  # completed | kept_back
+    outcome_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

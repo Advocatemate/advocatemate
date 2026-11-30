@@ -1243,6 +1243,169 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow storage access to save PDFs on this device.'**
   String get pdfSavePermission;
+
+  /// No description provided for @liveAllCourts.
+  ///
+  /// In en, this message translates to:
+  /// **'All courts'**
+  String get liveAllCourts;
+
+  /// No description provided for @liveFavouriteAdvocates.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite advocates'**
+  String get liveFavouriteAdvocates;
+
+  /// No description provided for @liveMonitoringActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live monitoring active · Refreshes every {seconds} seconds · Last updated {time}'**
+  String liveMonitoringActive(int seconds, String time);
+
+  /// No description provided for @liveMonitoringPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-refresh is off · Last updated {time}'**
+  String liveMonitoringPaused(String time);
+
+  /// No description provided for @liveColPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Pri'**
+  String get liveColPriority;
+
+  /// No description provided for @liveColCourt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ct'**
+  String get liveColCourt;
+
+  /// No description provided for @liveColAdvocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Adv'**
+  String get liveColAdvocate;
+
+  /// No description provided for @liveColCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Curr'**
+  String get liveColCurrent;
+
+  /// No description provided for @liveColItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get liveColItem;
+
+  /// No description provided for @liveColAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Ahd'**
+  String get liveColAhead;
+
+  /// No description provided for @liveColEta.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA'**
+  String get liveColEta;
+
+  /// No description provided for @liveEtaNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get liveEtaNow;
+
+  /// No description provided for @liveRowSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority {priority}, court {court}, your item {item}, court now at {current}, {ahead} items ahead, estimated {eta}'**
+  String liveRowSemantics(
+    int priority,
+    String court,
+    String item,
+    String current,
+    String ahead,
+    String eta,
+  );
+
+  /// No description provided for @liveTableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a row or item number to open the case. Ahd = items ahead; ETA from the court\'s pace today.'**
+  String get liveTableHint;
+
+  /// No description provided for @liveNoFavouriteAdvocates.
+  ///
+  /// In en, this message translates to:
+  /// **'Add favourite advocates to follow their matters on the live display.'**
+  String get liveNoFavouriteAdvocates;
+
+  /// No description provided for @liveFavouritesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All favourites · {count}'**
+  String liveFavouritesAll(int count);
+
+  /// No description provided for @favouriteNoMattersToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No matters listed today.'**
+  String get favouriteNoMattersToday;
+
+  /// No description provided for @favouriteListNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the official cause list for this date. Automatic checks will continue.'**
+  String get favouriteListNotOffered;
+
+  /// No description provided for @favouriteListError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this advocate\'s cause list.'**
+  String get favouriteListError;
+
+  /// No description provided for @caseDetailsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Case details are not available for this item.'**
+  String get caseDetailsUnavailable;
+
+  /// No description provided for @mattersAndCourts.
+  ///
+  /// In en, this message translates to:
+  /// **'{matters, plural, =1{1 matter} other{{matters} matters}} · {courts, plural, =1{1 court} other{{courts} courts}}'**
+  String mattersAndCourts(int matters, int courts);
+
+  /// No description provided for @viewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View Details'**
+  String get viewDetails;
+
+  /// No description provided for @homeNoFavouriteAdvocates.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourite advocates yet. Add advocates in Favourites to see their cases here.'**
+  String get homeNoFavouriteAdvocates;
+
+  /// No description provided for @addFavouriteAdvocates.
+  ///
+  /// In en, this message translates to:
+  /// **'Add favourite advocates'**
+  String get addFavouriteAdvocates;
+
+  /// No description provided for @sortedByItemNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted by item number across all courts'**
+  String get sortedByItemNumber;
+
+  /// No description provided for @caseCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Case Completed'**
+  String get caseCompleted;
 }
 
 class _AppLocalizationsDelegate

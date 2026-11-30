@@ -6381,7 +6381,7 @@ $EnrichmentStatusCopyWith<$Res> get enrichment {
 /// @nodoc
 mixin _$BoardCourt {
 
- String get courtNo; String get state; String? get currentItem; String? get keptBack; List<String> get pendingSerials; String? get coram;
+ String get courtNo; String get state; String? get currentItem; String? get keptBack; List<String> get pendingSerials; String? get coram; double? get minutesPerItem;
 /// Create a copy of BoardCourt
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -6395,20 +6395,20 @@ $BoardCourtCopyWith<BoardCourt> get copyWith => _$BoardCourtCopyWithImpl<BoardCo
 @override
 bool operator ==(Object other) {
   final _this = this as BoardCourt;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BoardCourt&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.currentItem, _this.currentItem) || other.currentItem == _this.currentItem)&&(identical(other.keptBack, _this.keptBack) || other.keptBack == _this.keptBack)&&const DeepCollectionEquality().equals(other.pendingSerials, _this.pendingSerials)&&(identical(other.coram, _this.coram) || other.coram == _this.coram));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BoardCourt&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.currentItem, _this.currentItem) || other.currentItem == _this.currentItem)&&(identical(other.keptBack, _this.keptBack) || other.keptBack == _this.keptBack)&&const DeepCollectionEquality().equals(other.pendingSerials, _this.pendingSerials)&&(identical(other.coram, _this.coram) || other.coram == _this.coram)&&(identical(other.minutesPerItem, _this.minutesPerItem) || other.minutesPerItem == _this.minutesPerItem));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as BoardCourt;
-  return Object.hash(runtimeType,_this.courtNo,_this.state,_this.currentItem,_this.keptBack,const DeepCollectionEquality().hash(_this.pendingSerials),_this.coram);
+  return Object.hash(runtimeType,_this.courtNo,_this.state,_this.currentItem,_this.keptBack,const DeepCollectionEquality().hash(_this.pendingSerials),_this.coram,_this.minutesPerItem);
 }
 
 @override
 String toString() {
   final _this = this as BoardCourt;
-  return 'BoardCourt(courtNo: ${_this.courtNo}, state: ${_this.state}, currentItem: ${_this.currentItem}, keptBack: ${_this.keptBack}, pendingSerials: ${_this.pendingSerials}, coram: ${_this.coram})';
+  return 'BoardCourt(courtNo: ${_this.courtNo}, state: ${_this.state}, currentItem: ${_this.currentItem}, keptBack: ${_this.keptBack}, pendingSerials: ${_this.pendingSerials}, coram: ${_this.coram}, minutesPerItem: ${_this.minutesPerItem})';
 }
 
 
@@ -6419,7 +6419,7 @@ abstract mixin class $BoardCourtCopyWith<$Res>  {
   factory $BoardCourtCopyWith(BoardCourt value, $Res Function(BoardCourt) _then) = _$BoardCourtCopyWithImpl;
 @useResult
 $Res call({
- String courtNo, String state, String? currentItem, String? keptBack, List<String> pendingSerials, String? coram
+ String courtNo, String state, String? currentItem, String? keptBack, List<String> pendingSerials, String? coram, double? minutesPerItem
 });
 
 
@@ -6436,7 +6436,7 @@ class _$BoardCourtCopyWithImpl<$Res>
 
 /// Create a copy of BoardCourt
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? courtNo = null,Object? state = null,Object? currentItem = freezed,Object? keptBack = freezed,Object? pendingSerials = null,Object? coram = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? courtNo = null,Object? state = null,Object? currentItem = freezed,Object? keptBack = freezed,Object? pendingSerials = null,Object? coram = freezed,Object? minutesPerItem = freezed,}) {
   return _then(BoardCourt(
 courtNo: null == courtNo ? _self.courtNo : courtNo // ignore: cast_nullable_to_non_nullable
 as String,state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
@@ -6444,7 +6444,8 @@ as String,currentItem: freezed == currentItem ? _self.currentItem : currentItem 
 as String?,keptBack: freezed == keptBack ? _self.keptBack : keptBack // ignore: cast_nullable_to_non_nullable
 as String?,pendingSerials: null == pendingSerials ? _self.pendingSerials : pendingSerials // ignore: cast_nullable_to_non_nullable
 as List<String>,coram: freezed == coram ? _self.coram : coram // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,minutesPerItem: freezed == minutesPerItem ? _self.minutesPerItem : minutesPerItem // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
@@ -6529,10 +6530,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BoardCourt() when $default != null:
-return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram);case _:
+return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem);case _:
   return orElse();
 
 }
@@ -6550,10 +6551,10 @@ return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem)  $default,) {final _that = this;
 switch (_that) {
 case _BoardCourt():
-return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram);case _:
+return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -6570,10 +6571,10 @@ return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String courtNo,  String state,  String? currentItem,  String? keptBack,  List<String> pendingSerials,  String? coram,  double? minutesPerItem)?  $default,) {final _that = this;
 switch (_that) {
 case _BoardCourt() when $default != null:
-return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram);case _:
+return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that.pendingSerials,_that.coram,_that.minutesPerItem);case _:
   return null;
 
 }
@@ -6585,7 +6586,7 @@ return $default(_that.courtNo,_that.state,_that.currentItem,_that.keptBack,_that
 @JsonSerializable()
 
 class _BoardCourt implements BoardCourt {
-  const _BoardCourt({required this.courtNo, required this.state, this.currentItem, this.keptBack,  List<String> pendingSerials = const [], this.coram}): _pendingSerials = pendingSerials;
+  const _BoardCourt({required this.courtNo, required this.state, this.currentItem, this.keptBack,  List<String> pendingSerials = const [], this.coram, this.minutesPerItem}): _pendingSerials = pendingSerials;
   factory _BoardCourt.fromJson(Map<String, dynamic> json) => _$BoardCourtFromJson(json);
 
 @override final  String courtNo;
@@ -6600,6 +6601,7 @@ class _BoardCourt implements BoardCourt {
 }
 
 @override final  String? coram;
+@override final  double? minutesPerItem;
 
 /// Create a copy of BoardCourt
 /// with the given fields replaced by the non-null parameter values.
@@ -6614,18 +6616,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BoardCourt&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&(identical(other.state, state) || other.state == state)&&(identical(other.currentItem, currentItem) || other.currentItem == currentItem)&&(identical(other.keptBack, keptBack) || other.keptBack == keptBack)&&const DeepCollectionEquality().equals(other.pendingSerials, _pendingSerials)&&(identical(other.coram, coram) || other.coram == coram));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BoardCourt&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&(identical(other.state, state) || other.state == state)&&(identical(other.currentItem, currentItem) || other.currentItem == currentItem)&&(identical(other.keptBack, keptBack) || other.keptBack == keptBack)&&const DeepCollectionEquality().equals(other.pendingSerials, _pendingSerials)&&(identical(other.coram, coram) || other.coram == coram)&&(identical(other.minutesPerItem, minutesPerItem) || other.minutesPerItem == minutesPerItem));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,courtNo,state,currentItem,keptBack,const DeepCollectionEquality().hash(_pendingSerials),coram);
+    return Object.hash(runtimeType,courtNo,state,currentItem,keptBack,const DeepCollectionEquality().hash(_pendingSerials),coram,minutesPerItem);
 }
 
 @override
 String toString() {
-    return 'BoardCourt(courtNo: $courtNo, state: $state, currentItem: $currentItem, keptBack: $keptBack, pendingSerials: $pendingSerials, coram: $coram)';
+    return 'BoardCourt(courtNo: $courtNo, state: $state, currentItem: $currentItem, keptBack: $keptBack, pendingSerials: $pendingSerials, coram: $coram, minutesPerItem: $minutesPerItem)';
 }
 
 
@@ -6636,7 +6638,7 @@ abstract mixin class _$BoardCourtCopyWith<$Res> implements $BoardCourtCopyWith<$
   factory _$BoardCourtCopyWith(_BoardCourt value, $Res Function(_BoardCourt) _then) = __$BoardCourtCopyWithImpl;
 @override @useResult
 $Res call({
- String courtNo, String state, String? currentItem, String? keptBack, List<String> pendingSerials, String? coram
+ String courtNo, String state, String? currentItem, String? keptBack, List<String> pendingSerials, String? coram, double? minutesPerItem
 });
 
 
@@ -6653,7 +6655,7 @@ class __$BoardCourtCopyWithImpl<$Res>
 
 /// Create a copy of BoardCourt
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? courtNo = null,Object? state = null,Object? currentItem = freezed,Object? keptBack = freezed,Object? pendingSerials = null,Object? coram = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? courtNo = null,Object? state = null,Object? currentItem = freezed,Object? keptBack = freezed,Object? pendingSerials = null,Object? coram = freezed,Object? minutesPerItem = freezed,}) {
   return _then(_BoardCourt(
 courtNo: null == courtNo ? _self.courtNo : courtNo // ignore: cast_nullable_to_non_nullable
 as String,state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
@@ -6661,7 +6663,8 @@ as String,currentItem: freezed == currentItem ? _self.currentItem : currentItem 
 as String?,keptBack: freezed == keptBack ? _self.keptBack : keptBack // ignore: cast_nullable_to_non_nullable
 as String?,pendingSerials: null == pendingSerials ? _self._pendingSerials : pendingSerials // ignore: cast_nullable_to_non_nullable
 as List<String>,coram: freezed == coram ? _self.coram : coram // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,minutesPerItem: freezed == minutesPerItem ? _self.minutesPerItem : minutesPerItem // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
