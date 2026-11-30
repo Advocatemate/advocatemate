@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_navy">#0B1F3A</color>
     <color name="brand_gold">#B8964E</color>
+    <!-- Top colour of the in-app splash (AppColors.navy), so the system launch screen blends into it. -->
+    <color name="launch_navy">#14243D</color>
 </resources>
