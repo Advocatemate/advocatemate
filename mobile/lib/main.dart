@@ -14,7 +14,11 @@ import 'features/notifications/push_service.dart';
 import 'storage/preferences.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  // Keep Android's launch screen (which shows the same logo) until the logo image is decoded, so the
+  // splash's first frame already has it and there is no blank or flicker between the two.
+  binding.deferFirstFrame();
+  final logoReady = _precacheLogo();
   _registerFontLicences();
   final firebaseReady = await _initFirebase();
   final prefs = await AppPreferences.load();
@@ -26,6 +30,26 @@ Future<void> main() async {
     ],
     child: const AdvocateMateApp(),
   ));
+  await logoReady;
+  binding.allowFirstFrame();
+}
+
+/// Decodes the splash logo into the image cache (gives up after 2 s rather than hold the app).
+Future<void> _precacheLogo() {
+  final done = Completer<void>();
+  final stream = const AssetImage('assets/images/logo.png').resolve(ImageConfiguration(bundle: rootBundle));
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (_, _) {
+      if (!done.isCompleted) done.complete();
+      stream.removeListener(listener);
+    },
+    onError: (_, _) {
+      if (!done.isCompleted) done.complete();
+    },
+  );
+  stream.addListener(listener);
+  return done.future.timeout(const Duration(seconds: 2), onTimeout: () {});
 }
 
 /// Bundled Inter and Noto fonts are SIL OFL 1.1; show their licences on the Flutter licences page.

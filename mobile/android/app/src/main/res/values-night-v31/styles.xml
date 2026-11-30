@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ always shows a system splash; keep it plain navy with no icon so it blends into the
-         in-app splash instead of showing a separate launch page. -->
+    <!-- Android 12+ always shows a system splash: it shows the logo exactly as the in-app splash does
+         (same image, 128 dp, centred) so the two read as one screen. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:windowSplashScreenBackground">@color/launch_navy</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_blank</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_icon</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@color/launch_navy</item>
     </style>
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
