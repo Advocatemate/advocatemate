@@ -42,9 +42,17 @@ CATEGORY_PREF = {
     "court_board": "court_board",
     "enrichment": "enrichment",
     "announcement": "announcements",
-    "case_completed": "case_updates",
+    "case_completed": "case_completion",
     "custom_alert": "court_board",
+    "case_progress": "case_updates",  # the user's own / saved matters moving up the board
+    "favourite_progress": "favourite_advocates",  # a favourite advocate's matter moving up the board
+    "matter_clash": "matter_clash",
 }
+
+# Android channels the app creates (mobile/lib/features/notifications/push_service.dart): live events use a
+# high-importance channel (heads-up banners where the user allows them), the rest the default one.
+LIVE_CHANNEL, UPDATES_CHANNEL = "advocatemate_live", "advocatemate_updates"
+LIVE_CATEGORIES = {"custom_alert", "case_progress", "favourite_progress", "case_completed", "matter_clash"}
 
 
 class PushSender:
@@ -63,8 +71,14 @@ class PushSender:
 
         return messaging
 
-    def send(self, tokens: list[str], title: str, body: str, data: dict[str, str]) -> tuple[int, list[str]]:
-        """Returns (success_count, invalid_tokens)."""
+    def send(self, tokens: list[str], title: str, body: str, data: dict[str, str], *, channel: str = UPDATES_CHANNEL,
+             tag: str | None = None, thread: str | None = None) -> tuple[int, list[str]]:
+        """Returns (success_count, invalid_tokens).
+
+        ``tag`` replaces an earlier notification with the same tag in the device's notification panel (Android
+        tag / iOS apns-collapse-id), so "4 items ahead" becomes "2 items ahead" instead of a second card.
+        ``thread`` groups related notifications (iOS thread-id).
+        """
         if not self.enabled or not tokens:
             return 0, []
         messaging = self._messaging()
@@ -72,9 +86,17 @@ class PushSender:
             tokens=tokens,
             notification=messaging.Notification(title=title, body=body),
             data=data,
-            android=messaging.AndroidConfig(priority="high",
-                                            notification=messaging.AndroidNotification(channel_id="advocatemate_updates")),
-            apns=messaging.APNSConfig(payload=messaging.APNSPayload(aps=messaging.Aps(sound="default"))),
+            android=messaging.AndroidConfig(
+                priority="high",
+                collapse_key=tag,
+                notification=messaging.AndroidNotification(channel_id=channel, tag=tag, default_sound=True,
+                                                           visibility="public"),
+            ),
+            apns=messaging.APNSConfig(
+                headers={"apns-priority": "10", "apns-push-type": "alert",
+                         **({"apns-collapse-id": tag[:64]} if tag else {})},
+                payload=messaging.APNSPayload(aps=messaging.Aps(sound="default", thread_id=thread)),
+            ),
         )
         resp = messaging.send_each_for_multicast(msg)
         invalid = [
@@ -105,8 +127,11 @@ def _prefs(db: Session, user_id: uuid.UUID) -> NotificationPreference:
 
 
 def notify(db: Session, user_id: uuid.UUID, *, category: str, title: str, body: str, dedupe_key: str,
-           deep_link: str | None = None, data: dict | None = None) -> Notification | None:
-    """Record (idempotently) and attempt delivery. Returns None if it was a duplicate."""
+           deep_link: str | None = None, data: dict | None = None, push_tag: str | None = None) -> Notification | None:
+    """Record (idempotently) and attempt delivery. Returns None if it was a duplicate.
+
+    ``push_tag`` (optional) makes this notification replace an earlier one with the same tag on the device.
+    """
     n = Notification(user_id=user_id, category=category, title=title[:200], body=body, deep_link=deep_link,
                      data=data or {}, dedupe_key=dedupe_key[:160])
     try:
@@ -130,7 +155,9 @@ def notify(db: Session, user_id: uuid.UUID, *, category: str, title: str, body: 
         return n
     try:
         payload = {"notification_id": str(n.id), "category": category, "deep_link": deep_link or ""}
-        ok, invalid = sender().send(tokens, title, body, payload)
+        ok, invalid = sender().send(tokens, title, body, payload,
+                                    channel=LIVE_CHANNEL if category in LIVE_CATEGORIES else UPDATES_CHANNEL,
+                                    tag=push_tag, thread=category)
         for t in db.scalars(select(DeviceToken).where(DeviceToken.token.in_(invalid))):
             t.revoked_at = utcnow()
         n.delivery_status = "sent" if ok else "failed"
@@ -198,6 +225,11 @@ def favourite_case_listed(db: Session, case_id: uuid.UUID, list_date: date, cour
     return count
 
 
+def matter_tag(list_date: date, court_no: str, prefix: str, item_no: str) -> str:
+    """Device-side tag for one matter's live updates, so each new update replaces the last one."""
+    return f"m:{list_date.isoformat()}:{court_no}:{prefix}-{item_no}"
+
+
 def _list_prefix(list_type: str | None) -> str:
     """Lexika "Daily" / "Supplementary" -> the display board's item prefix (D / S)."""
     return (list_type or "").strip()[:1].upper()
@@ -249,6 +281,7 @@ def cases_completed(db: Session, items) -> int:
                           dedupe_key=f"completed:{it.list_date.isoformat()}:{it.court_no}:{it.list_prefix}-"
                                      f"{it.item_no}:{case_id}",
                           deep_link=f"advocatemate://cases/{case_id}",
+                          push_tag=matter_tag(it.list_date, it.court_no, it.list_prefix, it.item_no),
                           data={"status": "completed", "case_id": str(case_id), "case_number": case.canonical_key,
                                 "court_no": it.court_no, "item_no": it.item_no, "list_prefix": it.list_prefix,
                                 "list_date": it.list_date.isoformat(),

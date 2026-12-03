@@ -1,3 +1,4 @@
+import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,7 @@ import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../authentication/auth_repository.dart';
 import '../authentication/session_controller.dart';
+import '../notifications/push_service.dart';
 import 'app_settings.dart';
 
 final notificationPrefsProvider =
@@ -95,12 +97,14 @@ class SettingsScreen extends ConsumerWidget {
           prefs.when(
             data: (p) => MenuGroup(
               children: [
-                prefRow(
-                  AppIcons.publication,
-                  l.prefPublication,
-                  p.causeListPublication,
-                  (v) => setPref(p.copyWith(causeListPublication: v)),
-                ),
+                if (ref.watch(pushPermissionProvider).value case final status?)
+                  if (status == AuthorizationStatus.denied)
+                    Padding(
+                      key: const Key('pushDeniedNotice'),
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xs),
+                      child: Text(l.pushDeniedNotice, style: Theme.of(context).textTheme.bodySmall),
+                    ),
+                prefRow(AppIcons.liveBoard, l.prefCourtBoard, p.courtBoard, (v) => setPref(p.copyWith(courtBoard: v))),
                 prefRow(
                   AppIcons.advocates,
                   l.prefFavouriteAdvocates,
@@ -113,7 +117,24 @@ class SettingsScreen extends ConsumerWidget {
                   p.caseUpdates,
                   (v) => setPref(p.copyWith(caseUpdates: v)),
                 ),
-                prefRow(AppIcons.liveBoard, l.prefCourtBoard, p.courtBoard, (v) => setPref(p.copyWith(courtBoard: v))),
+                prefRow(
+                  AppIcons.checkCircle,
+                  l.prefCaseCompletion,
+                  p.caseCompletion,
+                  (v) => setPref(p.copyWith(caseCompletion: v)),
+                ),
+                prefRow(
+                  AppIcons.warning,
+                  l.prefMatterClash,
+                  p.matterClash,
+                  (v) => setPref(p.copyWith(matterClash: v)),
+                ),
+                prefRow(
+                  AppIcons.publication,
+                  l.prefPublication,
+                  p.causeListPublication,
+                  (v) => setPref(p.copyWith(causeListPublication: v)),
+                ),
                 prefRow(AppIcons.caseStatus, l.prefEnrichment, p.enrichment, (v) => setPref(p.copyWith(enrichment: v))),
                 prefRow(
                   AppIcons.notifications,

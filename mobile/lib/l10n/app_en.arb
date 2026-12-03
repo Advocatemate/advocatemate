@@ -155,10 +155,10 @@
   "clearCache": "Clear saved data",
   "cacheCleared": "Saved data cleared",
   "notificationPreferences": "Notification preferences",
-  "prefPublication": "Cause-list publication",
-  "prefFavouriteAdvocates": "Favourite advocate listings",
-  "prefCaseUpdates": "Saved case updates",
-  "prefCourtBoard": "Court board alerts",
+  "prefPublication": "Case upload notifications",
+  "prefFavouriteAdvocates": "Favourite advocate notifications",
+  "prefCaseUpdates": "Case progress notifications",
+  "prefCourtBoard": "Live court notifications",
   "prefEnrichment": "Case details ready",
   "prefAnnouncements": "Announcements",
   "identityStatus": "Identity verification",
@@ -479,5 +479,8 @@
   "officePdfPrompt": "Generate or download today's comprehensive office PDF",
   "officePdf": "Office PDF",
   "liveInSession": "In session",
-  "liveCourtsShort": "Live Courts"
+  "liveCourtsShort": "Live Courts",
+  "prefCaseCompletion": "Case completion notifications",
+  "prefMatterClash": "Matter clash notifications",
+  "pushDeniedNotice": "Notifications are turned off for AdvocateMate in your phone's settings. Turn them on there to get alerts on your phone."
 }

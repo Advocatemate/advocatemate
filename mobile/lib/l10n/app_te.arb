@@ -103,10 +103,10 @@
   "clearCache": "సేవ్ చేసిన సమాచారం తొలగించండి",
   "cacheCleared": "సేవ్ చేసిన సమాచారం తొలగించబడింది",
   "notificationPreferences": "నోటిఫికేషన్ ప్రాధాన్యతలు",
-  "prefPublication": "కేసుల జాబితా ప్రచురణ",
-  "prefFavouriteAdvocates": "ఇష్టమైన న్యాయవాదుల జాబితాలు",
-  "prefCaseUpdates": "సేవ్ చేసిన కేసుల నవీకరణలు",
-  "prefCourtBoard": "కోర్టు బోర్డు హెచ్చరికలు",
+  "prefPublication": "కేసు అప్‌లోడ్ నోటిఫికేషన్‌లు",
+  "prefFavouriteAdvocates": "ఇష్టమైన న్యాయవాది నోటిఫికేషన్‌లు",
+  "prefCaseUpdates": "కేసు పురోగతి నోటిఫికేషన్‌లు",
+  "prefCourtBoard": "ప్రత్యక్ష కోర్టు నోటిఫికేషన్‌లు",
   "prefEnrichment": "కేసు వివరాలు సిద్ధం",
   "prefAnnouncements": "ప్రకటనలు",
   "identityStatus": "గుర్తింపు ధృవీకరణ",
@@ -247,5 +247,8 @@
   "officePdfPrompt": "ఈరోజు సమగ్ర ఆఫీస్ PDF రూపొందించండి లేదా డౌన్‌లోడ్ చేయండి",
   "officePdf": "ఆఫీస్ PDF",
   "liveInSession": "విచారణలో",
-  "liveCourtsShort": "ప్రత్యక్ష కోర్టులు"
+  "liveCourtsShort": "ప్రత్యక్ష కోర్టులు",
+  "prefCaseCompletion": "కేసు పూర్తి నోటిఫికేషన్‌లు",
+  "prefMatterClash": "కేసుల ఢీ నోటిఫికేషన్‌లు",
+  "pushDeniedNotice": "మీ ఫోన్ సెట్టింగ్‌లలో AdvocateMate నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. ఫోన్‌లో అలర్ట్‌లు పొందడానికి అక్కడ ఆన్ చేయండి."
 }

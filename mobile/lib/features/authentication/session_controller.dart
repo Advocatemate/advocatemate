@@ -4,6 +4,7 @@ import '../../core/errors.dart';
 import '../../core/providers.dart';
 import '../../shared/models/models.dart';
 import 'auth_repository.dart';
+import '../notifications/push_service.dart';
 
 sealed class SessionState {
   const SessionState();
@@ -101,6 +102,8 @@ class SessionController extends Notifier<SessionState> {
   void update(Me me) => state = SessionSignedIn(me);
 
   Future<void> logout() async {
+    // While still signed in: this phone stops receiving this user's push notifications.
+    await ref.read(pushServiceProvider).onSigningOut();
     await _repo.logout();
     state = const SessionSignedOut();
   }

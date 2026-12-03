@@ -145,6 +145,8 @@ class PreferencesIO(_In):
     court_board: bool = True
     enrichment: bool = True
     announcements: bool = True
+    case_completion: bool = True
+    matter_clash: bool = True
 
 
 class CaseDetailsQuery(_In):

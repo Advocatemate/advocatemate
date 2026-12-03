@@ -345,16 +345,16 @@ class AppLocalizationsTe extends AppLocalizations {
   String get notificationPreferences => 'నోటిఫికేషన్ ప్రాధాన్యతలు';
 
   @override
-  String get prefPublication => 'కేసుల జాబితా ప్రచురణ';
+  String get prefPublication => 'కేసు అప్‌లోడ్ నోటిఫికేషన్‌లు';
 
   @override
-  String get prefFavouriteAdvocates => 'ఇష్టమైన న్యాయవాదుల జాబితాలు';
+  String get prefFavouriteAdvocates => 'ఇష్టమైన న్యాయవాది నోటిఫికేషన్‌లు';
 
   @override
-  String get prefCaseUpdates => 'సేవ్ చేసిన కేసుల నవీకరణలు';
+  String get prefCaseUpdates => 'కేసు పురోగతి నోటిఫికేషన్‌లు';
 
   @override
-  String get prefCourtBoard => 'కోర్టు బోర్డు హెచ్చరికలు';
+  String get prefCourtBoard => 'ప్రత్యక్ష కోర్టు నోటిఫికేషన్‌లు';
 
   @override
   String get prefEnrichment => 'కేసు వివరాలు సిద్ధం';
@@ -897,4 +897,14 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get liveCourtsShort => 'ప్రత్యక్ష కోర్టులు';
+
+  @override
+  String get prefCaseCompletion => 'కేసు పూర్తి నోటిఫికేషన్‌లు';
+
+  @override
+  String get prefMatterClash => 'కేసుల ఢీ నోటిఫికేషన్‌లు';
+
+  @override
+  String get pushDeniedNotice =>
+      'మీ ఫోన్ సెట్టింగ్‌లలో AdvocateMate నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. ఫోన్‌లో అలర్ట్‌లు పొందడానికి అక్కడ ఆన్ చేయండి.';
 }

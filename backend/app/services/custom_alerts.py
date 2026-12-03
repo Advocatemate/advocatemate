@@ -136,6 +136,7 @@ def check_board(db: Session, rows, list_date: date | None = None) -> int:
         if notifications.notify(
             db, a.user_id, category="custom_alert", title=title, body=body,
             dedupe_key=f"alert:{a.id}:{stage}", deep_link="advocatemate://live",
+            push_tag=f"alert:{a.id}",
             data={"alert_id": str(a.id), "court_no": a.court_no, "item_no": a.item_no,
                   "list_prefix": a.list_prefix, "ahead": ahead, "stage": stage, "label": a.label},
         ):

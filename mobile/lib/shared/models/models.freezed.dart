@@ -8418,7 +8418,7 @@ as int,
 /// @nodoc
 mixin _$NotificationPrefs {
 
- bool get causeListPublication; bool get favouriteAdvocates; bool get caseUpdates; bool get courtBoard; bool get enrichment; bool get announcements;
+ bool get causeListPublication; bool get favouriteAdvocates; bool get caseUpdates; bool get courtBoard; bool get enrichment; bool get announcements; bool get caseCompletion; bool get matterClash;
 /// Create a copy of NotificationPrefs
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -8432,20 +8432,20 @@ $NotificationPrefsCopyWith<NotificationPrefs> get copyWith => _$NotificationPref
 @override
 bool operator ==(Object other) {
   final _this = this as NotificationPrefs;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NotificationPrefs&&(identical(other.causeListPublication, _this.causeListPublication) || other.causeListPublication == _this.causeListPublication)&&(identical(other.favouriteAdvocates, _this.favouriteAdvocates) || other.favouriteAdvocates == _this.favouriteAdvocates)&&(identical(other.caseUpdates, _this.caseUpdates) || other.caseUpdates == _this.caseUpdates)&&(identical(other.courtBoard, _this.courtBoard) || other.courtBoard == _this.courtBoard)&&(identical(other.enrichment, _this.enrichment) || other.enrichment == _this.enrichment)&&(identical(other.announcements, _this.announcements) || other.announcements == _this.announcements));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NotificationPrefs&&(identical(other.causeListPublication, _this.causeListPublication) || other.causeListPublication == _this.causeListPublication)&&(identical(other.favouriteAdvocates, _this.favouriteAdvocates) || other.favouriteAdvocates == _this.favouriteAdvocates)&&(identical(other.caseUpdates, _this.caseUpdates) || other.caseUpdates == _this.caseUpdates)&&(identical(other.courtBoard, _this.courtBoard) || other.courtBoard == _this.courtBoard)&&(identical(other.enrichment, _this.enrichment) || other.enrichment == _this.enrichment)&&(identical(other.announcements, _this.announcements) || other.announcements == _this.announcements)&&(identical(other.caseCompletion, _this.caseCompletion) || other.caseCompletion == _this.caseCompletion)&&(identical(other.matterClash, _this.matterClash) || other.matterClash == _this.matterClash));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as NotificationPrefs;
-  return Object.hash(runtimeType,_this.causeListPublication,_this.favouriteAdvocates,_this.caseUpdates,_this.courtBoard,_this.enrichment,_this.announcements);
+  return Object.hash(runtimeType,_this.causeListPublication,_this.favouriteAdvocates,_this.caseUpdates,_this.courtBoard,_this.enrichment,_this.announcements,_this.caseCompletion,_this.matterClash);
 }
 
 @override
 String toString() {
   final _this = this as NotificationPrefs;
-  return 'NotificationPrefs(causeListPublication: ${_this.causeListPublication}, favouriteAdvocates: ${_this.favouriteAdvocates}, caseUpdates: ${_this.caseUpdates}, courtBoard: ${_this.courtBoard}, enrichment: ${_this.enrichment}, announcements: ${_this.announcements})';
+  return 'NotificationPrefs(causeListPublication: ${_this.causeListPublication}, favouriteAdvocates: ${_this.favouriteAdvocates}, caseUpdates: ${_this.caseUpdates}, courtBoard: ${_this.courtBoard}, enrichment: ${_this.enrichment}, announcements: ${_this.announcements}, caseCompletion: ${_this.caseCompletion}, matterClash: ${_this.matterClash})';
 }
 
 
@@ -8456,7 +8456,7 @@ abstract mixin class $NotificationPrefsCopyWith<$Res>  {
   factory $NotificationPrefsCopyWith(NotificationPrefs value, $Res Function(NotificationPrefs) _then) = _$NotificationPrefsCopyWithImpl;
 @useResult
 $Res call({
- bool causeListPublication, bool favouriteAdvocates, bool caseUpdates, bool courtBoard, bool enrichment, bool announcements
+ bool causeListPublication, bool favouriteAdvocates, bool caseUpdates, bool courtBoard, bool enrichment, bool announcements, bool caseCompletion, bool matterClash
 });
 
 
@@ -8473,7 +8473,7 @@ class _$NotificationPrefsCopyWithImpl<$Res>
 
 /// Create a copy of NotificationPrefs
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? causeListPublication = null,Object? favouriteAdvocates = null,Object? caseUpdates = null,Object? courtBoard = null,Object? enrichment = null,Object? announcements = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? causeListPublication = null,Object? favouriteAdvocates = null,Object? caseUpdates = null,Object? courtBoard = null,Object? enrichment = null,Object? announcements = null,Object? caseCompletion = null,Object? matterClash = null,}) {
   return _then(NotificationPrefs(
 causeListPublication: null == causeListPublication ? _self.causeListPublication : causeListPublication // ignore: cast_nullable_to_non_nullable
 as bool,favouriteAdvocates: null == favouriteAdvocates ? _self.favouriteAdvocates : favouriteAdvocates // ignore: cast_nullable_to_non_nullable
@@ -8481,6 +8481,8 @@ as bool,caseUpdates: null == caseUpdates ? _self.caseUpdates : caseUpdates // ig
 as bool,courtBoard: null == courtBoard ? _self.courtBoard : courtBoard // ignore: cast_nullable_to_non_nullable
 as bool,enrichment: null == enrichment ? _self.enrichment : enrichment // ignore: cast_nullable_to_non_nullable
 as bool,announcements: null == announcements ? _self.announcements : announcements // ignore: cast_nullable_to_non_nullable
+as bool,caseCompletion: null == caseCompletion ? _self.caseCompletion : caseCompletion // ignore: cast_nullable_to_non_nullable
+as bool,matterClash: null == matterClash ? _self.matterClash : matterClash // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -8566,10 +8568,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool causeListPublication,  bool favouriteAdvocates,  bool caseUpdates,  bool courtBoard,  bool enrichment,  bool announcements)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool causeListPublication,  bool favouriteAdvocates,  bool caseUpdates,  bool courtBoard,  bool enrichment,  bool announcements,  bool caseCompletion,  bool matterClash)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NotificationPrefs() when $default != null:
-return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUpdates,_that.courtBoard,_that.enrichment,_that.announcements);case _:
+return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUpdates,_that.courtBoard,_that.enrichment,_that.announcements,_that.caseCompletion,_that.matterClash);case _:
   return orElse();
 
 }
@@ -8587,10 +8589,10 @@ return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUp
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool causeListPublication,  bool favouriteAdvocates,  bool caseUpdates,  bool courtBoard,  bool enrichment,  bool announcements)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool causeListPublication,  bool favouriteAdvocates,  bool caseUpdates,  bool courtBoard,  bool enrichment,  bool announcements,  bool caseCompletion,  bool matterClash)  $default,) {final _that = this;
 switch (_that) {
 case _NotificationPrefs():
-return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUpdates,_that.courtBoard,_that.enrichment,_that.announcements);case _:
+return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUpdates,_that.courtBoard,_that.enrichment,_that.announcements,_that.caseCompletion,_that.matterClash);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -8607,10 +8609,10 @@ return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUp
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool causeListPublication,  bool favouriteAdvocates,  bool caseUpdates,  bool courtBoard,  bool enrichment,  bool announcements)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool causeListPublication,  bool favouriteAdvocates,  bool caseUpdates,  bool courtBoard,  bool enrichment,  bool announcements,  bool caseCompletion,  bool matterClash)?  $default,) {final _that = this;
 switch (_that) {
 case _NotificationPrefs() when $default != null:
-return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUpdates,_that.courtBoard,_that.enrichment,_that.announcements);case _:
+return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUpdates,_that.courtBoard,_that.enrichment,_that.announcements,_that.caseCompletion,_that.matterClash);case _:
   return null;
 
 }
@@ -8622,7 +8624,7 @@ return $default(_that.causeListPublication,_that.favouriteAdvocates,_that.caseUp
 @JsonSerializable()
 
 class _NotificationPrefs implements NotificationPrefs {
-  const _NotificationPrefs({this.causeListPublication = true, this.favouriteAdvocates = true, this.caseUpdates = true, this.courtBoard = true, this.enrichment = true, this.announcements = true});
+  const _NotificationPrefs({this.causeListPublication = true, this.favouriteAdvocates = true, this.caseUpdates = true, this.courtBoard = true, this.enrichment = true, this.announcements = true, this.caseCompletion = true, this.matterClash = true});
   factory _NotificationPrefs.fromJson(Map<String, dynamic> json) => _$NotificationPrefsFromJson(json);
 
 @override@JsonKey() final  bool causeListPublication;
@@ -8631,6 +8633,8 @@ class _NotificationPrefs implements NotificationPrefs {
 @override@JsonKey() final  bool courtBoard;
 @override@JsonKey() final  bool enrichment;
 @override@JsonKey() final  bool announcements;
+@override@JsonKey() final  bool caseCompletion;
+@override@JsonKey() final  bool matterClash;
 
 /// Create a copy of NotificationPrefs
 /// with the given fields replaced by the non-null parameter values.
@@ -8645,18 +8649,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NotificationPrefs&&(identical(other.causeListPublication, causeListPublication) || other.causeListPublication == causeListPublication)&&(identical(other.favouriteAdvocates, favouriteAdvocates) || other.favouriteAdvocates == favouriteAdvocates)&&(identical(other.caseUpdates, caseUpdates) || other.caseUpdates == caseUpdates)&&(identical(other.courtBoard, courtBoard) || other.courtBoard == courtBoard)&&(identical(other.enrichment, enrichment) || other.enrichment == enrichment)&&(identical(other.announcements, announcements) || other.announcements == announcements));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NotificationPrefs&&(identical(other.causeListPublication, causeListPublication) || other.causeListPublication == causeListPublication)&&(identical(other.favouriteAdvocates, favouriteAdvocates) || other.favouriteAdvocates == favouriteAdvocates)&&(identical(other.caseUpdates, caseUpdates) || other.caseUpdates == caseUpdates)&&(identical(other.courtBoard, courtBoard) || other.courtBoard == courtBoard)&&(identical(other.enrichment, enrichment) || other.enrichment == enrichment)&&(identical(other.announcements, announcements) || other.announcements == announcements)&&(identical(other.caseCompletion, caseCompletion) || other.caseCompletion == caseCompletion)&&(identical(other.matterClash, matterClash) || other.matterClash == matterClash));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,causeListPublication,favouriteAdvocates,caseUpdates,courtBoard,enrichment,announcements);
+    return Object.hash(runtimeType,causeListPublication,favouriteAdvocates,caseUpdates,courtBoard,enrichment,announcements,caseCompletion,matterClash);
 }
 
 @override
 String toString() {
-    return 'NotificationPrefs(causeListPublication: $causeListPublication, favouriteAdvocates: $favouriteAdvocates, caseUpdates: $caseUpdates, courtBoard: $courtBoard, enrichment: $enrichment, announcements: $announcements)';
+    return 'NotificationPrefs(causeListPublication: $causeListPublication, favouriteAdvocates: $favouriteAdvocates, caseUpdates: $caseUpdates, courtBoard: $courtBoard, enrichment: $enrichment, announcements: $announcements, caseCompletion: $caseCompletion, matterClash: $matterClash)';
 }
 
 
@@ -8667,7 +8671,7 @@ abstract mixin class _$NotificationPrefsCopyWith<$Res> implements $NotificationP
   factory _$NotificationPrefsCopyWith(_NotificationPrefs value, $Res Function(_NotificationPrefs) _then) = __$NotificationPrefsCopyWithImpl;
 @override @useResult
 $Res call({
- bool causeListPublication, bool favouriteAdvocates, bool caseUpdates, bool courtBoard, bool enrichment, bool announcements
+ bool causeListPublication, bool favouriteAdvocates, bool caseUpdates, bool courtBoard, bool enrichment, bool announcements, bool caseCompletion, bool matterClash
 });
 
 
@@ -8684,7 +8688,7 @@ class __$NotificationPrefsCopyWithImpl<$Res>
 
 /// Create a copy of NotificationPrefs
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? causeListPublication = null,Object? favouriteAdvocates = null,Object? caseUpdates = null,Object? courtBoard = null,Object? enrichment = null,Object? announcements = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? causeListPublication = null,Object? favouriteAdvocates = null,Object? caseUpdates = null,Object? courtBoard = null,Object? enrichment = null,Object? announcements = null,Object? caseCompletion = null,Object? matterClash = null,}) {
   return _then(_NotificationPrefs(
 causeListPublication: null == causeListPublication ? _self.causeListPublication : causeListPublication // ignore: cast_nullable_to_non_nullable
 as bool,favouriteAdvocates: null == favouriteAdvocates ? _self.favouriteAdvocates : favouriteAdvocates // ignore: cast_nullable_to_non_nullable
@@ -8692,6 +8696,8 @@ as bool,caseUpdates: null == caseUpdates ? _self.caseUpdates : caseUpdates // ig
 as bool,courtBoard: null == courtBoard ? _self.courtBoard : courtBoard // ignore: cast_nullable_to_non_nullable
 as bool,enrichment: null == enrichment ? _self.enrichment : enrichment // ignore: cast_nullable_to_non_nullable
 as bool,announcements: null == announcements ? _self.announcements : announcements // ignore: cast_nullable_to_non_nullable
+as bool,caseCompletion: null == caseCompletion ? _self.caseCompletion : caseCompletion // ignore: cast_nullable_to_non_nullable
+as bool,matterClash: null == matterClash ? _self.matterClash : matterClash // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

@@ -719,25 +719,25 @@ abstract class AppLocalizations {
   /// No description provided for @prefPublication.
   ///
   /// In en, this message translates to:
-  /// **'Cause-list publication'**
+  /// **'Case upload notifications'**
   String get prefPublication;
 
   /// No description provided for @prefFavouriteAdvocates.
   ///
   /// In en, this message translates to:
-  /// **'Favourite advocate listings'**
+  /// **'Favourite advocate notifications'**
   String get prefFavouriteAdvocates;
 
   /// No description provided for @prefCaseUpdates.
   ///
   /// In en, this message translates to:
-  /// **'Saved case updates'**
+  /// **'Case progress notifications'**
   String get prefCaseUpdates;
 
   /// No description provided for @prefCourtBoard.
   ///
   /// In en, this message translates to:
-  /// **'Court board alerts'**
+  /// **'Live court notifications'**
   String get prefCourtBoard;
 
   /// No description provided for @prefEnrichment.
@@ -1592,6 +1592,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Live Courts'**
   String get liveCourtsShort;
+
+  /// No description provided for @prefCaseCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Case completion notifications'**
+  String get prefCaseCompletion;
+
+  /// No description provided for @prefMatterClash.
+  ///
+  /// In en, this message translates to:
+  /// **'Matter clash notifications'**
+  String get prefMatterClash;
+
+  /// No description provided for @pushDeniedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are turned off for AdvocateMate in your phone\'s settings. Turn them on there to get alerts on your phone.'**
+  String get pushDeniedNotice;
 }
 
 class _AppLocalizationsDelegate

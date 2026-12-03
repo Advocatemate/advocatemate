@@ -16,7 +16,15 @@ from app.core.config import get_settings
 from app.core.errors import AppError, ServiceUnavailable
 from app.db.base import as_utc, utcnow
 from app.models import Court, PublicationStatus
-from app.services import board_progress, circuit, custom_alerts, notifications, passed_over, sources
+from app.services import (
+    board_progress,
+    circuit,
+    custom_alerts,
+    matter_progress,
+    notifications,
+    passed_over,
+    sources,
+)
 from app.services.upstream_errors import translate_upstream
 
 logger = logging.getLogger(__name__)
@@ -50,6 +58,11 @@ def poll_display_board(db: Session) -> int:
             custom_alerts.check_board(db, rows)
     except Exception:  # noqa: BLE001 - alerts never cost the board snapshot
         logger.exception("could not check custom alerts against the display board")
+    try:
+        with db.begin_nested():
+            matter_progress.check_board(db, rows)
+    except Exception:  # noqa: BLE001 - progress notices never cost the board snapshot
+        logger.exception("could not send matter progress notifications from the display board")
     return len(rows)
 
 

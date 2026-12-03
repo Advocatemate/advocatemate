@@ -458,6 +458,8 @@ abstract class NotificationPrefs with _$NotificationPrefs {
     @Default(true) bool courtBoard,
     @Default(true) bool enrichment,
     @Default(true) bool announcements,
+    @Default(true) bool caseCompletion,
+    @Default(true) bool matterClash,
   }) = _NotificationPrefs;
 
   factory NotificationPrefs.fromJson(Map<String, dynamic> json) => _$NotificationPrefsFromJson(json);

@@ -65,6 +65,8 @@ class NotificationPreference(Base):
     court_board: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     enrichment: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     announcements: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    case_completion: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    matter_clash: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
 class Notification(UUIDPk, Base):

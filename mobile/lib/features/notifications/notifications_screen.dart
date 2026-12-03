@@ -20,6 +20,10 @@ IconData _icon(String category) => switch (category) {
   'court_board' => AppIcons.liveBoard,
   'enrichment' => AppIcons.caseStatus,
   'case_completed' => AppIcons.checkCircle,
+  'case_progress' => AppIcons.liveDot,
+  'favourite_progress' => AppIcons.advocate,
+  'custom_alert' => AppIcons.addAlert,
+  'matter_clash' => AppIcons.warning,
   _ => AppIcons.notifications,
 };
 

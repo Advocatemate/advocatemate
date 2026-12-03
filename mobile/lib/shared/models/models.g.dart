@@ -748,6 +748,8 @@ _NotificationPrefs _$NotificationPrefsFromJson(Map<String, dynamic> json) =>
       courtBoard: json['court_board'] as bool? ?? true,
       enrichment: json['enrichment'] as bool? ?? true,
       announcements: json['announcements'] as bool? ?? true,
+      caseCompletion: json['case_completion'] as bool? ?? true,
+      matterClash: json['matter_clash'] as bool? ?? true,
     );
 
 Map<String, dynamic> _$NotificationPrefsToJson(_NotificationPrefs instance) =>
@@ -758,6 +760,8 @@ Map<String, dynamic> _$NotificationPrefsToJson(_NotificationPrefs instance) =>
       'court_board': instance.courtBoard,
       'enrichment': instance.enrichment,
       'announcements': instance.announcements,
+      'case_completion': instance.caseCompletion,
+      'matter_clash': instance.matterClash,
     };
 
 _LastListed _$LastListedFromJson(Map<String, dynamic> json) => _LastListed(

@@ -346,16 +346,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationPreferences => 'Notification preferences';
 
   @override
-  String get prefPublication => 'Cause-list publication';
+  String get prefPublication => 'Case upload notifications';
 
   @override
-  String get prefFavouriteAdvocates => 'Favourite advocate listings';
+  String get prefFavouriteAdvocates => 'Favourite advocate notifications';
 
   @override
-  String get prefCaseUpdates => 'Saved case updates';
+  String get prefCaseUpdates => 'Case progress notifications';
 
   @override
-  String get prefCourtBoard => 'Court board alerts';
+  String get prefCourtBoard => 'Live court notifications';
 
   @override
   String get prefEnrichment => 'Case details ready';
@@ -894,4 +894,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get liveCourtsShort => 'Live Courts';
+
+  @override
+  String get prefCaseCompletion => 'Case completion notifications';
+
+  @override
+  String get prefMatterClash => 'Matter clash notifications';
+
+  @override
+  String get pushDeniedNotice =>
+      'Notifications are turned off for AdvocateMate in your phone\'s settings. Turn them on there to get alerts on your phone.';
 }
