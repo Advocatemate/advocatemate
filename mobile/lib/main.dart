@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'config/api_endpoint.dart';
 import 'config/env.dart';
 import 'core/providers.dart';
 import 'features/notifications/push_service.dart';
@@ -21,15 +22,20 @@ Future<void> main() async {
   final logoReady = _precacheLogo();
   _registerFontLicences();
   final firebaseReady = await _initFirebase();
-  final prefs = await AppPreferences.load();
+  // Backend address: Remote Config (changeable without a new APK) when Firebase is set up, else the built-in one.
+  final endpointSource = firebaseReady ? RemoteConfigEndpointSource() : null;
+  final (prefs, apiBaseUrl) = await (AppPreferences.load(), resolveApiBaseUrl(endpointSource)).wait;
 
-  runApp(ProviderScope(
-    overrides: [
-      preferencesProvider.overrideWithValue(prefs),
-      firebaseReadyProvider.overrideWithValue(firebaseReady),
-    ],
-    child: const AdvocateMateApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        firebaseReadyProvider.overrideWithValue(firebaseReady),
+        apiBaseUrlProvider.overrideWith(() => ApiBaseUrl(initial: apiBaseUrl, source: endpointSource)),
+      ],
+      child: const AdvocateMateApp(),
+    ),
+  );
   await logoReady;
   binding.allowFirstFrame();
 }
@@ -55,19 +61,32 @@ Future<void> _precacheLogo() {
 /// Bundled Inter and Noto fonts are SIL OFL 1.1; show their licences on the Flutter licences page.
 void _registerFontLicences() {
   LicenseRegistry.addLicense(() async* {
-    for (final (family, file) in [('Inter', 'OFL-Inter.txt'), ('Noto Sans', 'OFL-NotoSans.txt'), ('Noto Sans Telugu', 'OFL-NotoSansTelugu.txt')]) {
+    for (final (family, file) in [
+      ('Inter', 'OFL-Inter.txt'),
+      ('Noto Sans', 'OFL-NotoSans.txt'),
+      ('Noto Sans Telugu', 'OFL-NotoSansTelugu.txt'),
+    ]) {
       yield LicenseEntryWithLineBreaks([family], await rootBundle.loadString('assets/fonts/$file'));
     }
   });
 }
 
-/// Firebase (FCM + Crashlytics) is optional: it needs google-services.json /
-/// GoogleService-Info.plist, which are not committed. Without them the app
-/// runs normally and push notifications are simply unavailable.
+/// Firebase (FCM + Crashlytics + Remote Config) is optional: it needs the FIREBASE_* build settings or
+/// google-services.json / GoogleService-Info.plist, none of which are committed. Without them the app
+/// runs normally on its built-in API address and push notifications are simply unavailable.
 Future<bool> _initFirebase() async {
   if (!Env.firebaseEnabled) return false;
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: Env.hasFirebaseOptions
+          ? const FirebaseOptions(
+              apiKey: Env.firebaseApiKey,
+              appId: Env.firebaseAppId,
+              messagingSenderId: Env.firebaseMessagingSenderId,
+              projectId: Env.firebaseProjectId,
+            )
+          : null,
+    );
     await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(!kDebugMode);
     FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
     PlatformDispatcher.instance.onError = (error, stack) {

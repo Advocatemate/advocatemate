@@ -34,7 +34,16 @@ release build is debug-signed and **must not** be uploaded.
 1. Create Firebase project → add Android app `in.advocatemate.app`.
 2. `dart pub global activate flutterfire_cli` → `flutterfire configure` (adds `google-services.json` and the
    Gradle plugin entries). Keep `google-services.json` out of git (already ignored) and supply it in CI as a secret.
-3. Build with `--dart-define=FIREBASE_ENABLED=true`.
+3. Build with `--dart-define=FIREBASE_ENABLED=true`. Instead of `flutterfire configure`, the four app values from
+   `google-services.json` can be passed as `--dart-define=FIREBASE_API_KEY=… FIREBASE_APP_ID=…
+   FIREBASE_MESSAGING_SENDER_ID=… FIREBASE_PROJECT_ID=…` (not secrets); then no Gradle plugin or JSON file is needed.
+
+### Backend address from Remote Config
+With Firebase on, the app reads the Remote Config string parameter **`api_base_url`** (for example
+`https://api.example.in`): at start-up (waits at most 4 s, otherwise uses the last fetched value) and live while the
+app is open (real-time updates). Only a bare `https://host[:port]` is accepted (plain http only in non-production
+builds); an empty or invalid value falls back to the `API_BASE_URL` built into the APK. Anyone who can edit Remote
+Config in the Firebase project decides where the app sends sign-in tokens, so keep that project's access limited.
 4. Backend: service-account JSON in the secret manager, `FCM_ENABLED=true`, `FCM_CREDENTIALS_FILE=/run/secrets/…`,
    install `requirements-push.txt`.
 

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../config/api_endpoint.dart';
+import '../config/env.dart';
 import '../network/api_client.dart';
 import '../storage/cache_store.dart';
 import '../storage/preferences.dart';
@@ -20,5 +22,12 @@ class SessionExpiredHook {
 
 final apiClientProvider = Provider<ApiClient>((ref) {
   final hook = ref.watch(sessionExpiredHookProvider);
-  return ApiClient(tokens: ref.watch(tokenStoreProvider), onSessionExpired: hook.fire);
+  final client = ApiClient(
+    tokens: ref.watch(tokenStoreProvider),
+    baseUrl: Env.apiPrefixFor(ref.read(apiBaseUrlProvider)),
+    onSessionExpired: hook.fire,
+  );
+  // A new address from Remote Config applies to the next request; the client (and its session state) stays.
+  ref.listen(apiBaseUrlProvider, (_, origin) => client.dio.options.baseUrl = Env.apiPrefixFor(origin));
+  return client;
 });
