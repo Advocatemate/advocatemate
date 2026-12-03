@@ -32,9 +32,12 @@ const updatesChannel = AndroidNotificationChannel(
 const _statusBarIcon = 'ic_stat_advocatemate';
 const _brandGold = Color(0xFFB8964E);
 
-/// Notification id for a push: pushes with the same tag (one matter's live updates) share an id, so a new
-/// update replaces the previous banner instead of adding another.
-int notificationIdFor(String? tag, String? fallback) => (tag ?? fallback ?? '').hashCode & 0x7fffffff;
+/// Notification id for a push shown while the app is open. Android replaces a notification only when both id
+/// and tag match; when the app is in the background or closed, Firebase posts tagged pushes with id 0, so a
+/// tagged push (one matter's live updates) uses id 0 too and always replaces that matter's earlier card,
+/// whichever way it was shown. Untagged pushes get their own id.
+int notificationIdFor(String? tag, String? fallback) =>
+    tag != null && tag.isNotEmpty ? 0 : ((fallback ?? '').hashCode & 0x7ffffffe) + 1;
 
 /// Whether the phone lets AdvocateMate show notifications (null when push is not set up in this build).
 final pushPermissionProvider = FutureProvider.autoDispose<AuthorizationStatus?>((ref) async {

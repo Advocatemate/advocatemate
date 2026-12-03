@@ -23,7 +23,7 @@ Future<void> main() async {
   _registerFontLicences();
   final firebaseReady = await _initFirebase();
   // Backend address: Remote Config (changeable without a new APK) when Firebase is set up, else the built-in one.
-  final endpointSource = firebaseReady ? RemoteConfigEndpointSource() : null;
+  final endpointSource = firebaseReady && Env.remoteApiAddress ? RemoteConfigEndpointSource() : null;
   final (prefs, apiBaseUrl) = await (AppPreferences.load(), resolveApiBaseUrl(endpointSource)).wait;
 
   runApp(

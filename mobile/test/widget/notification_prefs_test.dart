@@ -7,12 +7,15 @@ import '../support/fake_backend.dart';
 import '../support/pump_app.dart';
 
 void main() {
-  test('pushes for one matter share a notification id, so each update replaces the last', () {
+  test("a tagged push uses id 0 like Firebase, so it replaces that matter's card however it was shown", () {
     const tag = 'm:2026-12-03:5:D-36';
-    expect(notificationIdFor(tag, 'msg-1'), notificationIdFor(tag, 'msg-2'));
-    expect(notificationIdFor(tag, 'x'), isNot(notificationIdFor('m:2026-12-03:5:D-37', 'x')));
+    // Firebase posts background/closed-state pushes as (tag, id 0); Android replaces on (tag, id).
+    expect(notificationIdFor(tag, 'msg-1'), 0);
+    expect(notificationIdFor(tag, 'msg-2'), 0);
+    // untagged pushes never replace each other (and never collide with id 0)
     expect(notificationIdFor(null, 'msg-1'), isNot(notificationIdFor(null, 'msg-2')));
-    expect(notificationIdFor(tag, null), greaterThanOrEqualTo(0));
+    expect(notificationIdFor(null, 'msg-1'), greaterThan(0));
+    expect(notificationIdFor('', 'msg-1'), greaterThan(0));
   });
 
   test('backend deep links open the right screens', () {

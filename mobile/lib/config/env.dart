@@ -13,6 +13,10 @@ class Env {
   /// and this flag is set (they are not committed to the repository).
   static const firebaseEnabled = bool.fromEnvironment('FIREBASE_ENABLED', defaultValue: false);
 
+  /// With Firebase on, take the backend address from Remote Config (default). Test builds that must stay on
+  /// their built-in API_BASE_URL (e.g. a local test server) pass --dart-define=REMOTE_API_ADDRESS=false.
+  static const remoteApiAddress = bool.fromEnvironment('REMOTE_API_ADDRESS', defaultValue: true);
+
   /// Firebase app settings for builds without google-services.json (values from that file; not secrets).
   /// When all four are set, Firebase is initialised from them instead of the Gradle-generated resources.
   static const firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY');

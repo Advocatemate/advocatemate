@@ -48,4 +48,5 @@ Without the service-account key the backend records notifications (in-app histor
   `tests/api/test_board_completion.py`, `tests/api/test_custom_alerts_and_office.py`.
 * App: `test/widget/notification_prefs_test.dart`.
 * On a phone: build with Firebase on, sign in, allow notifications, run the backend with the key; check
-  foreground, background, closed and locked states and tap navigation.
+  foreground, background, closed and locked states and tap navigation. A test build that must talk to a local
+  test server (not the address in Remote Config) adds `--dart-define=REMOTE_API_ADDRESS=false`.
