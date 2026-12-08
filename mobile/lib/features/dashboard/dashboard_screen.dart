@@ -546,7 +546,7 @@ class _QuickAccess extends StatelessWidget {
       _QuickTile(AppIcons.daily, l.dailyCauseList, () => context.push('/cause-list/daily')),
       _QuickTile(AppIcons.weekly, l.weeklyCauseList, () => context.push('/cause-list/weekly')),
       _QuickTile(AppIcons.supplementary, l.supplementaryCauseList, () => context.push('/cause-list/supplementary')),
-      _QuickTile(AppIcons.liveBoard, l.liveDisplayBoard, () => context.push('/live')),
+      _QuickTile(AppIcons.liveBoard, l.liveDisplayBoard, () => context.go('/live')), // the Live tab
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

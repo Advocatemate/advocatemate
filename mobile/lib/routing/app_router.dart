@@ -41,6 +41,18 @@ String? deepLinkToLocation(String? link) {
   return null;
 }
 
+/// Bottom-bar tabs. Links to these switch tab (go) instead of pushing a second copy on top.
+const tabLocations = {'/', '/my-list', '/search', '/saved', '/live', '/more'};
+
+/// Opens an in-app location: a bottom-bar tab is switched to, anything else is pushed on top.
+void openInApp(GoRouter router, String location) {
+  if (tabLocations.contains(Uri.parse(location).path)) {
+    router.go(location);
+  } else {
+    router.push(location);
+  }
+}
+
 class _SessionListenable extends ChangeNotifier {
   void ping() => notifyListeners();
 }
@@ -73,6 +85,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/my-list', builder: (_, _) => const MyCauseListScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/search', builder: (_, _) => const SearchScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/saved', builder: (_, _) => const FavouritesScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/live', builder: (_, _) => const LiveCourtsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/more', builder: (_, _) => const MoreScreen())]),
         ],
       ),
@@ -112,7 +125,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/pdf', builder: (_, s) => PdfViewerScreen(request: PdfRequest.fromQuery(s.uri.queryParameters))),
-      GoRoute(path: '/live', builder: (_, _) => const LiveCourtsScreen()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../authentication/session_controller.dart';
+import '../../routing/app_router.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -16,7 +17,7 @@ class MoreScreen extends ConsumerWidget {
     final me = ref.watch(currentMeProvider);
     final name = me?.displayName ?? me?.advocateName ?? '';
     MenuRow row(IconData i, String label, String route) =>
-        MenuRow(icon: i, label: label, onTap: () => context.push(route));
+        MenuRow(icon: i, label: label, onTap: () => openInApp(GoRouter.of(context), route));
     return Scaffold(
       appBar: AppBar(title: Text(l.navMore)),
       body: ListView(

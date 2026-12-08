@@ -1610,6 +1610,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications are turned off for AdvocateMate in your phone\'s settings. Turn them on there to get alerts on your phone.'**
   String get pushDeniedNotice;
+
+  /// No description provided for @navLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get navLive;
 }
 
 class _AppLocalizationsDelegate

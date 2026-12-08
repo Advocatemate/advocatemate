@@ -1,5 +1,7 @@
 import 'package:advocatemate/features/authentication/google_auth_service.dart';
 import 'package:advocatemate/features/authentication/session_controller.dart';
+import 'package:advocatemate/features/dashboard/home_shell.dart';
+import 'package:advocatemate/features/live_courts/live_courts_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -216,7 +218,7 @@ void main() {
   testWidgets('live board current vs stale', (tester) async {
     final deps = await makeDeps(signedIn: true);
     await pumpApp(tester, deps, goTo: '/live');
-    expect(find.text('Live'), findsOneWidget);
+    expect(find.text('Live'), findsNWidgets(2)); // the board status chip and the bottom-bar tab
     expect(find.text('D-52'), findsOneWidget);
     expect(find.byKey(const Key('liveStaleBanner')), findsNothing);
 
@@ -293,6 +295,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
     expect(deps.tokens.tokens, isNull);
+  });
+
+  testWidgets('Live is a bottom-bar tab; the Home tile switches to it instead of stacking a copy', (tester) async {
+    final deps = await makeDeps(signedIn: true);
+    final c = await pumpApp(tester, deps);
+    await tester.tap(find.descendant(of: find.byType(AppBottomNav), matching: find.text('Live')));
+    await tester.pumpAndSettle();
+    expect(routerOf(c).state.uri.path, '/live');
+    expect(find.text('D-52'), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing); // a tab, not a page pushed on top
+
+    await tester.tap(find.descendant(of: find.byType(AppBottomNav), matching: find.text('Home')));
+    await tester.pumpAndSettle();
+    final tile = find.textContaining('Live Display');
+    await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200)); // clear of the bottom bar
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(routerOf(c).state.uri.path, '/live');
+    expect(find.byType(LiveCourtsScreen), findsOneWidget); // one Live screen, in its tab
   });
 
   testWidgets('expired session returns to sign-in', (tester) async {

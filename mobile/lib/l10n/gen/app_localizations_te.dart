@@ -907,4 +907,7 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get pushDeniedNotice =>
       'మీ ఫోన్ సెట్టింగ్‌లలో AdvocateMate నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. ఫోన్‌లో అలర్ట్‌లు పొందడానికి అక్కడ ఆన్ చేయండి.';
+
+  @override
+  String get navLive => 'లైవ్';
 }

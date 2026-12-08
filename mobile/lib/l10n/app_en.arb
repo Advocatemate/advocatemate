@@ -482,5 +482,6 @@
   "liveCourtsShort": "Live Courts",
   "prefCaseCompletion": "Case completion notifications",
   "prefMatterClash": "Matter clash notifications",
-  "pushDeniedNotice": "Notifications are turned off for AdvocateMate in your phone's settings. Turn them on there to get alerts on your phone."
+  "pushDeniedNotice": "Notifications are turned off for AdvocateMate in your phone's settings. Turn them on there to get alerts on your phone.",
+  "navLive": "Live"
 }

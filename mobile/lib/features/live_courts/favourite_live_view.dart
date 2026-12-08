@@ -337,6 +337,8 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
     final t = Theme.of(context);
     final delete = await showModalBottomSheet<bool>(
       context: context,
+      // Over the whole app: Live is a bottom-bar tab, and the bar would otherwise cover the sheet's button.
+      useRootNavigator: true,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Padding(

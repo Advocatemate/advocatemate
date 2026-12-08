@@ -50,9 +50,19 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
       _restored = true;
       if (ref.read(preferencesProvider).liveView == LiveView.favourites.name) _view = LiveView.favourites;
     }
+    // Tabs that are not shown have tickers muted; coming back to the tab refreshes straight away.
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && !_visible) {
+      // Not during this build: refresh once the frame is done.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.invalidate(liveBoardProvider);
+      });
+    }
+    _visible = visible;
   }
 
   bool _restored = false;
+  bool _visible = true;
 
   void _setView(LiveView v) {
     setState(() => _view = v);
@@ -102,9 +112,11 @@ class _LiveCourtsScreenState extends ConsumerState<LiveCourtsScreen> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(widget.refreshInterval, (_) {
-      if (ref.read(appSettingsProvider).liveAutoRefresh) ref.invalidate(liveBoardProvider);
+      // As a bottom-bar tab this screen stays alive behind the others: refresh only while it is shown.
+      if (_visible && ref.read(appSettingsProvider).liveAutoRefresh) ref.invalidate(liveBoardProvider);
     });
   }
+
 
   @override
   void dispose() {

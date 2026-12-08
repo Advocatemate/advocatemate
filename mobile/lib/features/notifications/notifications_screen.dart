@@ -39,7 +39,7 @@ class NotificationsScreen extends ConsumerWidget {
       ref.invalidate(unreadCountProvider);
     }
     final loc = deepLinkToLocation(n.deepLink);
-    if (loc != null && context.mounted) context.push(loc);
+    if (loc != null && context.mounted) openInApp(GoRouter.of(context), loc);
   }
 
   @override

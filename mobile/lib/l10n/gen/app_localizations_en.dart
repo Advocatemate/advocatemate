@@ -904,4 +904,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushDeniedNotice =>
       'Notifications are turned off for AdvocateMate in your phone\'s settings. Turn them on there to get alerts on your phone.';
+
+  @override
+  String get navLive => 'Live';
 }

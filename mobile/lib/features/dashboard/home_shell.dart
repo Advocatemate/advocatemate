@@ -21,6 +21,7 @@ class HomeShell extends StatelessWidget {
           (AppIcons.myList, l.navMyCauseList),
           (AppIcons.search, l.navSearch),
           (AppIcons.saved, l.navFavourites),
+          (AppIcons.liveDot, l.navLive),
           (AppIcons.more, l.navMore),
         ],
       ),

@@ -151,7 +151,7 @@ class PushService {
 
   void _open(String? deepLink) {
     final loc = deepLinkToLocation(deepLink);
-    if (loc != null) _router?.push(loc);
+    if (loc != null && _router != null) openInApp(_router!, loc);
   }
 
   Future<void> _register(String token) async {
