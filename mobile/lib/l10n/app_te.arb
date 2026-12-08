@@ -251,5 +251,17 @@
   "prefCaseCompletion": "కేసు పూర్తి నోటిఫికేషన్‌లు",
   "prefMatterClash": "కేసుల ఢీ నోటిఫికేషన్‌లు",
   "pushDeniedNotice": "మీ ఫోన్ సెట్టింగ్‌లలో AdvocateMate నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. ఫోన్‌లో అలర్ట్‌లు పొందడానికి అక్కడ ఆన్ చేయండి.",
-  "navLive": "లైవ్"
+  "navLive": "లైవ్",
+  "causeListMonitoring": "కాజ్ లిస్ట్ పర్యవేక్షణ",
+  "monConfigured": "నిర్ణయించిన కోర్టులు",
+  "monObserved": "అప్‌లోడ్ బోర్డులో కనిపించినవి",
+  "monUploaded": "అప్‌లోడ్ అయిన కోర్టులు",
+  "monPending": "కనిపించిన వాటిలో పెండింగ్",
+  "monNotObserved": "కనిపించనివి",
+  "monNotSitting": "కూర్చోని / వర్తించనివి",
+  "monTracked": "ట్రాక్ చేసిన కేసులు",
+  "monNote": "కనిపించనివి అంటే స్థితి తెలియదు; లేకపోవడం వల్ల పెండింగ్ లేదా కూర్చోలేదని నిర్ధారించలేము.",
+  "monNotObservedList": "కనిపించనివి (స్థితి తెలియదు): {courts}",
+  "monPendingList": "పెండింగ్: {courts}",
+  "monNotSittingList": "కూర్చోని / వర్తించనివి: {courts}"
 }

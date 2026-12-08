@@ -275,6 +275,24 @@ abstract class PublicationCourt with _$PublicationCourt {
   factory PublicationCourt.fromJson(Map<String, dynamic> json) => _$PublicationCourtFromJson(json);
 }
 
+/// How far the courts' cause lists for the date are published (APHC upload board).
+@freezed
+abstract class CauseListMonitoring with _$CauseListMonitoring {
+  const factory CauseListMonitoring({
+    @Default(0) int configuredCourts,
+    @Default(0) int observed,
+    @Default(0) int uploaded,
+    @Default(0) int pending,
+    @Default(0) int notSitting,
+    @Default(0) int notObserved,
+    @Default([]) List<String> pendingCourts,
+    @Default([]) List<String> notSittingCourts,
+    @Default([]) List<String> notObservedCourts,
+  }) = _CauseListMonitoring;
+
+  factory CauseListMonitoring.fromJson(Map<String, dynamic> json) => _$CauseListMonitoringFromJson(json);
+}
+
 @freezed
 abstract class PublicationStatus with _$PublicationStatus {
   const factory PublicationStatus({
@@ -283,6 +301,7 @@ abstract class PublicationStatus with _$PublicationStatus {
     @Default(false) bool stale,
     @Default({}) Map<String, int> summary,
     @Default([]) List<PublicationCourt> courts,
+    CauseListMonitoring? monitoring, // absent from servers older than 1.0.3; the app then derives it
   }) = _PublicationStatus;
 
   factory PublicationStatus.fromJson(Map<String, dynamic> json) => _$PublicationStatusFromJson(json);

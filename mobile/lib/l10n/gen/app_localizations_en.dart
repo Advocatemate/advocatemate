@@ -907,4 +907,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navLive => 'Live';
+
+  @override
+  String get causeListMonitoring => 'Cause List Monitoring';
+
+  @override
+  String get monConfigured => 'Configured Courts';
+
+  @override
+  String get monObserved => 'Observed on Upload Board';
+
+  @override
+  String get monUploaded => 'Uploaded Courts';
+
+  @override
+  String get monPending => 'Pending Among Observed';
+
+  @override
+  String get monNotObserved => 'Not Observed';
+
+  @override
+  String get monNotSitting => 'Not Sitting / Not Applicable';
+
+  @override
+  String get monTracked => 'Matters Tracked';
+
+  @override
+  String get monNote =>
+      'Not observed means status unknown; absence does not establish pending or not sitting.';
+
+  @override
+  String monNotObservedList(String courts) {
+    return 'Not observed (status unknown): $courts';
+  }
+
+  @override
+  String monPendingList(String courts) {
+    return 'Pending: $courts';
+  }
+
+  @override
+  String monNotSittingList(String courts) {
+    return 'Not sitting / not applicable: $courts';
+  }
 }

@@ -2,6 +2,7 @@ import 'package:advocatemate/core/case_identity.dart';
 import 'package:advocatemate/core/errors.dart';
 import 'package:advocatemate/core/formatters.dart';
 import 'package:advocatemate/features/court_wise_cases/court_wise_screen.dart';
+import 'package:advocatemate/features/dashboard/cause_list_monitoring_card.dart';
 import 'package:advocatemate/network/api_client.dart';
 import 'package:advocatemate/routing/app_router.dart';
 import 'package:advocatemate/shared/court_repository.dart';
@@ -150,5 +151,23 @@ void main() {
     expect(Fmt.isoDate(DateTime(2026, 11, 8)), '2026-11-08');
     expect(Fmt.humanise('filing_date'), 'Filing date');
     expect(Fmt.age(DateTime.now().subtract(const Duration(minutes: 5))), '5 min ago');
+  });
+
+  test('Cause List Monitoring from court statuses (older servers): same buckets as the backend', () {
+    const s = PublicationStatus(listDate: '2026-12-08', courts: [
+      PublicationCourt(courtNo: '1', status: 'UPLOADED'),
+      PublicationCourt(courtNo: '2', status: 'IN PROCESS'),
+      PublicationCourt(courtNo: '5', status: 'ON LEAVE'),
+      PublicationCourt(courtNo: '7', status: 'OD'),
+      PublicationCourt(courtNo: '10', status: ' uploaded '),
+    ]);
+    final m = monitoringFor(s);
+    expect([m.configuredCourts, m.observed, m.uploaded, m.pending, m.notSitting, m.notObserved], [35, 5, 2, 1, 2, 30]);
+    expect(m.pendingCourts, ['2']);
+    expect(m.notSittingCourts, ['5', '7']);
+    expect(m.notObservedCourts.take(4), ['3', '4', '6', '8']);
+    expect(m.observed, m.uploaded + m.pending + m.notSitting);
+    // the server's own figures win when present
+    expect(monitoringFor(s.copyWith(monitoring: const CauseListMonitoring(configuredCourts: 30))).configuredCourts, 30);
   });
 }

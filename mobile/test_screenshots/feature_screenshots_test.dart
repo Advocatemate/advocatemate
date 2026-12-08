@@ -122,6 +122,24 @@ void main() {
     });
   }
 
+  testWidgets('monitoring card', (tester) async {
+    final deps = await _deps();
+    deps.backend.on('GET', '/cause-list/status', (_) => {
+          'list_date': '2026-12-08', 'fetched_at': DateTime.now().toUtc().toIso8601String(), 'stale': false,
+          'summary': {'UPLOADED': 27, 'ON LEAVE': 1}, 'courts': [],
+          'monitoring': {
+            'configured_courts': 35, 'observed': 28, 'uploaded': 27, 'pending': 0, 'not_sitting': 1, 'not_observed': 7,
+            'pending_courts': [], 'not_sitting_courts': ['5'],
+            'not_observed_courts': ['8', '14', '21', '25', '26', '27', '31'],
+          },
+        });
+    await pumpApp(tester, deps, goTo: '/');
+    await tester.scrollUntilVisible(find.byKey(const Key('causeListMonitoringCard')), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+    await _shot(tester, '8_cause_list_monitoring');
+  });
+
   testWidgets('home favourites section', (tester) async {
     final deps = await _deps();
     await pumpApp(tester, deps, goTo: '/');

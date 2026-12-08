@@ -138,14 +138,42 @@ void main() {
     expect(deps.tokens.tokens, isNull);
   });
 
+  testWidgets('Cause List Monitoring shows the server figures and the courts not observed', (tester) async {
+    final deps = await makeDeps(signedIn: true);
+    deps.backend.on('GET', '/cause-list/status', (_) => {
+          'list_date': '2026-12-08', 'fetched_at': '2026-12-08T03:00:00Z', 'stale': false,
+          'summary': {'UPLOADED': 27, 'ON LEAVE': 1}, 'courts': [],
+          'monitoring': {
+            'configured_courts': 35, 'observed': 28, 'uploaded': 27, 'pending': 0, 'not_sitting': 1, 'not_observed': 7,
+            'pending_courts': [], 'not_sitting_courts': ['5'],
+            'not_observed_courts': ['8', '14', '21', '25', '26', '27', '31'],
+          },
+        });
+    await pumpApp(tester, deps);
+    final card = find.byKey(const Key('causeListMonitoringCard'));
+    await tester.scrollUntilVisible(find.byKey(const Key('mon-notObservedList')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.descendant(of: card, matching: find.text('Hearing date: 8 December 2026')), findsOneWidget);
+    for (final (key, value) in [
+      ('configured', '35'), ('observed', '28'), ('uploaded', '27'), ('pending', '0'), ('notObserved', '7'), ('notSitting', '1'),
+    ]) {
+      expect(find.descendant(of: find.byKey(Key('mon-$key')), matching: find.text(value)), findsOneWidget, reason: key);
+    }
+    expect(find.descendant(of: find.byKey(const Key('mon-tracked')), matching: find.text('0')), findsOneWidget);
+    expect(find.text('Not observed (status unknown): Court 8, Court 14, Court 21, Court 25, Court 26, Court 27, Court 31'),
+        findsOneWidget);
+    expect(find.text('Not sitting / not applicable: Court 5'), findsOneWidget);
+  });
+
   testWidgets('dashboard shows my list summary, publication status and unread badge', (tester) async {
     final deps = await makeDeps(signedIn: true);
     await pumpApp(tester, deps);
     expect(find.text('Welcome, ADVOCATE ONE'), findsOneWidget);
     expect(find.text('3 cases'), findsOneWidget);
-    expect(
-        find.descendant(of: find.byKey(const Key('pubStat-UPLOADED')), matching: find.text('02')), findsOneWidget);
-    expect(find.text('Uploaded'), findsOneWidget);
+    // Cause List Monitoring (this fake server sends no monitoring figures: the app works them out)
+    expect(find.text('Cause List Monitoring'), findsOneWidget);
+    expect(find.text('Hearing date: 18 November 2026'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('mon-configured')), matching: find.text('35')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('mon-uploaded')), matching: find.text('1')), findsOneWidget);
     expect(find.text('Court 3 · 2'), findsOneWidget);
     expect(find.text('1'), findsWidgets); // unread badge
   });

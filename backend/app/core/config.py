@@ -97,6 +97,8 @@ class Settings(BaseSettings):
     live_board_poll_seconds: int = 60
     live_board_stale_seconds: int = 180
     publication_poll_minutes: int = 10
+    # Courts the cause-list monitor expects on APHC's upload board: numbers and ranges, e.g. "1-35" or "1-30,33".
+    configured_courts: str = "1-35"
 
     enrichment_cache_hours: int = 12
     enrichment_max_attempts: int = 3

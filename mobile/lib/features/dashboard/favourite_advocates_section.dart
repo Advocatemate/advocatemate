@@ -187,6 +187,24 @@ class _CourtPill extends StatelessWidget {
 /// "Good afternoon · You have N tracked matters today": every favourite advocate's matters on the lists
 /// the board calls (daily / supplementary), counted once however many of them share a matter, plus
 /// today's custom alerts.
+/// Today's tracked matters: every favourite advocate's daily / supplementary matters, counted once however
+/// many of them share a matter, plus today's custom alerts. Used by the greeting and Cause List Monitoring.
+({int count, bool loading}) watchTrackedMatters(WidgetRef ref) {
+  final today = Fmt.isoDate(DateTime.now());
+  final favs = ref.watch(favouriteAdvocatesProvider);
+  final alerts = ref.watch(customAlertsProvider);
+  final lists = [
+    for (final f in favs.value ?? const <FavouriteAdvocate>[])
+      ref.watch(advocateCauseListProvider((code: f.advocateCode, date: today))),
+  ];
+  final loading = favs.isLoading && !favs.hasValue || lists.any((v) => v.isLoading && !v.hasValue);
+  final matters = dedupeAndSort([
+    for (final v in lists)
+      if (v.value?.data case final list? when list.dateOfferedBySource) ...trackedListings(list),
+  ]).length;
+  return (count: matters + (alerts.value?.length ?? 0), loading: loading);
+}
+
 class TrackedMattersCard extends ConsumerWidget {
   const TrackedMattersCard({super.key});
 
@@ -194,19 +212,7 @@ class TrackedMattersCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final t = Theme.of(context);
-    final today = Fmt.isoDate(DateTime.now());
-    final favs = ref.watch(favouriteAdvocatesProvider);
-    final alerts = ref.watch(customAlertsProvider);
-    final lists = [
-      for (final f in favs.value ?? const <FavouriteAdvocate>[])
-        ref.watch(advocateCauseListProvider((code: f.advocateCode, date: today))),
-    ];
-    final loading = favs.isLoading && !favs.hasValue || lists.any((v) => v.isLoading && !v.hasValue);
-    final matters = dedupeAndSort([
-      for (final v in lists)
-        if (v.value?.data case final list? when list.dateOfferedBySource) ...trackedListings(list),
-    ]).length;
-    final count = matters + (alerts.value?.length ?? 0);
+    final (:count, :loading) = watchTrackedMatters(ref);
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? l.goodMorning : (hour < 17 ? l.goodAfternoon : l.goodEvening);
     return AppCard(

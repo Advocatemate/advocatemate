@@ -132,6 +132,57 @@ def poll_publication_status(db: Session) -> dict:
     return {"list_date": board.list_date, "changes": changes}
 
 
+NOT_SITTING_STATUSES = {"ON LEAVE", "LEAVE", "OD", "NOT SITTING", "NOT APPLICABLE", "N/A", "NA"}
+
+
+def configured_court_numbers(spec: str | None = None) -> list[str]:
+    """"1-35" / "1-30,33" -> ["1", ..., "35"]; invalid parts are ignored."""
+    out: set[int] = set()
+    for part in (spec if spec is not None else get_settings().configured_courts).split(","):
+        part = part.strip()
+        try:
+            if "-" in part:
+                lo, hi = (int(x) for x in part.split("-", 1))
+                out.update(range(lo, hi + 1))
+            elif part:
+                out.add(int(part))
+        except ValueError:
+            continue
+    return [str(n) for n in sorted(n for n in out if n > 0)]
+
+
+def _court_key(c: str):
+    return (0, int(c)) if c.isdigit() else (1, c)
+
+
+def cause_list_monitoring(rows) -> dict:
+    """How far the courts' cause lists for the date are published, from what the upload board shows.
+
+    Observed = courts on the board; uploaded / not sitting (on leave, other duty) / pending (anything else,
+    e.g. IN PROCESS) split the observed ones; not observed = configured courts the board does not show, whose
+    status is unknown (their absence says nothing about pending or not sitting).
+    """
+    configured = configured_court_numbers()
+    by_court = {r.court_no: (r.status or "").strip().upper() for r in rows}
+    uploaded = sorted((c for c, st in by_court.items() if st == "UPLOADED"), key=_court_key)
+    not_sitting = sorted((c for c, st in by_court.items() if st in NOT_SITTING_STATUSES), key=_court_key)
+    pending = sorted((c for c, st in by_court.items() if st != "UPLOADED" and st not in NOT_SITTING_STATUSES),
+                     key=_court_key)
+    not_observed = [c for c in configured if c not in by_court]
+    return {
+        "configured_courts": len(configured),
+        "observed": len(by_court),
+        "uploaded": len(uploaded),
+        "pending": len(pending),
+        "not_sitting": len(not_sitting),
+        "not_observed": len(not_observed),
+        "pending_courts": pending,
+        "not_sitting_courts": not_sitting,
+        "not_observed_courts": not_observed,
+        "note": "Not observed means status unknown; absence does not establish pending or not sitting.",
+    }
+
+
 def publication_status(db: Session) -> dict:
     latest = db.scalar(select(PublicationStatus.list_date).order_by(PublicationStatus.list_date.desc()).limit(1))
     if latest is None:
@@ -166,4 +217,5 @@ def publication_status(db: Session) -> dict:
             key=lambda x: int(x["court_no"]),
         ),
         "source": "aphc.gov.in/Hcdbs/online_board.jsp",
+        "monitoring": cause_list_monitoring(rows),
     }

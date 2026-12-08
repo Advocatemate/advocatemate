@@ -910,4 +910,47 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get navLive => 'లైవ్';
+
+  @override
+  String get causeListMonitoring => 'కాజ్ లిస్ట్ పర్యవేక్షణ';
+
+  @override
+  String get monConfigured => 'నిర్ణయించిన కోర్టులు';
+
+  @override
+  String get monObserved => 'అప్‌లోడ్ బోర్డులో కనిపించినవి';
+
+  @override
+  String get monUploaded => 'అప్‌లోడ్ అయిన కోర్టులు';
+
+  @override
+  String get monPending => 'కనిపించిన వాటిలో పెండింగ్';
+
+  @override
+  String get monNotObserved => 'కనిపించనివి';
+
+  @override
+  String get monNotSitting => 'కూర్చోని / వర్తించనివి';
+
+  @override
+  String get monTracked => 'ట్రాక్ చేసిన కేసులు';
+
+  @override
+  String get monNote =>
+      'కనిపించనివి అంటే స్థితి తెలియదు; లేకపోవడం వల్ల పెండింగ్ లేదా కూర్చోలేదని నిర్ధారించలేము.';
+
+  @override
+  String monNotObservedList(String courts) {
+    return 'కనిపించనివి (స్థితి తెలియదు): $courts';
+  }
+
+  @override
+  String monPendingList(String courts) {
+    return 'పెండింగ్: $courts';
+  }
+
+  @override
+  String monNotSittingList(String courts) {
+    return 'కూర్చోని / వర్తించనివి: $courts';
+  }
 }

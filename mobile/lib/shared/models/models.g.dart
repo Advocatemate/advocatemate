@@ -480,6 +480,45 @@ Map<String, dynamic> _$PublicationCourtToJson(_PublicationCourt instance) =>
       'has_pdf': instance.hasPdf,
     };
 
+_CauseListMonitoring _$CauseListMonitoringFromJson(Map<String, dynamic> json) =>
+    _CauseListMonitoring(
+      configuredCourts: (json['configured_courts'] as num?)?.toInt() ?? 0,
+      observed: (json['observed'] as num?)?.toInt() ?? 0,
+      uploaded: (json['uploaded'] as num?)?.toInt() ?? 0,
+      pending: (json['pending'] as num?)?.toInt() ?? 0,
+      notSitting: (json['not_sitting'] as num?)?.toInt() ?? 0,
+      notObserved: (json['not_observed'] as num?)?.toInt() ?? 0,
+      pendingCourts:
+          (json['pending_courts'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      notSittingCourts:
+          (json['not_sitting_courts'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      notObservedCourts:
+          (json['not_observed_courts'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+    );
+
+Map<String, dynamic> _$CauseListMonitoringToJson(
+  _CauseListMonitoring instance,
+) => <String, dynamic>{
+  'configured_courts': instance.configuredCourts,
+  'observed': instance.observed,
+  'uploaded': instance.uploaded,
+  'pending': instance.pending,
+  'not_sitting': instance.notSitting,
+  'not_observed': instance.notObserved,
+  'pending_courts': instance.pendingCourts,
+  'not_sitting_courts': instance.notSittingCourts,
+  'not_observed_courts': instance.notObservedCourts,
+};
+
 _PublicationStatus _$PublicationStatusFromJson(Map<String, dynamic> json) =>
     _PublicationStatus(
       listDate: json['list_date'] as String,
@@ -495,6 +534,11 @@ _PublicationStatus _$PublicationStatusFromJson(Map<String, dynamic> json) =>
               ?.map((e) => PublicationCourt.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
+      monitoring: json['monitoring'] == null
+          ? null
+          : CauseListMonitoring.fromJson(
+              json['monitoring'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$PublicationStatusToJson(_PublicationStatus instance) =>
@@ -504,6 +548,7 @@ Map<String, dynamic> _$PublicationStatusToJson(_PublicationStatus instance) =>
       'stale': instance.stale,
       'summary': instance.summary,
       'courts': instance.courts.map((e) => e.toJson()).toList(),
+      'monitoring': ?instance.monitoring?.toJson(),
     };
 
 _EnrichmentJob _$EnrichmentJobFromJson(Map<String, dynamic> json) =>

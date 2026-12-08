@@ -15,6 +15,7 @@ import '../favourites/favourites_screen.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 import '../../shared/widgets/brand_art.dart';
 import '../live_courts/favourite_live_view.dart';
+import 'cause_list_monitoring_card.dart';
 import 'favourite_advocates_section.dart';
 
 final publicationStatusProvider = FutureProvider.autoDispose<Loaded<PublicationStatus>>(
@@ -64,7 +65,7 @@ class DashboardScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.lg),
                     FadeSlideIn(child: _MyListCard(value: myList)),
                     const SizedBox(height: AppSpacing.lg),
-                    const FadeSlideIn(order: 1, child: _PublicationCard()),
+                    const FadeSlideIn(order: 1, child: CauseListMonitoringCard()),
                     const SizedBox(height: AppSpacing.xl),
                     const FadeSlideIn(order: 2, child: _QuickAccess()),
                     const SizedBox(height: AppSpacing.xl),
@@ -382,150 +383,6 @@ class _CourtPill extends StatelessWidget {
           const Icon(AppIcons.court, size: 15, color: Colors.white),
           const SizedBox(width: 7),
           Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Publication date with one stat tile per status (Uploaded, On Leave, …).
-class _PublicationCard extends ConsumerWidget {
-  const _PublicationCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final t = Theme.of(context);
-    final tk = context.tokens;
-    final status = ref.watch(publicationStatusProvider);
-    final listDate = status.value?.data.listDate;
-    final entries = status.value?.data.summary.entries.toList() ?? const <MapEntry<String, int>>[];
-
-    final header = Row(
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: tk.goldSoft, shape: BoxShape.circle),
-          child: Icon(AppIcons.publicationDate, color: tk.goldText, size: 24),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(l.publicationStatus, style: t.textTheme.titleSmall?.copyWith(fontSize: 15)),
-              ),
-              const SizedBox(height: 2),
-              switch (status) {
-                AsyncError() => Text(l.notYetAvailable, style: t.textTheme.bodySmall),
-                _ when listDate != null => FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(Fmt.displayDate(listDate, locale: context.localeName), style: t.textTheme.bodyMedium),
-                ),
-                _ => const Padding(padding: EdgeInsets.only(top: 6, right: 24), child: LinearProgressIndicator()),
-              },
-              if (status.value case final v? when !v.isCurrent)
-                Text(l.staleBanner, style: t.textTheme.bodySmall?.copyWith(color: tk.warning)),
-            ],
-          ),
-        ),
-      ],
-    );
-
-    final tiles = [
-      for (final e in entries)
-        Expanded(
-          child: _StatTile(status: e.key, count: e.value),
-        ),
-    ];
-    final sideBySide = entries.isNotEmpty && entries.length <= 2;
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: sideBySide
-          ? IntrinsicHeight(
-              child: Row(
-                children: [
-                  Expanded(child: header),
-                  VerticalDivider(width: 20, color: tk.cardBorder),
-                  // Fixed-width tiles leave the title and date as much room as possible.
-                  for (final (i, e) in entries.indexed) ...[
-                    if (i > 0) const SizedBox(width: 8),
-                    SizedBox(
-                      width: 70,
-                      child: _StatTile(status: e.key, count: e.value),
-                    ),
-                  ],
-                ],
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                header,
-                if (entries.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      for (final (i, tile) in tiles.indexed) ...[if (i > 0) const SizedBox(width: 8), tile],
-                    ],
-                  ),
-                ],
-              ],
-            ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({required this.status, required this.count});
-  final String status;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final tk = context.tokens;
-    final light = t.brightness == Brightness.light;
-    final key = status.toUpperCase();
-    final (IconData icon, Color fg, Color bg) = key == 'UPLOADED'
-        ? (AppIcons.uploaded, tk.success, light ? const Color(0xFFE3F4EA) : tk.success.withValues(alpha: .16))
-        : key.contains('LEAVE')
-        ? (AppIcons.onLeave, t.colorScheme.primary, light ? const Color(0xFFE9EEF6) : tk.subtleFill)
-        : (key.contains('PROCESS') ? AppIcons.inProcess : AppIcons.info, tk.textSecondary, tk.subtleFill);
-    final label = status
-        .toLowerCase()
-        .split(RegExp(r'[\s_]+'))
-        .where((w) => w.isNotEmpty)
-        .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
-        .join(' ');
-    return Container(
-      key: Key('pubStat-$status'),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 20, color: light ? AppColors.navy : fg),
-          const SizedBox(height: 2),
-          Text(
-            count.toString().padLeft(2, '0'),
-            style: t.textTheme.titleLarge?.copyWith(
-              color: light ? AppColors.navy : t.colorScheme.onSurface,
-              height: 1.2,
-            ),
-          ),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.textTheme.labelMedium?.copyWith(color: light ? AppColors.navy : t.colorScheme.onSurface),
-          ),
         ],
       ),
     );

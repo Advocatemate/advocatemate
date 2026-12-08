@@ -5137,9 +5137,321 @@ as bool,
 
 
 /// @nodoc
+mixin _$CauseListMonitoring {
+
+ int get configuredCourts; int get observed; int get uploaded; int get pending; int get notSitting; int get notObserved; List<String> get pendingCourts; List<String> get notSittingCourts; List<String> get notObservedCourts;
+/// Create a copy of CauseListMonitoring
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CauseListMonitoringCopyWith<CauseListMonitoring> get copyWith => _$CauseListMonitoringCopyWithImpl<CauseListMonitoring>(this as CauseListMonitoring, _$identity);
+
+  /// Serializes this CauseListMonitoring to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CauseListMonitoring;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CauseListMonitoring&&(identical(other.configuredCourts, _this.configuredCourts) || other.configuredCourts == _this.configuredCourts)&&(identical(other.observed, _this.observed) || other.observed == _this.observed)&&(identical(other.uploaded, _this.uploaded) || other.uploaded == _this.uploaded)&&(identical(other.pending, _this.pending) || other.pending == _this.pending)&&(identical(other.notSitting, _this.notSitting) || other.notSitting == _this.notSitting)&&(identical(other.notObserved, _this.notObserved) || other.notObserved == _this.notObserved)&&const DeepCollectionEquality().equals(other.pendingCourts, _this.pendingCourts)&&const DeepCollectionEquality().equals(other.notSittingCourts, _this.notSittingCourts)&&const DeepCollectionEquality().equals(other.notObservedCourts, _this.notObservedCourts));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CauseListMonitoring;
+  return Object.hash(runtimeType,_this.configuredCourts,_this.observed,_this.uploaded,_this.pending,_this.notSitting,_this.notObserved,const DeepCollectionEquality().hash(_this.pendingCourts),const DeepCollectionEquality().hash(_this.notSittingCourts),const DeepCollectionEquality().hash(_this.notObservedCourts));
+}
+
+@override
+String toString() {
+  final _this = this as CauseListMonitoring;
+  return 'CauseListMonitoring(configuredCourts: ${_this.configuredCourts}, observed: ${_this.observed}, uploaded: ${_this.uploaded}, pending: ${_this.pending}, notSitting: ${_this.notSitting}, notObserved: ${_this.notObserved}, pendingCourts: ${_this.pendingCourts}, notSittingCourts: ${_this.notSittingCourts}, notObservedCourts: ${_this.notObservedCourts})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CauseListMonitoringCopyWith<$Res>  {
+  factory $CauseListMonitoringCopyWith(CauseListMonitoring value, $Res Function(CauseListMonitoring) _then) = _$CauseListMonitoringCopyWithImpl;
+@useResult
+$Res call({
+ int configuredCourts, int observed, int uploaded, int pending, int notSitting, int notObserved, List<String> pendingCourts, List<String> notSittingCourts, List<String> notObservedCourts
+});
+
+
+
+
+}
+/// @nodoc
+class _$CauseListMonitoringCopyWithImpl<$Res>
+    implements $CauseListMonitoringCopyWith<$Res> {
+  _$CauseListMonitoringCopyWithImpl(this._self, this._then);
+
+  final CauseListMonitoring _self;
+  final $Res Function(CauseListMonitoring) _then;
+
+/// Create a copy of CauseListMonitoring
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? configuredCourts = null,Object? observed = null,Object? uploaded = null,Object? pending = null,Object? notSitting = null,Object? notObserved = null,Object? pendingCourts = null,Object? notSittingCourts = null,Object? notObservedCourts = null,}) {
+  return _then(CauseListMonitoring(
+configuredCourts: null == configuredCourts ? _self.configuredCourts : configuredCourts // ignore: cast_nullable_to_non_nullable
+as int,observed: null == observed ? _self.observed : observed // ignore: cast_nullable_to_non_nullable
+as int,uploaded: null == uploaded ? _self.uploaded : uploaded // ignore: cast_nullable_to_non_nullable
+as int,pending: null == pending ? _self.pending : pending // ignore: cast_nullable_to_non_nullable
+as int,notSitting: null == notSitting ? _self.notSitting : notSitting // ignore: cast_nullable_to_non_nullable
+as int,notObserved: null == notObserved ? _self.notObserved : notObserved // ignore: cast_nullable_to_non_nullable
+as int,pendingCourts: null == pendingCourts ? _self.pendingCourts : pendingCourts // ignore: cast_nullable_to_non_nullable
+as List<String>,notSittingCourts: null == notSittingCourts ? _self.notSittingCourts : notSittingCourts // ignore: cast_nullable_to_non_nullable
+as List<String>,notObservedCourts: null == notObservedCourts ? _self.notObservedCourts : notObservedCourts // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CauseListMonitoring].
+extension CauseListMonitoringPatterns on CauseListMonitoring {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CauseListMonitoring value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CauseListMonitoring() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CauseListMonitoring value)  $default,){
+final _that = this;
+switch (_that) {
+case _CauseListMonitoring():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CauseListMonitoring value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CauseListMonitoring() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int configuredCourts,  int observed,  int uploaded,  int pending,  int notSitting,  int notObserved,  List<String> pendingCourts,  List<String> notSittingCourts,  List<String> notObservedCourts)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CauseListMonitoring() when $default != null:
+return $default(_that.configuredCourts,_that.observed,_that.uploaded,_that.pending,_that.notSitting,_that.notObserved,_that.pendingCourts,_that.notSittingCourts,_that.notObservedCourts);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int configuredCourts,  int observed,  int uploaded,  int pending,  int notSitting,  int notObserved,  List<String> pendingCourts,  List<String> notSittingCourts,  List<String> notObservedCourts)  $default,) {final _that = this;
+switch (_that) {
+case _CauseListMonitoring():
+return $default(_that.configuredCourts,_that.observed,_that.uploaded,_that.pending,_that.notSitting,_that.notObserved,_that.pendingCourts,_that.notSittingCourts,_that.notObservedCourts);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int configuredCourts,  int observed,  int uploaded,  int pending,  int notSitting,  int notObserved,  List<String> pendingCourts,  List<String> notSittingCourts,  List<String> notObservedCourts)?  $default,) {final _that = this;
+switch (_that) {
+case _CauseListMonitoring() when $default != null:
+return $default(_that.configuredCourts,_that.observed,_that.uploaded,_that.pending,_that.notSitting,_that.notObserved,_that.pendingCourts,_that.notSittingCourts,_that.notObservedCourts);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _CauseListMonitoring implements CauseListMonitoring {
+  const _CauseListMonitoring({this.configuredCourts = 0, this.observed = 0, this.uploaded = 0, this.pending = 0, this.notSitting = 0, this.notObserved = 0,  List<String> pendingCourts = const [],  List<String> notSittingCourts = const [],  List<String> notObservedCourts = const []}): _pendingCourts = pendingCourts,_notSittingCourts = notSittingCourts,_notObservedCourts = notObservedCourts;
+  factory _CauseListMonitoring.fromJson(Map<String, dynamic> json) => _$CauseListMonitoringFromJson(json);
+
+@override@JsonKey() final  int configuredCourts;
+@override@JsonKey() final  int observed;
+@override@JsonKey() final  int uploaded;
+@override@JsonKey() final  int pending;
+@override@JsonKey() final  int notSitting;
+@override@JsonKey() final  int notObserved;
+ final  List<String> _pendingCourts;
+@override@JsonKey() List<String> get pendingCourts {
+  if (_pendingCourts is EqualUnmodifiableListView) return _pendingCourts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_pendingCourts);
+}
+
+ final  List<String> _notSittingCourts;
+@override@JsonKey() List<String> get notSittingCourts {
+  if (_notSittingCourts is EqualUnmodifiableListView) return _notSittingCourts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_notSittingCourts);
+}
+
+ final  List<String> _notObservedCourts;
+@override@JsonKey() List<String> get notObservedCourts {
+  if (_notObservedCourts is EqualUnmodifiableListView) return _notObservedCourts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_notObservedCourts);
+}
+
+
+/// Create a copy of CauseListMonitoring
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CauseListMonitoringCopyWith<_CauseListMonitoring> get copyWith => __$CauseListMonitoringCopyWithImpl<_CauseListMonitoring>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CauseListMonitoringToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CauseListMonitoring&&(identical(other.configuredCourts, configuredCourts) || other.configuredCourts == configuredCourts)&&(identical(other.observed, observed) || other.observed == observed)&&(identical(other.uploaded, uploaded) || other.uploaded == uploaded)&&(identical(other.pending, pending) || other.pending == pending)&&(identical(other.notSitting, notSitting) || other.notSitting == notSitting)&&(identical(other.notObserved, notObserved) || other.notObserved == notObserved)&&const DeepCollectionEquality().equals(other.pendingCourts, _pendingCourts)&&const DeepCollectionEquality().equals(other.notSittingCourts, _notSittingCourts)&&const DeepCollectionEquality().equals(other.notObservedCourts, _notObservedCourts));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,configuredCourts,observed,uploaded,pending,notSitting,notObserved,const DeepCollectionEquality().hash(_pendingCourts),const DeepCollectionEquality().hash(_notSittingCourts),const DeepCollectionEquality().hash(_notObservedCourts));
+}
+
+@override
+String toString() {
+    return 'CauseListMonitoring(configuredCourts: $configuredCourts, observed: $observed, uploaded: $uploaded, pending: $pending, notSitting: $notSitting, notObserved: $notObserved, pendingCourts: $pendingCourts, notSittingCourts: $notSittingCourts, notObservedCourts: $notObservedCourts)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CauseListMonitoringCopyWith<$Res> implements $CauseListMonitoringCopyWith<$Res> {
+  factory _$CauseListMonitoringCopyWith(_CauseListMonitoring value, $Res Function(_CauseListMonitoring) _then) = __$CauseListMonitoringCopyWithImpl;
+@override @useResult
+$Res call({
+ int configuredCourts, int observed, int uploaded, int pending, int notSitting, int notObserved, List<String> pendingCourts, List<String> notSittingCourts, List<String> notObservedCourts
+});
+
+
+
+
+}
+/// @nodoc
+class __$CauseListMonitoringCopyWithImpl<$Res>
+    implements _$CauseListMonitoringCopyWith<$Res> {
+  __$CauseListMonitoringCopyWithImpl(this._self, this._then);
+
+  final _CauseListMonitoring _self;
+  final $Res Function(_CauseListMonitoring) _then;
+
+/// Create a copy of CauseListMonitoring
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? configuredCourts = null,Object? observed = null,Object? uploaded = null,Object? pending = null,Object? notSitting = null,Object? notObserved = null,Object? pendingCourts = null,Object? notSittingCourts = null,Object? notObservedCourts = null,}) {
+  return _then(_CauseListMonitoring(
+configuredCourts: null == configuredCourts ? _self.configuredCourts : configuredCourts // ignore: cast_nullable_to_non_nullable
+as int,observed: null == observed ? _self.observed : observed // ignore: cast_nullable_to_non_nullable
+as int,uploaded: null == uploaded ? _self.uploaded : uploaded // ignore: cast_nullable_to_non_nullable
+as int,pending: null == pending ? _self.pending : pending // ignore: cast_nullable_to_non_nullable
+as int,notSitting: null == notSitting ? _self.notSitting : notSitting // ignore: cast_nullable_to_non_nullable
+as int,notObserved: null == notObserved ? _self.notObserved : notObserved // ignore: cast_nullable_to_non_nullable
+as int,pendingCourts: null == pendingCourts ? _self._pendingCourts : pendingCourts // ignore: cast_nullable_to_non_nullable
+as List<String>,notSittingCourts: null == notSittingCourts ? _self._notSittingCourts : notSittingCourts // ignore: cast_nullable_to_non_nullable
+as List<String>,notObservedCourts: null == notObservedCourts ? _self._notObservedCourts : notObservedCourts // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$PublicationStatus {
 
- String get listDate; String? get fetchedAt; bool get stale; Map<String, int> get summary; List<PublicationCourt> get courts;
+ String get listDate; String? get fetchedAt; bool get stale; Map<String, int> get summary; List<PublicationCourt> get courts; CauseListMonitoring? get monitoring;
 /// Create a copy of PublicationStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -5153,20 +5465,20 @@ $PublicationStatusCopyWith<PublicationStatus> get copyWith => _$PublicationStatu
 @override
 bool operator ==(Object other) {
   final _this = this as PublicationStatus;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PublicationStatus&&(identical(other.listDate, _this.listDate) || other.listDate == _this.listDate)&&(identical(other.fetchedAt, _this.fetchedAt) || other.fetchedAt == _this.fetchedAt)&&(identical(other.stale, _this.stale) || other.stale == _this.stale)&&const DeepCollectionEquality().equals(other.summary, _this.summary)&&const DeepCollectionEquality().equals(other.courts, _this.courts));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PublicationStatus&&(identical(other.listDate, _this.listDate) || other.listDate == _this.listDate)&&(identical(other.fetchedAt, _this.fetchedAt) || other.fetchedAt == _this.fetchedAt)&&(identical(other.stale, _this.stale) || other.stale == _this.stale)&&const DeepCollectionEquality().equals(other.summary, _this.summary)&&const DeepCollectionEquality().equals(other.courts, _this.courts)&&(identical(other.monitoring, _this.monitoring) || other.monitoring == _this.monitoring));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PublicationStatus;
-  return Object.hash(runtimeType,_this.listDate,_this.fetchedAt,_this.stale,const DeepCollectionEquality().hash(_this.summary),const DeepCollectionEquality().hash(_this.courts));
+  return Object.hash(runtimeType,_this.listDate,_this.fetchedAt,_this.stale,const DeepCollectionEquality().hash(_this.summary),const DeepCollectionEquality().hash(_this.courts),_this.monitoring);
 }
 
 @override
 String toString() {
   final _this = this as PublicationStatus;
-  return 'PublicationStatus(listDate: ${_this.listDate}, fetchedAt: ${_this.fetchedAt}, stale: ${_this.stale}, summary: ${_this.summary}, courts: ${_this.courts})';
+  return 'PublicationStatus(listDate: ${_this.listDate}, fetchedAt: ${_this.fetchedAt}, stale: ${_this.stale}, summary: ${_this.summary}, courts: ${_this.courts}, monitoring: ${_this.monitoring})';
 }
 
 
@@ -5177,11 +5489,11 @@ abstract mixin class $PublicationStatusCopyWith<$Res>  {
   factory $PublicationStatusCopyWith(PublicationStatus value, $Res Function(PublicationStatus) _then) = _$PublicationStatusCopyWithImpl;
 @useResult
 $Res call({
- String listDate, String? fetchedAt, bool stale, Map<String, int> summary, List<PublicationCourt> courts
+ String listDate, String? fetchedAt, bool stale, Map<String, int> summary, List<PublicationCourt> courts, CauseListMonitoring? monitoring
 });
 
 
-
+$CauseListMonitoringCopyWith<$Res>? get monitoring;
 
 }
 /// @nodoc
@@ -5194,17 +5506,30 @@ class _$PublicationStatusCopyWithImpl<$Res>
 
 /// Create a copy of PublicationStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? listDate = null,Object? fetchedAt = freezed,Object? stale = null,Object? summary = null,Object? courts = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? listDate = null,Object? fetchedAt = freezed,Object? stale = null,Object? summary = null,Object? courts = null,Object? monitoring = freezed,}) {
   return _then(PublicationStatus(
 listDate: null == listDate ? _self.listDate : listDate // ignore: cast_nullable_to_non_nullable
 as String,fetchedAt: freezed == fetchedAt ? _self.fetchedAt : fetchedAt // ignore: cast_nullable_to_non_nullable
 as String?,stale: null == stale ? _self.stale : stale // ignore: cast_nullable_to_non_nullable
 as bool,summary: null == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
 as Map<String, int>,courts: null == courts ? _self.courts : courts // ignore: cast_nullable_to_non_nullable
-as List<PublicationCourt>,
+as List<PublicationCourt>,monitoring: freezed == monitoring ? _self.monitoring : monitoring // ignore: cast_nullable_to_non_nullable
+as CauseListMonitoring?,
   ));
 }
+/// Create a copy of PublicationStatus
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CauseListMonitoringCopyWith<$Res>? get monitoring {
+    if (_self.monitoring == null) {
+    return null;
+  }
 
+  return $CauseListMonitoringCopyWith<$Res>(_self.monitoring!, (value) {
+    return _then(_self.copyWith(monitoring: value));
+  });
+}
 }
 
 
@@ -5286,10 +5611,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PublicationStatus() when $default != null:
-return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts);case _:
+return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
   return orElse();
 
 }
@@ -5307,10 +5632,10 @@ return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)  $default,) {final _that = this;
 switch (_that) {
 case _PublicationStatus():
-return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts);case _:
+return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -5327,10 +5652,10 @@ return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)?  $default,) {final _that = this;
 switch (_that) {
 case _PublicationStatus() when $default != null:
-return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts);case _:
+return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
   return null;
 
 }
@@ -5342,7 +5667,7 @@ return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.c
 @JsonSerializable()
 
 class _PublicationStatus implements PublicationStatus {
-  const _PublicationStatus({required this.listDate, this.fetchedAt, this.stale = false,  Map<String, int> summary = const {},  List<PublicationCourt> courts = const []}): _summary = summary,_courts = courts;
+  const _PublicationStatus({required this.listDate, this.fetchedAt, this.stale = false,  Map<String, int> summary = const {},  List<PublicationCourt> courts = const [], this.monitoring}): _summary = summary,_courts = courts;
   factory _PublicationStatus.fromJson(Map<String, dynamic> json) => _$PublicationStatusFromJson(json);
 
 @override final  String listDate;
@@ -5362,6 +5687,7 @@ class _PublicationStatus implements PublicationStatus {
   return EqualUnmodifiableListView(_courts);
 }
 
+@override final  CauseListMonitoring? monitoring;
 
 /// Create a copy of PublicationStatus
 /// with the given fields replaced by the non-null parameter values.
@@ -5376,18 +5702,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PublicationStatus&&(identical(other.listDate, listDate) || other.listDate == listDate)&&(identical(other.fetchedAt, fetchedAt) || other.fetchedAt == fetchedAt)&&(identical(other.stale, stale) || other.stale == stale)&&const DeepCollectionEquality().equals(other.summary, _summary)&&const DeepCollectionEquality().equals(other.courts, _courts));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PublicationStatus&&(identical(other.listDate, listDate) || other.listDate == listDate)&&(identical(other.fetchedAt, fetchedAt) || other.fetchedAt == fetchedAt)&&(identical(other.stale, stale) || other.stale == stale)&&const DeepCollectionEquality().equals(other.summary, _summary)&&const DeepCollectionEquality().equals(other.courts, _courts)&&(identical(other.monitoring, monitoring) || other.monitoring == monitoring));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,listDate,fetchedAt,stale,const DeepCollectionEquality().hash(_summary),const DeepCollectionEquality().hash(_courts));
+    return Object.hash(runtimeType,listDate,fetchedAt,stale,const DeepCollectionEquality().hash(_summary),const DeepCollectionEquality().hash(_courts),monitoring);
 }
 
 @override
 String toString() {
-    return 'PublicationStatus(listDate: $listDate, fetchedAt: $fetchedAt, stale: $stale, summary: $summary, courts: $courts)';
+    return 'PublicationStatus(listDate: $listDate, fetchedAt: $fetchedAt, stale: $stale, summary: $summary, courts: $courts, monitoring: $monitoring)';
 }
 
 
@@ -5398,11 +5724,11 @@ abstract mixin class _$PublicationStatusCopyWith<$Res> implements $PublicationSt
   factory _$PublicationStatusCopyWith(_PublicationStatus value, $Res Function(_PublicationStatus) _then) = __$PublicationStatusCopyWithImpl;
 @override @useResult
 $Res call({
- String listDate, String? fetchedAt, bool stale, Map<String, int> summary, List<PublicationCourt> courts
+ String listDate, String? fetchedAt, bool stale, Map<String, int> summary, List<PublicationCourt> courts, CauseListMonitoring? monitoring
 });
 
 
-
+@override $CauseListMonitoringCopyWith<$Res>? get monitoring;
 
 }
 /// @nodoc
@@ -5415,18 +5741,31 @@ class __$PublicationStatusCopyWithImpl<$Res>
 
 /// Create a copy of PublicationStatus
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? listDate = null,Object? fetchedAt = freezed,Object? stale = null,Object? summary = null,Object? courts = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? listDate = null,Object? fetchedAt = freezed,Object? stale = null,Object? summary = null,Object? courts = null,Object? monitoring = freezed,}) {
   return _then(_PublicationStatus(
 listDate: null == listDate ? _self.listDate : listDate // ignore: cast_nullable_to_non_nullable
 as String,fetchedAt: freezed == fetchedAt ? _self.fetchedAt : fetchedAt // ignore: cast_nullable_to_non_nullable
 as String?,stale: null == stale ? _self.stale : stale // ignore: cast_nullable_to_non_nullable
 as bool,summary: null == summary ? _self._summary : summary // ignore: cast_nullable_to_non_nullable
 as Map<String, int>,courts: null == courts ? _self._courts : courts // ignore: cast_nullable_to_non_nullable
-as List<PublicationCourt>,
+as List<PublicationCourt>,monitoring: freezed == monitoring ? _self.monitoring : monitoring // ignore: cast_nullable_to_non_nullable
+as CauseListMonitoring?,
   ));
 }
 
+/// Create a copy of PublicationStatus
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CauseListMonitoringCopyWith<$Res>? get monitoring {
+    if (_self.monitoring == null) {
+    return null;
+  }
 
+  return $CauseListMonitoringCopyWith<$Res>(_self.monitoring!, (value) {
+    return _then(_self.copyWith(monitoring: value));
+  });
+}
 }
 
 

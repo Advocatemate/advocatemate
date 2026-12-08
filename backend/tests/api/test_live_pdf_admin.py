@@ -43,6 +43,11 @@ def test_publication_status_and_court_pdf(client, user_headers, fake_aphc):
     assert r.status_code == 200
     body = r.json()
     assert body["list_date"] == "2026-11-18" and body["summary"] == {"UPLOADED": 2, "ON LEAVE": 1}
+    m = body["monitoring"]  # fixture board: courts 1, 3 uploaded; one court on leave; configured 1-35
+    assert (m["configured_courts"], m["observed"], m["uploaded"], m["not_sitting"], m["pending"]) == (35, 3, 2, 1, 0)
+    assert m["not_observed"] == 32 and "1" not in m["not_observed_courts"] and "35" in m["not_observed_courts"]
+    assert m["observed"] == m["uploaded"] + m["pending"] + m["not_sitting"]
+    assert m["configured_courts"] == m["observed"] + m["not_observed"]
     assert "FAKEPC1" not in r.text
     pdf = client.get("/api/v1/cause-list/court/1/pdf?date=2026-11-18", headers=user_headers)
     assert pdf.status_code == 200 and pdf.headers["x-document-official"] == "true"
@@ -84,3 +89,17 @@ def test_health(client):
     assert client.get("/health/live").json() == {"status": "ok"}
     assert client.get("/health/ready").json()["status"] == "ready"
     assert client.get("/openapi.json").status_code == 200
+
+
+def test_cause_list_monitoring_buckets_and_configured_courts():
+    from types import SimpleNamespace as R
+
+    rows = [R(court_no="1", status="UPLOADED"), R(court_no="2", status="IN PROCESS"), R(court_no="5", status="ON LEAVE"),
+            R(court_no="7", status="OD"), R(court_no="9", status=" uploaded ")]
+    from app.services.live_board import cause_list_monitoring, configured_court_numbers
+
+    assert configured_court_numbers("1-3, 7,x, 5-4") == ["1", "2", "3", "7"]
+    m = cause_list_monitoring(rows)
+    assert (m["observed"], m["uploaded"], m["pending"], m["not_sitting"]) == (5, 2, 1, 2)
+    assert m["pending_courts"] == ["2"] and m["not_sitting_courts"] == ["5", "7"]
+    assert m["not_observed_courts"][:4] == ["3", "4", "6", "8"] and m["not_observed"] == 30

@@ -483,5 +483,38 @@
   "prefCaseCompletion": "Case completion notifications",
   "prefMatterClash": "Matter clash notifications",
   "pushDeniedNotice": "Notifications are turned off for AdvocateMate in your phone's settings. Turn them on there to get alerts on your phone.",
-  "navLive": "Live"
+  "navLive": "Live",
+  "causeListMonitoring": "Cause List Monitoring",
+  "monConfigured": "Configured Courts",
+  "monObserved": "Observed on Upload Board",
+  "monUploaded": "Uploaded Courts",
+  "monPending": "Pending Among Observed",
+  "monNotObserved": "Not Observed",
+  "monNotSitting": "Not Sitting / Not Applicable",
+  "monTracked": "Matters Tracked",
+  "monNote": "Not observed means status unknown; absence does not establish pending or not sitting.",
+  "monNotObservedList": "Not observed (status unknown): {courts}",
+  "@monNotObservedList": {
+    "placeholders": {
+      "courts": {
+        "type": "String"
+      }
+    }
+  },
+  "monPendingList": "Pending: {courts}",
+  "@monPendingList": {
+    "placeholders": {
+      "courts": {
+        "type": "String"
+      }
+    }
+  },
+  "monNotSittingList": "Not sitting / not applicable: {courts}",
+  "@monNotSittingList": {
+    "placeholders": {
+      "courts": {
+        "type": "String"
+      }
+    }
+  }
 }

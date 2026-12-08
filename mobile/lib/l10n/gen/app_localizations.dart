@@ -1616,6 +1616,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Live'**
   String get navLive;
+
+  /// No description provided for @causeListMonitoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Cause List Monitoring'**
+  String get causeListMonitoring;
+
+  /// No description provided for @monConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured Courts'**
+  String get monConfigured;
+
+  /// No description provided for @monObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed on Upload Board'**
+  String get monObserved;
+
+  /// No description provided for @monUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded Courts'**
+  String get monUploaded;
+
+  /// No description provided for @monPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Among Observed'**
+  String get monPending;
+
+  /// No description provided for @monNotObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Observed'**
+  String get monNotObserved;
+
+  /// No description provided for @monNotSitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Sitting / Not Applicable'**
+  String get monNotSitting;
+
+  /// No description provided for @monTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Matters Tracked'**
+  String get monTracked;
+
+  /// No description provided for @monNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Not observed means status unknown; absence does not establish pending or not sitting.'**
+  String get monNote;
+
+  /// No description provided for @monNotObservedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Not observed (status unknown): {courts}'**
+  String monNotObservedList(String courts);
+
+  /// No description provided for @monPendingList.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending: {courts}'**
+  String monPendingList(String courts);
+
+  /// No description provided for @monNotSittingList.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sitting / not applicable: {courts}'**
+  String monNotSittingList(String courts);
 }
 
 class _AppLocalizationsDelegate
