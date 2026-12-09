@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdvocateMate on DigitalOcean</title>
+<meta name="claude:search" content="DigitalOcean deployment guide for AdvocateMate backend API. Covers Droplets, managed PostgreSQL, Redis, Celery workers, monthly cost estimates, and step-by-step deployment process for a FastAPI Python application.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Palette: deep legal navy + ocean teal accent */
+  --bg: #fafbfc;
+  --bg-card: #ffffff;
+  --bg-accent: #f0f7fa;
+  --bg-code: #f4f6f8;
+  --text: #1a2332;
+  --text-muted: #5a6a7e;
+  --text-heading: #0d1b2a;
+  --accent: #0077b6;
+  --accent-light: #cce5f0;
+  --border: #dde3ea;
+  --border-accent: #0077b6;
+  --good: #0a8754;
+  --warn: #c77600;
+  --cost-bg: #eff8f4;
+  --cost-border: #0a8754;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1117;
+    --bg-card: #161b22;
+    --bg-accent: #121d2b;
+    --bg-code: #1c2333;
+    --text: #c9d1d9;
+    --text-muted: #8b949e;
+    --text-heading: #e6edf3;
+    --accent: #58a6ff;
+    --accent-light: #1a3a5c;
+    --border: #30363d;
+    --border-accent: #58a6ff;
+    --good: #3fb950;
+    --warn: #d29922;
+    --cost-bg: #0d1f17;
+    --cost-border: #3fb950;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1117;
+  --bg-card: #161b22;
+  --bg-accent: #121d2b;
+  --bg-code: #1c2333;
+  --text: #c9d1d9;
+  --text-muted: #8b949e;
+  --text-heading: #e6edf3;
+  --accent: #58a6ff;
+  --accent-light: #1a3a5c;
+  --border: #30363d;
+  --border-accent: #58a6ff;
+  --good: #3fb950;
+  --warn: #d29922;
+  --cost-bg: #0d1f17;
+  --cost-border: #3fb950;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+
+body {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrapper {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 20px 80px;
+}
+
+/* Header */
+.hero {
+  margin-bottom: 48px;
+}
+.hero .badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-light);
+  padding: 4px 12px;
+  border-radius: 100px;
+  margin-bottom: 16px;
+}
+.hero h1 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  color: var(--text-heading);
+  line-height: 1.2;
+  margin-bottom: 12px;
+  text-wrap: balance;
+}
+.hero .subtitle {
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  max-width: 580px;
+}
+.hero .meta {
+  margin-top: 16px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* TOC */
+.toc {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px 28px;
+  margin-bottom: 48px;
+}
+.toc h2 {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+.toc ol {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toc a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+.toc a:hover { text-decoration: underline; }
+
+/* Sections */
+section { margin-bottom: 48px; }
+h2 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.5rem;
+  color: var(--text-heading);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--border);
+  text-wrap: balance;
+}
+h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-top: 28px;
+  margin-bottom: 10px;
+}
+
+p { margin-bottom: 14px; max-width: 65ch; }
+p + p { margin-top: 0; }
+
+strong { font-weight: 600; color: var(--text-heading); }
+
+/* Cards */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+.card.accent {
+  border-left: 3px solid var(--border-accent);
+  background: var(--bg-accent);
+}
+.card h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-bottom: 8px;
+}
+.card p { margin-bottom: 8px; }
+.card p:last-child { margin-bottom: 0; }
+
+/* Lists */
+ul, ol { padding-left: 22px; margin-bottom: 14px; }
+li { margin-bottom: 6px; }
+li::marker { color: var(--accent); }
+
+/* Code */
+code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-size: 0.85em;
+  background: var(--bg-code);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+pre {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin-bottom: 16px;
+  font-size: 0.83rem;
+  line-height: 1.6;
+}
+pre code { background: none; padding: 0; }
+
+/* Cost table */
+.cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.cost-table th {
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--border);
+}
+.cost-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.92rem;
+}
+.cost-table tr:last-child td { border-bottom: none; }
+.cost-table .price {
+  font-weight: 600;
+  color: var(--text-heading);
+  text-align: right;
+  white-space: nowrap;
+}
+.cost-table .item { color: var(--text); }
+.cost-table .note {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.cost-table .total td {
+  border-top: 2px solid var(--border);
+  font-weight: 700;
+  color: var(--text-heading);
+  font-size: 1rem;
+  padding-top: 14px;
+}
+
+/* Total highlight */
+.total-box {
+  background: var(--cost-bg);
+  border: 1px solid var(--cost-border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.total-box .label {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+.total-box .amount {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.75rem;
+  color: var(--good);
+  font-weight: 400;
+}
+
+/* Flow steps */
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 20px;
+}
+.flow-step {
+  display: flex;
+  gap: 16px;
+  position: relative;
+}
+.flow-step .num {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.82rem;
+  margin-top: 2px;
+}
+.flow-step .content {
+  flex: 1;
+  padding-bottom: 24px;
+  border-left: 2px solid var(--border);
+  margin-left: -17px;
+  padding-left: 32px;
+}
+.flow-step:last-child .content {
+  border-left-color: transparent;
+}
+.flow-step .content h4 {
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+.flow-step .content p { font-size: 0.93rem; }
+
+/* Comparison grid */
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media (max-width: 540px) {
+  .compare { grid-template-columns: 1fr; }
+}
+.compare .option {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+.compare .option.recommended {
+  border-color: var(--border-accent);
+  border-width: 2px;
+}
+.compare .option .tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.compare .option h4 {
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-bottom: 6px;
+}
+.compare .option p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 0;
+}
+
+/* Warn box */
+.warn {
+  background: var(--bg-card);
+  border-left: 3px solid var(--warn);
+  padding: 16px 20px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 16px;
+}
+.warn strong { color: var(--warn); }
+
+/* Diagram */
+.arch-diagram {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.arch-diagram svg { display: block; margin: 0 auto; max-width: 100%; }
+
+/* Footer */
+footer {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+footer a { color: var(--accent); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- HEADER -->
+<header class="hero">
+  <span class="badge">Deployment Guide</span>
+  <h1>Deploying AdvocateMate Backend &amp; API on DigitalOcean</h1>
+  <p class="subtitle">A plain-language walkthrough of how DigitalOcean works, how to deploy your FastAPI + PostgreSQL + Redis + Celery stack, and what it will cost you each month.</p>
+  <p class="meta">Prepared for AdvocateMate &middot; December 2026 &middot; Based on current DigitalOcean pricing</p>
+</header>
+
+<!-- TABLE OF CONTENTS -->
+<nav class="toc">
+  <h2>What's in this guide</h2>
+  <ol>
+    <li><a href="#what-is-do">What is DigitalOcean, in plain English</a></li>
+    <li><a href="#your-stack">Your current backend stack (what we're deploying)</a></li>
+    <li><a href="#architecture">Architecture on DigitalOcean</a></li>
+    <li><a href="#database">How the database works</a></li>
+    <li><a href="#deployment-steps">Step-by-step deployment process</a></li>
+    <li><a href="#budget">Monthly budget breakdown</a></li>
+    <li><a href="#scaling">When and how to scale</a></li>
+    <li><a href="#comparison">DigitalOcean vs. AWS (why DO makes sense for now)</a></li>
+  </ol>
+</nav>
+
+<!-- SECTION 1 -->
+<section id="what-is-do">
+  <h2>1. What is DigitalOcean, in plain English</h2>
+  <p>Think of DigitalOcean as renting a computer that lives in a data centre and stays on 24/7. Instead of buying a physical server, you pay a monthly fee to use a virtual machine (they call it a <strong>"Droplet"</strong>) that you can access from anywhere.</p>
+  <p>Here's what makes DigitalOcean different from AWS or Google Cloud:</p>
+  <ul>
+    <li><strong>Simple pricing.</strong> You pick a plan (say, $24/month), and that's what you pay. No surprise bills for 47 different "services" you didn't know were running.</li>
+    <li><strong>Flat-rate billing.</strong> Since January 2026, Droplets bill per second with a monthly cap. If you run a $24 Droplet for 15 days and delete it, you pay roughly $12.</li>
+    <li><strong>Developer-friendly.</strong> The dashboard is clean, the docs are excellent, and there's no 400-page "getting started" guide. You can go from zero to a running server in about 20 minutes.</li>
+    <li><strong>Data centres worldwide.</strong> They have regions in Bangalore (BLR1), Singapore, New York, London, Frankfurt, and more. <strong>Bangalore is the right choice for AdvocateMate</strong> since your users are Indian advocates and the APHC servers are in India.</li>
+  </ul>
+
+  <h3>Key products you'll use</h3>
+  <div class="card">
+    <h4>Droplet (your server)</h4>
+    <p>A virtual machine running Ubuntu Linux. This is where your FastAPI app, Celery workers, and Redis all run. You SSH into it, install Docker, and start your containers.</p>
+  </div>
+  <div class="card">
+    <h4>Managed PostgreSQL Database</h4>
+    <p>DigitalOcean runs a PostgreSQL 16 server for you. They handle backups, updates, failover, and monitoring. You just get a connection string and use it. No worrying about "did the database crash at 3 AM."</p>
+  </div>
+  <div class="card">
+    <h4>Volumes (extra storage)</h4>
+    <p>If you need more disk space (for PDF storage, logs, etc.), you can attach extra SSD blocks to your Droplet. Starts at $1/month for 10 GB.</p>
+  </div>
+  <div class="card">
+    <h4>Spaces (optional, for files)</h4>
+    <p>Object storage like AWS S3. If you ever want to store uploaded documents or generated PDFs outside the Droplet, Spaces costs $5/month for 250 GB. Not needed on day one.</p>
+  </div>
+</section>
+
+<!-- SECTION 2 -->
+<section id="your-stack">
+  <h2>2. Your current backend stack</h2>
+  <p>Before we talk about deploying, here's what AdvocateMate's backend actually runs. This is already built and Dockerized:</p>
+
+  <div class="card accent">
+    <h4>What's running inside your backend</h4>
+    <ul>
+      <li><strong>FastAPI</strong> (Python 3.11) &mdash; the main API server that your mobile app talks to</li>
+      <li><strong>PostgreSQL 16</strong> &mdash; stores all your data: cases, users, advocates, cause lists, audit logs</li>
+      <li><strong>Redis 7</strong> &mdash; message broker for background tasks + caching</li>
+      <li><strong>Celery workers (x2)</strong> &mdash; one for enrichment (scraping APHC data), one for syncing</li>
+      <li><strong>Celery Beat</strong> &mdash; scheduler that triggers periodic tasks (cause list polling every 10 min, live board polling every 60 sec)</li>
+      <li><strong>Alembic</strong> &mdash; handles database migrations</li>
+    </ul>
+    <p>All of this is wrapped in Docker containers using your existing <code>docker-compose.yml</code> and <code>Dockerfile</code>.</p>
+  </div>
+</section>
+
+<!-- SECTION 3 -->
+<section id="architecture">
+  <h2>3. Architecture on DigitalOcean</h2>
+  <p>Here's how the pieces connect once deployed:</p>
+
+  <div class="arch-diagram">
+    <svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architecture diagram showing mobile app connecting to DigitalOcean Droplet running API, workers and Redis, with a separate managed PostgreSQL database">
+      <defs>
+        <style>
+          .svg-bg { fill: var(--bg-card); }
+          .svg-box { fill: var(--bg-accent); stroke: var(--border); stroke-width: 1.5; rx: 8; }
+          .svg-box-accent { fill: var(--accent-light); stroke: var(--accent); stroke-width: 1.5; rx: 8; }
+          .svg-text { font-family: 'DM Sans', sans-serif; fill: var(--text); font-size: 12px; }
+          .svg-text-bold { font-family: 'DM Sans', sans-serif; fill: var(--text-heading); font-size: 13px; font-weight: 600; }
+          .svg-text-small { font-family: 'DM Sans', sans-serif; fill: var(--text-muted); font-size: 10px; }
+          .svg-line { stroke: var(--border); stroke-width: 1.5; fill: none; }
+          .svg-line-accent { stroke: var(--accent); stroke-width: 2; fill: none; stroke-dasharray: 6,4; }
+          .svg-arrow { fill: var(--accent); }
+          .svg-label { font-family: 'DM Sans', sans-serif; fill: var(--accent); font-size: 10px; font-weight: 600; letter-spacing: 0.05em; }
+        </style>
+      </defs>
+
+      <!-- Mobile App -->
+      <rect x="20" y="170" width="110" height="70" class="svg-box"/>
+      <text x="75" y="200" text-anchor="middle" class="svg-text-bold">Mobile App</text>
+      <text x="75" y="216" text-anchor="middle" class="svg-text-small">Flutter (Android/iOS)</text>
+
+      <!-- Arrow: App to API -->
+      <line x1="130" y1="205" x2="178" y2="205" class="svg-line-accent"/>
+      <polygon points="178,200 188,205 178,210" class="svg-arrow"/>
+      <text x="155" y="197" text-anchor="middle" class="svg-label">HTTPS</text>
+
+      <!-- Droplet boundary -->
+      <rect x="190" y="20" width="300" height="380" rx="12" fill="none" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="340" y="42" text-anchor="middle" class="svg-label">DROPLET (Ubuntu + Docker)</text>
+
+      <!-- API -->
+      <rect x="210" y="165" width="120" height="55" class="svg-box-accent"/>
+      <text x="270" y="190" text-anchor="middle" class="svg-text-bold">FastAPI</text>
+      <text x="270" y="204" text-anchor="middle" class="svg-text-small">:8000</text>
+
+      <!-- Redis -->
+      <rect x="210" y="60" width="120" height="50" class="svg-box"/>
+      <text x="270" y="85" text-anchor="middle" class="svg-text-bold">Redis 7</text>
+      <text x="270" y="98" text-anchor="middle" class="svg-text-small">cache + broker</text>
+
+      <!-- Worker enrichment -->
+      <rect x="210" y="250" width="120" height="50" class="svg-box"/>
+      <text x="270" y="273" text-anchor="middle" class="svg-text-bold">Worker</text>
+      <text x="270" y="287" text-anchor="middle" class="svg-text-small">enrichment</text>
+
+      <!-- Worker sync -->
+      <rect x="210" y="330" width="120" height="50" class="svg-box"/>
+      <text x="270" y="353" text-anchor="middle" class="svg-text-bold">Worker + Beat</text>
+      <text x="270" y="367" text-anchor="middle" class="svg-text-small">sync + scheduler</text>
+
+      <!-- Lines inside droplet -->
+      <line x1="270" y1="110" x2="270" y2="165" class="svg-line"/>
+      <line x1="270" y1="220" x2="270" y2="250" class="svg-line"/>
+      <line x1="270" y1="300" x2="270" y2="330" class="svg-line"/>
+
+      <!-- Arrow: Droplet to DB -->
+      <line x1="490" y1="205" x2="535" y2="205" class="svg-line-accent"/>
+      <polygon points="535,200 545,205 535,210" class="svg-arrow"/>
+
+      <!-- Managed DB -->
+      <rect x="548" y="140" width="120" height="130" class="svg-box-accent"/>
+      <text x="608" y="175" text-anchor="middle" class="svg-label">MANAGED</text>
+      <text x="608" y="200" text-anchor="middle" class="svg-text-bold">PostgreSQL 16</text>
+      <text x="608" y="218" text-anchor="middle" class="svg-text-small">auto backups</text>
+      <text x="608" y="232" text-anchor="middle" class="svg-text-small">auto failover</text>
+      <text x="608" y="246" text-anchor="middle" class="svg-text-small">SSL enforced</text>
+
+      <!-- Lines from workers to DB -->
+      <line x1="330" y1="275" x2="420" y2="275" class="svg-line"/>
+      <line x1="420" y1="205" x2="420" y2="355" class="svg-line"/>
+      <line x1="420" y1="205" x2="490" y2="205" class="svg-line"/>
+      <line x1="330" y1="355" x2="420" y2="355" class="svg-line"/>
+
+      <!-- APHC -->
+      <rect x="370" y="60" width="100" height="50" class="svg-box"/>
+      <text x="420" y="83" text-anchor="middle" class="svg-text-bold">APHC</text>
+      <text x="420" y="96" text-anchor="middle" class="svg-text-small">aphc.gov.in</text>
+
+      <!-- Arrow: Worker to APHC -->
+      <line x1="330" y1="85" x2="370" y2="85" class="svg-line"/>
+    </svg>
+  </div>
+
+  <p><strong>In plain words:</strong> Your Flutter app sends requests over HTTPS to the FastAPI server. The API reads and writes data to the managed PostgreSQL database. Redis handles background task queuing. The Celery workers scrape APHC data and enrich case records on a schedule.</p>
+
+  <div class="compare">
+    <div class="option recommended">
+      <div class="tag">Recommended</div>
+      <h4>Managed Database (separate)</h4>
+      <p>DigitalOcean runs PostgreSQL for you. Automatic daily backups, point-in-time recovery, and they restart it if it crashes. Costs more but you sleep better.</p>
+    </div>
+    <div class="option">
+      <h4>Self-hosted DB (on the Droplet)</h4>
+      <p>Run PostgreSQL as a Docker container on your Droplet. Cheaper, but you're responsible for backups, updates, and recovery. If the Droplet's disk fails, your data is gone.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4 -->
+<section id="database">
+  <h2>4. How the database works</h2>
+
+  <h3>Managed PostgreSQL: what DigitalOcean handles for you</h3>
+  <p>When you create a "Managed Database" on DigitalOcean, here's what actually happens:</p>
+  <ul>
+    <li><strong>They set up a PostgreSQL 16 server</strong> in the same data centre as your Droplet (Bangalore). You get a connection string like <code>postgresql://user:pass@db-host:25060/advocatemate?sslmode=require</code>.</li>
+    <li><strong>Automatic daily backups</strong> are taken and kept for 7 days. You can restore to any point in time within that window.</li>
+    <li><strong>Failover.</strong> If the database server has a hardware problem, DigitalOcean automatically moves it to healthy hardware. Downtime is typically under 2 minutes.</li>
+    <li><strong>OS and PostgreSQL updates</strong> are applied by DigitalOcean during a maintenance window you choose (pick a low-traffic time, like 3 AM IST).</li>
+    <li><strong>SSL is always on.</strong> Connections are encrypted, which is important for a legal/court data application.</li>
+    <li><strong>Monitoring built in.</strong> You can see queries per second, connections, disk usage, and slow queries right in the dashboard.</li>
+  </ul>
+
+  <h3>What you pay for</h3>
+  <p>The database plan is a flat monthly rate that includes:</p>
+  <ul>
+    <li>CPU and RAM (how fast queries run)</li>
+    <li>Storage (how much data fits, e.g. 10 GB on the basic plan)</li>
+    <li>Connections (how many simultaneous connections, e.g. 22 on the basic plan)</li>
+  </ul>
+
+  <div class="warn">
+    <p><strong>No per-query or per-transaction charge.</strong> Unlike some cloud providers that bill per read/write, DigitalOcean's managed database is a flat monthly fee. You can run a million queries a day and the price stays the same. This is a big advantage for an application like AdvocateMate that polls APHC frequently and enriches case data in bulk.</p>
+  </div>
+
+  <h3>How your data flows</h3>
+  <ul>
+    <li><strong>Traffic between your Droplet and the managed database stays inside DigitalOcean's private network</strong> (called a VPC). It never touches the public internet, it's fast, and it costs nothing.</li>
+    <li><strong>Connections are pooled.</strong> You can enable DigitalOcean's built-in connection pooler (PgBouncer) so your Celery workers don't eat up all the database connections.</li>
+    <li><strong>Migrations run from your code.</strong> Your existing Alembic setup will work. Just point the <code>DATABASE_URL</code> at the managed database's connection string and run <code>alembic upgrade head</code>.</li>
+  </ul>
+
+  <h3>Storage: how much do you need?</h3>
+  <p>For a legal case management API with a few hundred advocates:</p>
+  <ul>
+    <li><strong>Case records, users, advocates, audit logs:</strong> probably under 1 GB for the first year</li>
+    <li><strong>Cause list data (scraped HTML/PDF):</strong> 2&ndash;5 GB over time</li>
+    <li><strong>10 GB</strong> (the basic plan) is plenty to start. You can resize later without downtime.</li>
+  </ul>
+</section>
+
+<!-- SECTION 5 -->
+<section id="deployment-steps">
+  <h2>5. Step-by-step deployment process</h2>
+  <p>Here's what happens from "I have a DigitalOcean account" to "the app is live."</p>
+
+  <div class="flow">
+    <div class="flow-step">
+      <span class="num">1</span>
+      <div class="content">
+        <h4>Create a DigitalOcean account &amp; set up billing</h4>
+        <p>Sign up at digitalocean.com. Add a credit card or PayPal. You'll get a dashboard where you manage everything.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="num">2</span>
+      <div class="content">
+        <h4>Create a Managed PostgreSQL Database</h4>
+        <p>Go to <strong>Databases &rarr; Create Database Cluster</strong>. Pick PostgreSQL 16, the Bangalore (BLR1) region, and the $15/month plan (1 vCPU, 1 GB RAM, 10 GB storage). Name it <code>advocatemate-db</code>. This takes about 5 minutes to provision.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="num">3</span>
+      <div class="content">
+        <h4>Create a Droplet</h4>
+        <p>Go to <strong>Droplets &rarr; Create Droplet</strong>. Choose:</p>
+        <ul>
+          <li><strong>Region:</strong> Bangalore (BLR1)</li>
+          <li><strong>OS:</strong> Ubuntu 24.04 LTS</li>
+          <li><strong>Plan:</strong> Basic &rarr; Regular (SSD) &rarr; $24/month (2 vCPU, 4 GB RAM, 80 GB disk, 4 TB transfer)</li>
+          <li><strong>Authentication:</strong> SSH key (never password)</li>
+        </ul>
+        <p>This takes about 60 seconds. You'll get a public IP address.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="num">4</span>
+      <div class="content">
+        <h4>Set up the Droplet</h4>
+        <p>SSH in and run these one-time setup commands:</p>
+        <pre><code># Install Docker
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER
+
+# Install Docker Compose plugin
+sudo apt install -y docker-compose-plugin
+
+# Set up firewall
+sudo ufw allow OpenSSH
+sudo ufw allow 443/tcp
+sudo ufw allow 80/tcp
+sudo ufw enable
+
+# Create app directory
+mkdir -p /opt/advocatemate</code></pre>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="num">5</span>
+      <div class="content">
+        <h4>Configure environment variables</h4>
+        <p>Create a <code>.env</code> file on the Droplet with your production settings:</p>
+        <pre><code>ENVIRONMENT=production
+DATABASE_URL=postgresql+psycopg://user:pass@private-host:25060/advocatemate?sslmode=require
+REDIS_URL=redis://localhost:6379/0
+JWT_SECRET=&lt;generate a 64-char random string&gt;
+OTP_HASH_SECRET=&lt;generate another 64-char random string&gt;
+GOOGLE_CLIENT_IDS=&lt;your OAuth client ID&gt;
+SENTRY_DSN=&lt;your Sentry DSN, optional&gt;
+CORS_ORIGINS=https://admin.advocatemate.com</code></pre>
+        <p>The <code>DATABASE_URL</code> comes from your managed database's "Connection Details" page (use the <strong>private network</strong> host, not the public one).</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="num">6</span>
+      <div class="content">
+        <h4>Deploy your code</h4>
+        <p>Push your code to the Droplet (via Git clone from your private repo, or <code>scp</code>). Then:</p>
+        <pre><code># Build and start everything
+docker compose -f docker-compose.prod.yml up -d --build
+
+# Run database migrations
+docker compose exec api alembic upgrade head
+
+# Check it's running
+docker compose ps
+curl http://localhost:8000/health/live</code></pre>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="num">7</span>
+      <div class="content">
+        <h4>Set up a domain &amp; SSL</h4>
+        <p>Point your domain (e.g. <code>api.advocatemate.com</code>) to the Droplet's IP. Install Nginx as a reverse proxy with a free Let's Encrypt SSL certificate:</p>
+        <pre><code># Install Nginx + Certbot
+sudo apt install -y nginx certbot python3-certbot-nginx
+
+# Get SSL certificate (free, auto-renews)
+sudo certbot --nginx -d api.advocatemate.com</code></pre>
+        <p>Nginx sits in front of your FastAPI app: it handles HTTPS, rate limiting, and forwards requests to <code>localhost:8000</code>.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="num">8</span>
+      <div class="content">
+        <h4>Verify everything works</h4>
+        <p>Open <code>https://api.advocatemate.com/health/live</code> in a browser. If you get a response, your backend is live. Update your Flutter app's API base URL to point here.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 6 -->
+<section id="budget">
+  <h2>6. Monthly budget breakdown</h2>
+  <p>Here are three realistic scenarios, from the leanest possible setup to a comfortable production configuration.</p>
+
+  <h3>Option A: Budget setup (everything on one Droplet)</h3>
+  <p>Run PostgreSQL, Redis, and your app all on the same Droplet. No managed database. Cheapest, but you manage your own backups.</p>
+  <table class="cost-table">
+    <thead><tr><th>Item</th><th>Details</th><th class="price">Monthly</th></tr></thead>
+    <tbody>
+      <tr><td class="item">Droplet</td><td class="note">Basic, 2 vCPU / 4 GB RAM / 80 GB SSD (BLR1)</td><td class="price">$24</td></tr>
+      <tr><td class="item">Reserved IP</td><td class="note">Static IP attached to the Droplet (free while attached)</td><td class="price">$0</td></tr>
+      <tr><td class="item">SSL Certificate</td><td class="note">Let's Encrypt (free, auto-renewing)</td><td class="price">$0</td></tr>
+      <tr><td class="item">Bandwidth</td><td class="note">4 TB included; API traffic will use ~20&ndash;50 GB</td><td class="price">$0</td></tr>
+      <tr><td class="item">Backups (Droplet)</td><td class="note">DigitalOcean weekly Droplet backups (20% of Droplet cost)</td><td class="price">$4.80</td></tr>
+      <tr class="total"><td>Total</td><td></td><td class="price">~$29/month</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="font-size:0.85rem; color:var(--text-muted);">Approximately <strong>&#8377;2,400/month</strong> (at ~&#8377;84/USD)</p>
+
+  <h3>Option B: Recommended production setup</h3>
+  <p>Separate managed database. This is what I recommend for a real app with real user data.</p>
+  <table class="cost-table">
+    <thead><tr><th>Item</th><th>Details</th><th class="price">Monthly</th></tr></thead>
+    <tbody>
+      <tr><td class="item">Droplet</td><td class="note">Basic, 2 vCPU / 4 GB RAM / 80 GB SSD (BLR1)</td><td class="price">$24</td></tr>
+      <tr><td class="item">Managed PostgreSQL</td><td class="note">Basic, 1 vCPU / 1 GB RAM / 10 GB SSD</td><td class="price">$15</td></tr>
+      <tr><td class="item">Reserved IP</td><td class="note">Free while attached</td><td class="price">$0</td></tr>
+      <tr><td class="item">SSL Certificate</td><td class="note">Let's Encrypt</td><td class="price">$0</td></tr>
+      <tr><td class="item">Bandwidth</td><td class="note">4 TB included; Droplet-to-DB is free (private network)</td><td class="price">$0</td></tr>
+      <tr><td class="item">Droplet Backups</td><td class="note">Weekly snapshots</td><td class="price">$4.80</td></tr>
+      <tr class="total"><td>Total</td><td></td><td class="price">~$44/month</td></tr>
+    </tbody>
+  </table>
+
+  <div class="total-box">
+    <span class="label">Recommended monthly cost</span>
+    <span class="amount">$44/mo (&#8377;3,700)</span>
+  </div>
+
+  <h3>Option C: Comfortable production (room to grow)</h3>
+  <p>Bigger Droplet, bigger database. Good for when you have 500+ active users and heavier cause-list polling.</p>
+  <table class="cost-table">
+    <thead><tr><th>Item</th><th>Details</th><th class="price">Monthly</th></tr></thead>
+    <tbody>
+      <tr><td class="item">Droplet</td><td class="note">Basic, 4 vCPU / 8 GB RAM / 160 GB SSD</td><td class="price">$48</td></tr>
+      <tr><td class="item">Managed PostgreSQL</td><td class="note">2 vCPU / 2 GB RAM / 25 GB SSD</td><td class="price">$30</td></tr>
+      <tr><td class="item">Reserved IP + SSL</td><td class="note">Same as above</td><td class="price">$0</td></tr>
+      <tr><td class="item">Spaces (file storage)</td><td class="note">250 GB for PDFs/documents (optional)</td><td class="price">$5</td></tr>
+      <tr><td class="item">Bandwidth</td><td class="note">8 TB included</td><td class="price">$0</td></tr>
+      <tr><td class="item">Droplet Backups</td><td class="note">Weekly snapshots</td><td class="price">$9.60</td></tr>
+      <tr class="total"><td>Total</td><td></td><td class="price">~$93/month</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="font-size:0.85rem; color:var(--text-muted);">Approximately <strong>&#8377;7,800/month</strong></p>
+
+  <h3>What about data transfer costs?</h3>
+  <div class="card accent">
+    <h4>The short answer: basically zero for AdvocateMate</h4>
+    <ul>
+      <li><strong>Inbound traffic</strong> (mobile app sending requests TO your server): <strong>always free</strong></li>
+      <li><strong>Outbound traffic</strong> (server sending responses BACK to the app): included in your Droplet plan (4 TB). A JSON API serving case data and cause lists will use maybe 20&ndash;50 GB/month even with heavy use. You'd need <strong>tens of thousands of users</strong> to get near the limit.</li>
+      <li><strong>Droplet to database</strong> (internal): <strong>always free</strong> over private network</li>
+      <li><strong>Overage</strong> (if you somehow exceed the included bandwidth): $0.01 per GB. So 100 GB extra = $1.</li>
+    </ul>
+    <p><strong>Bottom line:</strong> bandwidth will cost you $0 per month unless AdvocateMate goes massively viral.</p>
+  </div>
+</section>
+
+<!-- SECTION 7 -->
+<section id="scaling">
+  <h2>7. When and how to scale</h2>
+  <p>Start with Option B ($44/month). Here's when to upgrade:</p>
+
+  <div class="card">
+    <h4>Signs you need a bigger Droplet</h4>
+    <ul>
+      <li>CPU stays above 80% for more than 10 minutes regularly</li>
+      <li>API response times climb above 500ms</li>
+      <li>Celery tasks start queueing up (enrichment can't keep pace)</li>
+    </ul>
+    <p><strong>Fix:</strong> Resize the Droplet (takes about 1 minute of downtime). Or split workers onto a second Droplet.</p>
+  </div>
+
+  <div class="card">
+    <h4>Signs you need a bigger database</h4>
+    <ul>
+      <li>Storage usage exceeds 70% of the plan</li>
+      <li>Slow query logs show queries taking over 1 second</li>
+      <li>Connection count frequently hits the limit</li>
+    </ul>
+    <p><strong>Fix:</strong> Resize the managed database. DigitalOcean migrates it with minimal downtime (a few seconds of read-only mode).</p>
+  </div>
+
+  <div class="card">
+    <h4>Future consideration: multiple Droplets</h4>
+    <p>If AdvocateMate grows to thousands of users, you can run the API on one Droplet and the Celery workers on another, both pointing at the same managed database. The managed database handles this naturally since it's a separate server.</p>
+  </div>
+</section>
+
+<!-- SECTION 8 -->
+<section id="comparison">
+  <h2>8. DigitalOcean vs. AWS (why DO makes sense for now)</h2>
+  <p>Your AWS migration is on hold (KYC issues, Sydney-only region). Here's why DigitalOcean is a good choice right now:</p>
+
+  <table class="cost-table">
+    <thead><tr><th>Factor</th><th>DigitalOcean</th><th>AWS</th></tr></thead>
+    <tbody>
+      <tr><td class="item">Setup time</td><td>20 minutes</td><td>2&ndash;4 hours (IAM, VPC, security groups, RDS&hellip;)</td></tr>
+      <tr><td class="item">Monthly cost (equiv. setup)</td><td>$44/month</td><td>$70&ndash;120/month (EC2 + RDS + NAT gateway + transfer)</td></tr>
+      <tr><td class="item">Billing surprises</td><td>Rare (flat rates)</td><td>Common (NAT gateway, cross-AZ transfer, hidden fees)</td></tr>
+      <tr><td class="item">Bangalore region</td><td>BLR1 (available now)</td><td>ap-south-1 Mumbai (available but KYC blocked for you)</td></tr>
+      <tr><td class="item">Database backups</td><td>Included, daily</td><td>Included, daily (with RDS)</td></tr>
+      <tr><td class="item">Complexity</td><td>Low (dashboard + SSH)</td><td>High (IAM roles, VPCs, dozens of services)</td></tr>
+      <tr><td class="item">Future migration</td><td colspan="2">You can move to AWS later. Your Docker setup works on any cloud.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card accent">
+    <h4>The practical recommendation</h4>
+    <p>Start on DigitalOcean now. Your entire backend is Dockerized, so if you need to move to AWS later (after KYC is sorted), it's a matter of pointing Docker at a new server and updating the database connection string. Nothing in your code is locked to any cloud provider.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Prepared for the AdvocateMate project &middot; December 2026</p>
+  <p>Pricing sourced from <a href="https://www.digitalocean.com/pricing/droplets" target="_blank" rel="noopener">DigitalOcean Droplet pricing</a>, <a href="https://docs.digitalocean.com/products/databases/postgresql/details/pricing/" target="_blank" rel="noopener">Managed PostgreSQL pricing</a>, and <a href="https://docs.digitalocean.com/platform/billing/bandwidth/" target="_blank" rel="noopener">Bandwidth billing</a>. Verify before purchasing, as prices may change.</p>
+</footer>
+
+</div>
+</body>
+</html>

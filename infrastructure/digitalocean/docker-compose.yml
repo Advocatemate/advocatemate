@@ -1,0 +1,93 @@
+# AdvocateMate on a DigitalOcean Droplet. The database is a Managed PostgreSQL cluster
+# (DATABASE_URL in .env); everything else runs here.
+#   cd ~/advocatemate/infrastructure/digitalocean && docker compose up -d --build
+# .env sits next to this file (created by provision.sh; never committed).
+name: advocatemate
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-backend: &backend
+  build:
+    context: ../../backend
+  image: advocatemate-backend:latest
+  env_file: .env
+  environment:
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_DIR: /var/lib/advocatemate
+    FORWARDED_ALLOW_IPS: 172.28.0.10   # Caddy's fixed address below
+  volumes:
+    - storage:/var/lib/advocatemate
+  restart: unless-stopped
+  logging: *logging
+  networks: [app]
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logging
+    networks: [app]
+
+  api:
+    <<: *backend
+    command: ["api"]          # runs `alembic upgrade head` first
+    depends_on:
+      redis: { condition: service_healthy }
+
+  worker-enrichment:
+    <<: *backend
+    command: ["worker-enrichment"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  worker-sync:
+    <<: *backend
+    command: ["worker-sync"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  beat:                       # exactly one instance
+    <<: *backend
+    command: ["beat"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  caddy:                      # HTTPS (automatic Let's Encrypt certificate) -> api:8000
+    image: caddy:2
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      app:
+        ipv4_address: 172.28.0.10
+
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  redisdata:
+  storage:
+  caddy_data:
+  caddy_config:
