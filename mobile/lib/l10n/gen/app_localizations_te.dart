@@ -13,7 +13,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get appName => 'అడ్వకేట్‌మేట్';
 
   @override
-  String get appTagline => 'ఆంధ్రప్రదేశ్ హైకోర్టు సమాచారం, మీ చేతిలో';
+  String get appTagline => 'న్యాయం. జ్ఞానం. ఎల్లప్పుడూ అందుబాటులో.';
 
   @override
   String get navHome => 'హోమ్';

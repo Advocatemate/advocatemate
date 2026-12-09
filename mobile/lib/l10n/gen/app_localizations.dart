@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTagline.
   ///
   /// In en, this message translates to:
-  /// **'Andhra Pradesh High Court, at your fingertips'**
+  /// **'Justice. Knowledge. Always Within Reach.'**
   String get appTagline;
 
   /// No description provided for @navHome.

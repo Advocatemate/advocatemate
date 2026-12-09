@@ -13,7 +13,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appName => 'AdvocateMate';
 
   @override
-  String get appTagline => 'Andhra Pradesh High Court, at your fingertips';
+  String get appTagline => 'Justice. Knowledge. Always Within Reach.';
 
   @override
   String get navHome => 'Home';
