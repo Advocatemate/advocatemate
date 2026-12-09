@@ -46,6 +46,19 @@ Ships the backend, rebuilds containers, runs migrations and verifies the health 
 bash infrastructure/digitalocean/deploy.sh
 ```
 
+## Push notifications (FCM)
+
+Put the Firebase service-account key at `~/dev/do-advocatemate/firebase-adminsdk.json` (or set `FCM_KEY=<path>`),
+add to `~/dev/do-advocatemate/.env`:
+
+```sh
+FCM_ENABLED=true
+FCM_CREDENTIALS_FILE=/run/secrets/advocatemate/fcm.json
+```
+
+and re-deploy. `deploy.sh` uploads the key to `~/advocatemate/secrets/fcm.json` on the Droplet (outside the
+code folders, readable only by the app user); the image is always built with `firebase-admin`.
+
 ## Custom domain
 
 1. Point `api.advocatemate.com` → the Reserved IP (A record, TTL 300)

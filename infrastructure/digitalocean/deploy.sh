@@ -20,12 +20,19 @@ tar -czf "$BUNDLE" -C "$REPO" \
 echo "==> Uploading to $PUBLIC_IP"
 "${SCP[@]}" "$BUNDLE" "root@$PUBLIC_IP:/tmp/advocatemate-deploy.tgz"
 "${SCP[@]}" "$STATE_DIR/.env" "root@$PUBLIC_IP:/tmp/advocatemate.env"
+# Firebase service-account key for push (FCM); kept in ~/advocatemate/secrets, readable only by the app user (uid 10001)
+FCM_KEY="${FCM_KEY:-$STATE_DIR/firebase-adminsdk.json}"
+if [[ -s "$FCM_KEY" ]]; then
+  "${SSH[@]}" 'mkdir -p ~/advocatemate/secrets && chmod 700 ~/advocatemate/secrets'
+  "${SCP[@]}" "$FCM_KEY" "root@$PUBLIC_IP:advocatemate/secrets/fcm.json"
+  "${SSH[@]}" 'chown 10001 ~/advocatemate/secrets/fcm.json && chmod 400 ~/advocatemate/secrets/fcm.json && chown 10001 ~/advocatemate/secrets'
+fi
 
 echo "==> Building and starting"
 "${SSH[@]}" bash -s <<'EOF'
 set -euo pipefail
 cloud-init status --wait >/dev/null || true   # first boot installs Docker
-mkdir -p ~/advocatemate && cd ~/advocatemate
+mkdir -p ~/advocatemate/secrets && cd ~/advocatemate
 rm -rf backend.new && mkdir backend.new && tar -xzf /tmp/advocatemate-deploy.tgz -C backend.new
 rm -rf backend infrastructure && mv backend.new/backend backend.new/infrastructure . && rmdir backend.new
 install -m 600 /tmp/advocatemate.env infrastructure/digitalocean/.env

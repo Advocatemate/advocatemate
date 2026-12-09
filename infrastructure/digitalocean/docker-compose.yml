@@ -11,6 +11,8 @@ x-logging: &logging
 x-backend: &backend
   build:
     context: ../../backend
+    args:
+      WITH_PUSH: "true"       # installs firebase-admin (push is still off unless FCM_ENABLED=true)
   image: advocatemate-backend:latest
   env_file: .env
   environment:
@@ -19,6 +21,9 @@ x-backend: &backend
     FORWARDED_ALLOW_IPS: 172.28.0.10   # Caddy's fixed address below
   volumes:
     - storage:/var/lib/advocatemate
+    # ~/advocatemate/secrets on the Droplet (survives deploys): fcm.json = Firebase service-account key,
+    # uploaded by deploy.sh; set FCM_CREDENTIALS_FILE=/run/secrets/advocatemate/fcm.json in .env
+    - ../../secrets:/run/secrets/advocatemate:ro
   restart: unless-stopped
   logging: *logging
   networks: [app]
