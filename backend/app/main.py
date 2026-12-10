@@ -74,6 +74,10 @@ def create_app() -> FastAPI:
 
     install_admin_mobile_api(app)
 
+    from app.public_pages.router import install as install_public_pages
+
+    install_public_pages(app)
+
     @app.get("/health/live", tags=["health"])
     def live():
         return {"status": "ok"}
