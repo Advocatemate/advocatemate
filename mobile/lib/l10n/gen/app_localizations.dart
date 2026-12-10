@@ -1688,6 +1688,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not sitting / not applicable: {courts}'**
   String monNotSittingList(String courts);
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to ask us to delete your account and data'**
+  String get deleteAccountSubtitle;
+
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the page. Visit {url} in your browser.'**
+  String linkOpenFailed(String url);
 }
 
 class _AppLocalizationsDelegate

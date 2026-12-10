@@ -516,5 +516,16 @@
         "type": "String"
       }
     }
+  },
+  "privacyPolicy": "Privacy policy",
+  "deleteAccount": "Delete account",
+  "deleteAccountSubtitle": "How to ask us to delete your account and data",
+  "linkOpenFailed": "Could not open the page. Visit {url} in your browser.",
+  "@linkOpenFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
   }
 }

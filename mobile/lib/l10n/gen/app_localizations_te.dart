@@ -953,4 +953,19 @@ class AppLocalizationsTe extends AppLocalizations {
   String monNotSittingList(String courts) {
     return 'కూర్చోని / వర్తించనివి: $courts';
   }
+
+  @override
+  String get privacyPolicy => 'గోప్యతా విధానం';
+
+  @override
+  String get deleteAccount => 'ఖాతాను తొలగించండి';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'మీ ఖాతా మరియు డేటా తొలగింపును ఎలా కోరాలి';
+
+  @override
+  String linkOpenFailed(String url) {
+    return 'పేజీని తెరవలేకపోయాం. మీ బ్రౌజర్‌లో $url తెరవండి.';
+  }
 }

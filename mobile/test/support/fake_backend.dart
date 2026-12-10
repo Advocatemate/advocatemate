@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:advocatemate/core/external_links.dart';
 import 'package:advocatemate/core/providers.dart';
 import 'package:advocatemate/features/authentication/google_auth_service.dart';
 import 'package:advocatemate/network/api_client.dart';
@@ -328,7 +329,15 @@ class TestDeps {
   final MemoryCacheStore cache;
   final AppPreferences prefs;
 
+  /// Links the app asked the browser to open; [linksOpen] = false simulates no browser.
+  final List<Uri> openedLinks = [];
+  bool linksOpen = true;
+
   List<Override> get overrides => [
+        openExternalLinkProvider.overrideWithValue((uri) async {
+          openedLinks.add(uri);
+          return linksOpen;
+        }),
         tokenStoreProvider.overrideWithValue(tokens),
         googleAuthServiceProvider.overrideWithValue(google),
         cacheStoreProvider.overrideWithValue(cache),

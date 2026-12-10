@@ -950,4 +950,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String monNotSittingList(String courts) {
     return 'Not sitting / not applicable: $courts';
   }
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'How to ask us to delete your account and data';
+
+  @override
+  String linkOpenFailed(String url) {
+    return 'Could not open the page. Visit $url in your browser.';
+  }
 }

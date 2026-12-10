@@ -2,6 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationSt
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/external_links.dart';
 import '../../core/providers.dart';
 import '../../shared/models/models.dart';
 import '../../shared/personal_repository.dart';
@@ -30,6 +31,14 @@ class SettingsScreen extends ConsumerWidget {
         ref.invalidate(notificationPrefsProvider);
       } catch (e) {
         if (context.mounted) showError(context, e);
+      }
+    }
+
+    Future<void> openPage(PublicPage page) async {
+      final uri = ref.read(publicPageUriProvider(page));
+      final opened = await ref.read(openExternalLinkProvider)(uri);
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.linkOpenFailed(uri.toString()))));
       }
     }
 
@@ -163,6 +172,14 @@ class SettingsScreen extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.cacheCleared)));
                   }
                 },
+              ),
+              MenuRow(icon: AppIcons.shield, label: l.privacyPolicy, onTap: () => openPage(PublicPage.privacyPolicy)),
+              MenuRow(
+                icon: AppIcons.deleteAccount,
+                label: l.deleteAccount,
+                subtitle: l.deleteAccountSubtitle,
+                destructive: true,
+                onTap: () => openPage(PublicPage.deleteAccount),
               ),
               MenuRow(icon: AppIcons.info, label: l.about, subtitle: l.dataNotice),
             ],

@@ -62,6 +62,7 @@ abstract final class AppIcons {
   static const IconData language = LucideIcons.languages;
   static const IconData theme = LucideIcons.sunMoon;
   static const IconData clearData = LucideIcons.brushCleaning;
+  static const IconData deleteAccount = LucideIcons.userX;
   static const IconData info = LucideIcons.info;
 
   // Saving
