@@ -71,6 +71,10 @@ Future<TestDeps> _deps({String theme = 'light'}) async {
                 'case_id': 'c8', 'petitioner': 'PETITIONER TAU', 'respondent': 'RESPONDENT TAU'},
               {'item_no': '6', 'court_no': '5', 'list_type': 'Daily', 'raw_case': 'WA/88/2026', 'case_number': 'WA/88/2026',
                 'case_id': 'c9', 'petitioner': 'PETITIONER UPSILON', 'respondent': 'RESPONDENT UPSILON'},
+              // Several items in one court: one row, "D-76, 156, 187, 187.1", as on the reference display.
+              for (final item in ['156', '187', '187.1'])
+                {'item_no': item, 'court_no': '5', 'list_type': 'Daily', 'raw_case': 'WP/$item/2025', 'case_number': 'WP/$item/2025',
+                  'case_id': 'c5-$item', 'petitioner': 'PETITIONER PHI', 'respondent': 'RESPONDENT PHI'},
             ]
           },
         ],

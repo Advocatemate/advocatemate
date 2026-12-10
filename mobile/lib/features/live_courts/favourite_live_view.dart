@@ -502,15 +502,28 @@ const boardRed = Color(0xFFE21B1B);
 /// One cell of a board table.
 typedef BoardCell = ({String text, Color color, bool bold});
 
-/// One row of a board table; [itemCell] (if set) is the tappable item-number column.
+/// One item number in a board row's item cell, with what tapping it opens.
+typedef BoardItem = ({String text, Key key, VoidCallback onTap, bool bold});
+
+/// One row of a board table; [itemCell] (if set) is the tappable item-number column. With [items] the cell
+/// lists several item numbers ("D-73, 156, 187"), each opening its own matter.
 class BoardRow {
-  const BoardRow({required this.key, required this.cells, this.onTap, this.semantics, this.itemCell, this.itemKey});
+  const BoardRow({
+    required this.key,
+    required this.cells,
+    this.onTap,
+    this.semantics,
+    this.itemCell,
+    this.itemKey,
+    this.items,
+  });
   final LocalKey key;
   final List<BoardCell> cells;
   final VoidCallback? onTap;
   final String? semantics;
   final int? itemCell;
   final Key? itemKey;
+  final List<BoardItem>? items;
 }
 
 /// Court-display-board table (dark header, pale yellow rows, black rules), shared by the live views.
@@ -548,7 +561,9 @@ class BoardTable extends StatelessWidget {
                     key: ValueKey(('row', r.key)),
                     children: [
                       for (final (i, cell) in r.cells.indexed)
-                        if (i == r.itemCell)
+                        if (i == r.itemCell && r.items != null && r.items!.length > 1)
+                          _ItemsCell(r.items!, color: cell.color)
+                        else if (i == r.itemCell)
                           Semantics(
                             button: true,
                             label: cell.text,
@@ -584,7 +599,9 @@ class BoardTable extends StatelessWidget {
   }
 }
 
-/// The live table: Pri | Ct | Adv | Curr | Item | Ahd | ETA. Tapping a row or its item opens it.
+/// The live table: Pri | Ct | Adv | Curr | Item | Ahd | ETA, one row per court with all its items
+/// ("D-73, 156, 187"). Tapping an item number opens that item; tapping elsewhere in the row opens the
+/// court's next item.
 class LiveFavTable extends StatelessWidget {
   const LiveFavTable({super.key, required this.rows, required this.onOpen, this.advocateHeading});
   final List<LiveFavRow> rows;
@@ -606,26 +623,34 @@ class LiveFavTable extends StatelessWidget {
         l.liveColAhead,
         l.liveColEta,
       ],
-      flex: const [0.9, 1.0, 2.0, 1.45, 1.55, 1.3, 1.6],
+      flex: const [0.9, 1.0, 1.7, 1.45, 2.2, 1.2, 1.5],
       rows: [
-        for (final r in rows)
+        for (final g in groupByCourt(rows))
           () {
-            final ahead = r.ahead?.toString() ?? '—';
-            final eta = r.reached ? l.liveEtaNow : (r.etaMinutes == null ? '—' : etaLabel(r.etaMinutes!));
+            final next = g.next;
+            final first = g.items.first;
+            final ahead = next.ahead?.toString() ?? '—';
+            final eta = next.reached ? l.liveEtaNow : (next.etaMinutes == null ? '—' : etaLabel(next.etaMinutes!));
+            final labels = g.itemLabels;
             return BoardRow(
-              key: ValueKey('liveRow-${r.courtNo}-${r.item}-${r.listing?.caseNumber ?? r.listing?.rawCase ?? r.alert?.id}'),
-              onTap: () => onOpen(r),
-              semantics: l.liveRowSemantics(r.priority, r.courtNo, r.item, r.current ?? '—', ahead, eta),
+              key: ValueKey('liveRow-${g.courtNo}-${first.item}-${first.listing?.caseNumber ?? first.listing?.rawCase ?? first.alert?.id}'),
+              onTap: () => onOpen(next),
+              semantics: l.liveRowSemantics(
+                  g.priority, g.courtNo, g.items.map((r) => r.item).join(', '), g.current ?? '—', ahead, eta),
               itemCell: 4,
-              itemKey: Key('liveItem-${r.courtNo}-${r.item}'),
+              itemKey: Key('liveItem-${g.courtNo}-${first.item}'),
+              items: [
+                for (final (i, r) in g.items.indexed)
+                  (text: labels[i], key: Key('liveItem-${r.courtNo}-${r.item}'), onTap: () => onOpen(r), bold: r.reached),
+              ],
               cells: [
-                (text: '${r.priority}', color: boardInk, bold: false),
-                (text: r.courtNo, color: boardBlue, bold: false),
-                (text: r.advocateInitials, color: boardGreen, bold: false),
-                (text: r.current ?? '—', color: r.current == null ? boardInk : boardGreen, bold: false),
-                (text: r.item, color: boardRed, bold: r.reached),
+                (text: '${g.priority}', color: boardInk, bold: false),
+                (text: g.courtNo, color: boardBlue, bold: false),
+                (text: g.advocates, color: boardGreen, bold: false),
+                (text: g.current ?? '—', color: g.current == null ? boardInk : boardGreen, bold: false),
+                (text: labels.join(', '), color: boardRed, bold: first.reached),
                 (text: ahead, color: boardInk, bold: false),
-                (text: eta, color: r.reached ? boardGreen : boardInk, bold: r.reached),
+                (text: eta, color: next.reached ? boardGreen : boardInk, bold: next.reached),
               ],
             );
           }(),
@@ -649,17 +674,56 @@ class _Cell extends StatelessWidget {
         // Long values shrink to fit the cell instead of breaking the table.
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            text,
-            maxLines: 1,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: color,
-              fontSize: 15,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-              letterSpacing: .2,
-            ),
-          ),
+          child: Text(text, maxLines: 1, style: _boardText(context, color, bold)),
         ),
+      ),
+    );
+  }
+}
+
+TextStyle? _boardText(BuildContext context, Color color, bool bold) => Theme.of(context).textTheme.titleSmall?.copyWith(
+  color: color,
+  fontSize: 15,
+  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+  letterSpacing: .2,
+);
+
+/// An item cell with several item numbers ("D-73, 156, 187, 187.1"), wrapping onto more lines as on the
+/// reference display; each number opens its own matter.
+class _ItemsCell extends StatelessWidget {
+  const _ItemsCell(this.items, {required this.color});
+  final List<BoardItem> items;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        runAlignment: WrapAlignment.center,
+        spacing: 4,
+        children: [
+          for (final (i, it) in items.indexed)
+            Semantics(
+              button: true,
+              label: it.text,
+              excludeSemantics: true,
+              child: InkWell(
+                key: it.key,
+                onTap: it.onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  // A number too long for the column shrinks instead of breaking the table.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(i < items.length - 1 ? '${it.text},' : it.text,
+                        maxLines: 1, style: _boardText(context, color, it.bold)),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

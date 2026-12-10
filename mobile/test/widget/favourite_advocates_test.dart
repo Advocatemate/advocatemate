@@ -34,8 +34,9 @@ Future<TestDeps> _depsWithFavourite({bool second = false}) async {
         'stale': false,
         'is_current': true,
         'courts': [
-          {'court_no': '1', 'state': 'in_progress', 'current_item': 'D-52', 'pending_serials': [], 'minutes_per_item': null},
-          {'court_no': '3', 'state': 'in_progress', 'current_item': 'D-40', 'pending_serials': [], 'minutes_per_item': 0.5},
+          // Both courts are past these matters' items 28.1 and 1 but kept them back, so they stay listed.
+          {'court_no': '1', 'state': 'in_progress', 'current_item': 'D-52', 'pending_serials': ['28.1'], 'minutes_per_item': null},
+          {'court_no': '3', 'state': 'in_progress', 'current_item': 'D-40', 'kept_back': '1', 'pending_serials': ['1'], 'minutes_per_item': 0.5},
         ],
       });
   return deps;
@@ -94,15 +95,19 @@ void main() {
     for (final h in ['Pri', 'Ct', 'Adv', 'Curr', 'Item', 'Ahd', 'ETA']) {
       expect(find.text(h), findsWidgets);
     }
-    // One table, by item number across courts and advocates: D-1, D-28.1, D-59 (ADVOCATE ONE), D-70 (TWO).
-    final ys = [
-      for (final k in ['liveItem-3-D-1', 'liveItem-1-D-28.1', 'liveItem-3-D-59', 'liveItem-3-D-70'])
-        _y(tester, find.byKey(Key(k))),
-    ];
-    expect(ys, [...ys]..sort());
-    expect(find.text('A O'), findsNWidgets(3));
-    expect(find.text('A T'), findsOneWidget);
-    // Item 59 in Court 3 with the board at D-40: 18 items ahead, 19 x 0.5 min.
+    // One row per court, courts by their first item across courts and advocates: Court 3 (D-1, 59, 70;
+    // ADVOCATE ONE and TWO), then Court 1 (D-28.1).
+    expect(_y(tester, find.byKey(const Key('liveItem-3-D-1'))) < _y(tester, find.byKey(const Key('liveItem-1-D-28.1'))),
+        isTrue);
+    for (final k in ['liveItem-3-D-1', 'liveItem-3-D-59', 'liveItem-3-D-70', 'liveItem-1-D-28.1']) {
+      expect(find.byKey(Key(k)), findsOneWidget);
+    }
+    expect(find.text('D-1,'), findsOneWidget);
+    expect(find.text('59,'), findsOneWidget);
+    expect(find.text('70'), findsOneWidget);
+    expect(find.text('A O / A T'), findsOneWidget);
+    expect(find.text('A O'), findsOneWidget);
+    // Court 3's row is timed for its next item, 59, with the board at D-40: 18 items ahead, 19 x 0.5 min.
     expect(find.text('18'), findsOneWidget);
     expect(find.text('10m'), findsOneWidget);
 
@@ -134,7 +139,7 @@ void main() {
     expect(_opened(deps, 'c1') || _opened(deps, 'c2'), isFalse);
   });
 
-  testWidgets('Live Office leaves out items the board confirmed completed, and weekly-list matters', (tester) async {
+  testWidgets('Live Office leaves out items the court is done with, and weekly-list matters', (tester) async {
     final deps = await _depsWithFavourite();
     deps.backend.on('GET', '/live-courts', (_) => {
           'fetched_at': DateTime.now().toUtc().toIso8601String(), 'age_seconds': 5, 'stale': false, 'is_current': true,
@@ -149,6 +154,7 @@ void main() {
             {'court_no': '3', 'cases': [
               {'item_no': '1', 'court_no': '3', 'list_type': 'Daily', 'raw_case': 'WP/11111/2026', 'case_number': 'WP/11111/2026', 'case_id': 'c1'},
               {'item_no': '59', 'court_no': '3', 'list_type': 'Daily', 'raw_case': 'CMA/506/2012', 'case_number': 'CMA/506/2012', 'case_id': 'c3'},
+              {'item_no': '20', 'court_no': '3', 'list_type': 'Daily', 'raw_case': 'WP/20/2026', 'case_number': 'WP/20/2026', 'case_id': 'c20'},
             ]},
             {'court_no': '15', 'cases': [
               {'item_no': '4', 'court_no': '15', 'list_type': 'Weekly', 'raw_case': 'WP/9/2020', 'case_number': 'WP/9/2020', 'case_id': 'c9'},
@@ -161,6 +167,7 @@ void main() {
     expect(find.text('OFFICE · 1'), findsOneWidget);
     expect(find.byKey(const Key('liveItem-3-D-59')), findsOneWidget);
     expect(find.byKey(const Key('liveItem-3-D-1')), findsNothing); // completed
+    expect(find.byKey(const Key('liveItem-3-D-20')), findsNothing); // the court is past it and did not keep it back
     expect(find.byKey(const Key('liveItem-15-W-4')), findsNothing); // weekly list: not on the board
   });
 
