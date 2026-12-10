@@ -6,14 +6,7 @@ const trackedListPrefixes = {'D', 'S'};
 
 /// Where the display board is relative to one item.
 class BoardPosition {
-  const BoardPosition({
-    this.current,
-    this.ahead,
-    this.reached = false,
-    this.etaMinutes,
-    this.completed = false,
-    this.passed = false,
-  });
+  const BoardPosition({this.current, this.ahead, this.reached = false, this.etaMinutes, this.completed = false});
 
   /// What the board shows for the court ("D-130", "D-0" when the session has started); null when the
   /// court is not in session or not on the board.
@@ -28,24 +21,10 @@ class BoardPosition {
   /// Estimated minutes until the item, from the court's observed pace; null when not known.
   final int? etaMinutes;
 
-  /// The board confirmed the item completed today (it moved on and did not keep the item back).
+  /// The board confirmed the item completed today: it was seen being heard, then the court moved on and
+  /// did not keep it back. An item the court passed without it being seen stays (as on the reference).
   final bool completed;
-
-  /// The board has moved past the item on its list and does not list it as kept back or pending: the
-  /// court is done with it.
-  final bool passed;
-
-  /// Done with: the board confirmed it completed, or has moved past it without keeping it back.
-  bool get done => completed || passed;
 }
-
-final _itemNumber = RegExp(r'\d+(?:\.\d+)?');
-
-/// Item numbers the board lists as kept back or pending for the court ("9", "10, 15").
-Set<String> keptItems(BoardCourt court) => {
-  for (final s in [court.keptBack ?? '', ...court.pendingSerials])
-    for (final m in _itemNumber.allMatches(s)) m.group(0)!,
-};
 
 BoardPosition boardPosition(BoardCourt? court, String prefix, String itemNo) {
   if (court == null) return const BoardPosition();
@@ -58,7 +37,6 @@ BoardPosition boardPosition(BoardCourt? court, String prefix, String itemNo) {
   }
   int? ahead;
   var reached = false;
-  var behind = false;
   final target = ItemOrder.parse(itemNo);
   final now = current == null ? null : ItemOrder.parse(current);
   final samePrefix = current != null && current.toUpperCase().startsWith('$prefix-');
@@ -70,23 +48,11 @@ BoardPosition boardPosition(BoardCourt? court, String prefix, String itemNo) {
       ahead = target[0] - now[0] - 1;
     } else if (target[0] == now[0] && target[1] > now[1]) {
       ahead = 0; // a sub-item of the item being heard
-    } else {
-      behind = true;
     }
   }
-  // "D-0" (session started, nothing called yet) is not past anything; kept-back numbers are on the list
-  // the court is on now.
-  final passed = behind && court.state == 'in_progress' && !keptItems(court).contains(itemNo.trim());
   final pace = court.minutesPerItem;
   final eta = reached ? 0 : (ahead != null && pace != null ? ((ahead + 1) * pace).round() : null);
-  return BoardPosition(
-    current: current,
-    ahead: ahead,
-    reached: reached,
-    etaMinutes: eta,
-    completed: completed,
-    passed: passed,
-  );
+  return BoardPosition(current: current, ahead: ahead, reached: reached, etaMinutes: eta, completed: completed);
 }
 
 /// One row of the live table: a favourite-advocate matter or a custom alert against the display board.
@@ -152,8 +118,8 @@ List<AdvocateListing> trackedListings(AdvocateCauseList list) =>
     [for (final c in allListings(list)) if (trackedListPrefixes.contains(listPrefix(c.listType))) c];
 
 /// The "Office" table: every favourite advocate's tracked matters in one list, a matter shared by several
-/// favourite advocates shown once (with all their initials), matters the court is done with left out
-/// (confirmed completed, or passed and not kept back), sorted by item number across all courts.
+/// favourite advocates shown once (with all their initials), matters the board confirmed completed left
+/// out, sorted by item number across all courts.
 List<LiveFavRow> officeRows(List<({String name, List<AdvocateListing> listings})> advocates, LiveBoard board) {
   final courts = {for (final c in board.courts) c.courtNo: c};
   final byKey = <String, ({AdvocateListing listing, List<String> names})>{};
@@ -173,7 +139,7 @@ List<LiveFavRow> officeRows(List<({String name, List<AdvocateListing> listings})
     final l = e.listing;
     final prefix = listPrefix(l.listType);
     final pos = boardPosition(courts[l.courtNo], prefix, l.itemNo);
-    if (pos.done) continue;
+    if (pos.completed) continue;
     rows.add(LiveFavRow(
       priority: rows.length + 1,
       courtNo: l.courtNo,
@@ -208,7 +174,7 @@ List<LiveFavRow> alertRows(List<CustomAlert> alerts, LiveBoard board) {
   ];
 }
 
-/// One row of the live table: every item of one court, as on the reference display ("D-73, 156, 187").
+/// One row of an advocate's live table: every item of one court, as on the reference ("D-73, 156, 187").
 /// A court's board shows one current item, so its items share the row's Curr.
 class LiveCourtRow {
   const LiveCourtRow({required this.priority, required this.items});
@@ -226,7 +192,7 @@ class LiveCourtRow {
   LiveFavRow get next => items.firstWhere((r) => r.reached || r.ahead != null, orElse: () => items.first);
 
   /// Every advocate (or alert label) on the court's items, each once.
-  String get advocates {
+  List<String> get advocateNames {
     final names = <String>[];
     for (final r in items) {
       for (final n in r.advocateInitials.split(' / ')) {
@@ -234,8 +200,10 @@ class LiveCourtRow {
       }
     }
     if (names.length > 1) names.remove('—');
-    return names.isEmpty ? '—' : names.join(' / ');
+    return names.isEmpty ? const ['—'] : names;
   }
+
+  String get advocates => advocateNames.join(' / ');
 
   /// The item numbers as the row writes them: the list prefix only where it changes ("D-73", "156", "S-4").
   List<String> get itemLabels => [

@@ -94,7 +94,7 @@ class Settings(BaseSettings):
 
     cause_list_cache_minutes: int = 30
     advocate_lookup_cache_hours: int = 24
-    live_board_poll_seconds: int = 60
+    live_board_poll_seconds: int = 10  # the reference refreshes every 5 s; 60 s missed short hearings
     live_board_stale_seconds: int = 180
     publication_poll_minutes: int = 10
     # Courts the cause-list monitor expects on APHC's upload board: numbers and ranges, e.g. "1-35" or "1-30,33".

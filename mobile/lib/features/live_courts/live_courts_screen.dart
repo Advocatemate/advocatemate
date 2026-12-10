@@ -26,7 +26,7 @@ final liveBoardProvider = FutureProvider.autoDispose<Loaded<LiveBoard>>((ref) =>
 class LiveCourtsScreen extends ConsumerStatefulWidget {
   const LiveCourtsScreen({
     super.key,
-    this.refreshInterval = const Duration(seconds: 45),
+    this.refreshInterval = const Duration(seconds: 10), // the backend reads the court board every 10 s
     this.initialView = LiveView.allCourts,
   });
   final Duration refreshInterval;

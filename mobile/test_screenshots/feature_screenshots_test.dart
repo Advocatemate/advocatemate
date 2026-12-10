@@ -72,7 +72,7 @@ Future<TestDeps> _deps({String theme = 'light'}) async {
               {'item_no': '6', 'court_no': '5', 'list_type': 'Daily', 'raw_case': 'WA/88/2026', 'case_number': 'WA/88/2026',
                 'case_id': 'c9', 'petitioner': 'PETITIONER UPSILON', 'respondent': 'RESPONDENT UPSILON'},
               // Several items in one court: one row, "D-76, 156, 187, 187.1", as on the reference display.
-              for (final item in ['156', '187', '187.1'])
+              for (final item in ['156', '187', '187.1', '209', for (var i = 2; i <= 10; i++) '209.$i', '209.15'])
                 {'item_no': item, 'court_no': '5', 'list_type': 'Daily', 'raw_case': 'WP/$item/2025', 'case_number': 'WP/$item/2025',
                   'case_id': 'c5-$item', 'petitioner': 'PETITIONER PHI', 'respondent': 'RESPONDENT PHI'},
             ]
@@ -182,7 +182,11 @@ void main() {
     await pumpApp(tester, deps, goTo: '/live');
     await tester.tap(find.text('Favourite advocates'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('liveFav-12345')));
+    // The advocate with several items in Court 5: one row per court, as on the reference.
+    final chip = find.byKey(const Key('liveFav-67890'), skipOffstage: false);
+    await tester.dragUntilVisible(chip, find.byKey(const Key('liveOffice')), const Offset(-150, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
     await _shot(tester, '6_live_one_advocate');
   });
 

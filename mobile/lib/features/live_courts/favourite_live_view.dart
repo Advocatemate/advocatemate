@@ -455,7 +455,7 @@ class _AdvocateSection extends StatelessWidget {
     final Widget body = switch (list) {
       AsyncData(:final value) when !value.data.dateOfferedBySource => Text(l.favouriteListNotOffered, style: note),
       AsyncData() when rows.isEmpty => Text(l.favouriteNoMattersToday, style: note),
-      AsyncData() => LiveFavTable(rows: rows, onOpen: (r) => openListingCase(context, r.listing!)),
+      AsyncData() => LiveFavTable(rows: rows, onOpen: (r) => openListingCase(context, r.listing!), byCourt: true),
       AsyncError() => Row(
         children: [
           Expanded(child: Text(l.favouriteListError, style: note)),
@@ -599,13 +599,17 @@ class BoardTable extends StatelessWidget {
   }
 }
 
-/// The live table: Pri | Ct | Adv | Curr | Item | Ahd | ETA, one row per court with all its items
-/// ("D-73, 156, 187"). Tapping an item number opens that item; tapping elsewhere in the row opens the
-/// court's next item.
+/// The live table, as on the reference: Pri | Ct | Adv | Curr | Item | Ahd | ETA with one row per item
+/// (Office, custom alerts), or with [byCourt] Pri | Ct | Curr | Item | Ahd | ETA with one row per court and
+/// all its items ("D-73, 156, 187"; one advocate's table). Tapping an item number opens that item; tapping
+/// elsewhere in the row opens the row's next item.
 class LiveFavTable extends StatelessWidget {
-  const LiveFavTable({super.key, required this.rows, required this.onOpen, this.advocateHeading});
+  const LiveFavTable({super.key, required this.rows, required this.onOpen, this.advocateHeading, this.byCourt = false});
   final List<LiveFavRow> rows;
   final ValueChanged<LiveFavRow> onOpen;
+
+  /// One row per court (one advocate's table, where the Adv column would repeat the advocate).
+  final bool byCourt;
 
   /// Heading of the third column (default "Adv"; "Label" for custom alerts).
   final String? advocateHeading;
@@ -617,15 +621,16 @@ class LiveFavTable extends StatelessWidget {
       heads: [
         l.liveColPriority,
         l.liveColCourt,
-        advocateHeading ?? l.liveColAdvocate,
+        if (!byCourt) advocateHeading ?? l.liveColAdvocate,
         l.liveColCurrent,
         l.liveColItem,
         l.liveColAhead,
         l.liveColEta,
       ],
-      flex: const [0.9, 1.0, 1.7, 1.45, 2.2, 1.2, 1.5],
+      // By court, Item gets the most room: a court's items share its cell, two or three to a line.
+      flex: byCourt ? const [0.8, 0.9, 1.35, 3.0, 1.1, 1.45] : const [0.9, 1.0, 2.0, 1.45, 1.55, 1.3, 1.6],
       rows: [
-        for (final g in groupByCourt(rows))
+        for (final g in byCourt ? groupByCourt(rows) : [for (final r in rows) LiveCourtRow(priority: r.priority, items: [r])])
           () {
             final next = g.next;
             final first = g.items.first;
@@ -637,7 +642,7 @@ class LiveFavTable extends StatelessWidget {
               onTap: () => onOpen(next),
               semantics: l.liveRowSemantics(
                   g.priority, g.courtNo, g.items.map((r) => r.item).join(', '), g.current ?? '—', ahead, eta),
-              itemCell: 4,
+              itemCell: byCourt ? 3 : 4,
               itemKey: Key('liveItem-${g.courtNo}-${first.item}'),
               items: [
                 for (final (i, r) in g.items.indexed)
@@ -646,7 +651,8 @@ class LiveFavTable extends StatelessWidget {
               cells: [
                 (text: '${g.priority}', color: boardInk, bold: false),
                 (text: g.courtNo, color: boardBlue, bold: false),
-                (text: g.advocates, color: boardGreen, bold: false),
+                // Several advocates one under another, so none has to shrink.
+                if (!byCourt) (text: g.advocateNames.join('\n'), color: boardGreen, bold: false),
                 (text: g.current ?? '—', color: g.current == null ? boardInk : boardGreen, bold: false),
                 (text: labels.join(', '), color: boardRed, bold: first.reached),
                 (text: ahead, color: boardInk, bold: false),
@@ -674,19 +680,23 @@ class _Cell extends StatelessWidget {
         // Long values shrink to fit the cell instead of breaking the table.
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(text, maxLines: 1, style: _boardText(context, color, bold)),
+          child: Text(text,
+              maxLines: text.contains('\n') ? null : 1,
+              textAlign: TextAlign.center,
+              style: _boardText(context, color, bold)),
         ),
       ),
     );
   }
 }
 
-TextStyle? _boardText(BuildContext context, Color color, bool bold) => Theme.of(context).textTheme.titleSmall?.copyWith(
-  color: color,
-  fontSize: 15,
-  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-  letterSpacing: .2,
-);
+TextStyle? _boardText(BuildContext context, Color color, bool bold, {double size = 15}) =>
+    Theme.of(context).textTheme.titleSmall?.copyWith(
+      color: color,
+      fontSize: size,
+      fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+      letterSpacing: size < 15 ? 0 : .2,
+    );
 
 /// An item cell with several item numbers ("D-73, 156, 187, 187.1"), wrapping onto more lines as on the
 /// reference display; each number opens its own matter.
@@ -698,11 +708,11 @@ class _ItemsCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
       child: Wrap(
         alignment: WrapAlignment.center,
         runAlignment: WrapAlignment.center,
-        spacing: 4,
+        spacing: 3,
         children: [
           for (final (i, it) in items.indexed)
             Semantics(
@@ -713,12 +723,12 @@ class _ItemsCell extends StatelessWidget {
                 key: it.key,
                 onTap: it.onTap,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 2),
                   // A number too long for the column shrinks instead of breaking the table.
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(i < items.length - 1 ? '${it.text},' : it.text,
-                        maxLines: 1, style: _boardText(context, color, it.bold)),
+                        maxLines: 1, style: _boardText(context, color, it.bold, size: items.length > 3 ? 13.5 : 15)),
                   ),
                 ),
               ),

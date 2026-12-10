@@ -74,7 +74,7 @@ Field meaning taken from the official `displayboard.jsp` renderer:
 | 6 | Coram |
 | 1, 3 | Not rendered by the official page; ignored |
 
-Parser: `parse_display_text`. Polled by Celery beat every `LIVE_BOARD_POLL_SECONDS` (60 s) during court hours
+Parser: `parse_display_text`. Polled by Celery beat every `LIVE_BOARD_POLL_SECONDS` (10 s) during court hours
 (Mon–Sat 09:30–18:00 IST). Snapshots older than `LIVE_BOARD_STALE_SECONDS` (180 s) are returned with
 `stale=true, is_current=false`. Fallback candidates listed in the API document (`displayboard.jsp`,
 `/displayboard`, …) are **not used**: `displayboard.jsp` is only the HTML page that calls `displaytext.jsp`.

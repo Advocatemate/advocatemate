@@ -91,23 +91,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('liveOfficeTable')), findsOneWidget);
     expect(find.text('OFFICE · 4'), findsOneWidget);
-    expect(find.textContaining('Live monitoring active · Refreshes every 45 seconds'), findsOneWidget);
+    expect(find.textContaining('Live monitoring active · Refreshes every 10 seconds'), findsOneWidget);
     for (final h in ['Pri', 'Ct', 'Adv', 'Curr', 'Item', 'Ahd', 'ETA']) {
       expect(find.text(h), findsWidgets);
     }
-    // One row per court, courts by their first item across courts and advocates: Court 3 (D-1, 59, 70;
-    // ADVOCATE ONE and TWO), then Court 1 (D-28.1).
-    expect(_y(tester, find.byKey(const Key('liveItem-3-D-1'))) < _y(tester, find.byKey(const Key('liveItem-1-D-28.1'))),
-        isTrue);
-    for (final k in ['liveItem-3-D-1', 'liveItem-3-D-59', 'liveItem-3-D-70', 'liveItem-1-D-28.1']) {
-      expect(find.byKey(Key(k)), findsOneWidget);
-    }
-    expect(find.text('D-1,'), findsOneWidget);
-    expect(find.text('59,'), findsOneWidget);
-    expect(find.text('70'), findsOneWidget);
-    expect(find.text('A O / A T'), findsOneWidget);
-    expect(find.text('A O'), findsOneWidget);
-    // Court 3's row is timed for its next item, 59, with the board at D-40: 18 items ahead, 19 x 0.5 min.
+    // One row per item, as on the reference's Office: by item number across courts and advocates:
+    // D-1, D-28.1, D-59 (ADVOCATE ONE), D-70 (TWO).
+    final ys = [
+      for (final k in ['liveItem-3-D-1', 'liveItem-1-D-28.1', 'liveItem-3-D-59', 'liveItem-3-D-70'])
+        _y(tester, find.byKey(Key(k))),
+    ];
+    expect(ys, [...ys]..sort());
+    expect(ys.toSet().length, 4);
+    expect(find.text('A O'), findsNWidgets(3));
+    expect(find.text('A T'), findsOneWidget);
+    // Item 59 in Court 3 with the board at D-40: 18 items ahead, 19 x 0.5 min.
     expect(find.text('18'), findsOneWidget);
     expect(find.text('10m'), findsOneWidget);
 
@@ -139,7 +137,35 @@ void main() {
     expect(_opened(deps, 'c1') || _opened(deps, 'c2'), isFalse);
   });
 
-  testWidgets('Live Office leaves out items the court is done with, and weekly-list matters', (tester) async {
+  testWidgets("One advocate's live table: one row per court with its items, no Adv column; items open their case",
+      (tester) async {
+    final deps = await _depsWithFavourite(second: true);
+    await pumpApp(tester, deps, goTo: '/live');
+    await tester.tap(find.text('Favourite advocates'));
+    await tester.pumpAndSettle();
+    final chip = find.byKey(const Key('liveFav-12345'), skipOffstage: false);
+    await tester.dragUntilVisible(chip, find.byKey(const Key('liveOffice')), const Offset(-100, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    final section = find.byKey(const Key('liveFavSection-12345'));
+    expect(section, findsOneWidget);
+    // ADVOCATE ONE: Court 3 (items 1 and 59) in one row, then Court 1 (28.1).
+    expect(find.descendant(of: section, matching: find.text('D-1,')), findsOneWidget);
+    expect(find.descendant(of: section, matching: find.text('59')), findsOneWidget);
+    expect(find.descendant(of: section, matching: find.text('D-28.1')), findsOneWidget);
+    expect(find.descendant(of: section, matching: find.text('Adv')), findsNothing);
+    expect(_y(tester, find.byKey(const Key('liveItem-3-D-1'))), _y(tester, find.byKey(const Key('liveItem-3-D-59'))));
+    expect(_y(tester, find.byKey(const Key('liveItem-3-D-1'))) < _y(tester, find.byKey(const Key('liveItem-1-D-28.1'))),
+        isTrue);
+    await tester.ensureVisible(find.byKey(const Key('liveItem-3-D-59')));
+    await tester.tap(find.byKey(const Key('liveItem-3-D-59')));
+    await tester.pumpAndSettle();
+    expect(_opened(deps, 'c3'), isTrue);
+    expect(_opened(deps, 'c1'), isFalse);
+  });
+
+  testWidgets('Live Office leaves out items the board confirmed completed, and weekly-list matters', (tester) async {
     final deps = await _depsWithFavourite();
     deps.backend.on('GET', '/live-courts', (_) => {
           'fetched_at': DateTime.now().toUtc().toIso8601String(), 'age_seconds': 5, 'stale': false, 'is_current': true,
@@ -164,10 +190,11 @@ void main() {
     await pumpApp(tester, deps, goTo: '/live');
     await tester.tap(find.text('Favourite advocates'));
     await tester.pumpAndSettle();
-    expect(find.text('OFFICE · 1'), findsOneWidget);
+    expect(find.text('OFFICE · 2'), findsOneWidget);
     expect(find.byKey(const Key('liveItem-3-D-59')), findsOneWidget);
     expect(find.byKey(const Key('liveItem-3-D-1')), findsNothing); // completed
-    expect(find.byKey(const Key('liveItem-3-D-20')), findsNothing); // the court is past it and did not keep it back
+    // The court is past 20 without having shown it being heard: not confirmed completed, so it stays.
+    expect(find.byKey(const Key('liveItem-3-D-20')), findsOneWidget);
     expect(find.byKey(const Key('liveItem-15-W-4')), findsNothing); // weekly list: not on the board
   });
 
