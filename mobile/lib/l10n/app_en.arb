@@ -184,6 +184,8 @@
   "signedInAsGoogle": "Signed in with Google as {email}",
   "verifyAndContinue": "Verify and continue",
   "useDifferentAccount": "Use a different Google account",
+  "continueWithoutAdvocateCode": "Continue without Advocate Code",
+  "continueWithoutAdvocateCodeNote": "You can add your code later by signing in again. Your own cause list needs the code.",
   "switchGoogleAccount": "Switch Google account",
   "googleAccount": "Google account",
   "identityRegistryVerified": "Verified against the advocate registry",

@@ -9,7 +9,7 @@ from app.core import rate_limit
 from app.core.errors import AppError
 from app.db.session import get_db
 from app.models import VerifiedMobile
-from app.schemas import GoogleLinkIn, GoogleSignInIn, GoogleSignInOut, MeOut, ProfileUpdateIn, RefreshIn, TokenOut
+from app.schemas import GoogleGuestIn, GoogleLinkIn, GoogleSignInIn, GoogleSignInOut, MeOut, ProfileUpdateIn, RefreshIn, TokenOut
 from app.services import audit, google_auth
 from app.services import auth as auth_service
 
@@ -30,6 +30,13 @@ def google_sign_in(body: GoogleSignInIn, request: Request, db: Session = Depends
 def google_link(body: GoogleLinkIn, request: Request, db: Session = Depends(get_db)):
     return google_auth.link_advocate(db, body.link_token, body.advocate_code, device_label=body.device_label,
                                      user_agent=request.headers.get("user-agent"), ip=client_ip(request))
+
+
+@router.post("/google/guest", response_model=GoogleSignInOut, response_model_exclude_none=True,
+             summary="Or: continue without an advocate code (signed in with Google only)")
+def google_guest(body: GoogleGuestIn, request: Request, db: Session = Depends(get_db)):
+    return google_auth.continue_without_code(db, body.link_token, device_label=body.device_label,
+                                             user_agent=request.headers.get("user-agent"), ip=client_ip(request))
 
 
 def _retired():
@@ -75,7 +82,7 @@ def me_payload(db: Session, current: CurrentUser) -> dict:
         "advocate_name": p.source_name if p else None,
         "display_name": p.display_name if p else None,
         "email": p.email if p else None,
-        "google_email": p.google_email if p else None,
+        "google_email": p.google_email if p else current.user.google_email,
         "identity_verification": p.identity_verification if p else None,
         "verification_method": p.verification_method if p else None,
         "linked_at": p.linked_at if p else None,

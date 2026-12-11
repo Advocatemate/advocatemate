@@ -419,6 +419,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useDifferentAccount => 'Use a different Google account';
 
   @override
+  String get continueWithoutAdvocateCode => 'Continue without Advocate Code';
+
+  @override
+  String get continueWithoutAdvocateCodeNote =>
+      'You can add your code later by signing in again. Your own cause list needs the code.';
+
+  @override
   String get switchGoogleAccount => 'Switch Google account';
 
   @override

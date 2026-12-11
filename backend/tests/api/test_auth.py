@@ -316,3 +316,60 @@ def test_database_enforces_one_to_one_links(client, engine):
             db.add(u)
             db.flush()
             db.add(AdvocateProfile(user_id=u.id, advocate_code="12345", source_name="x", google_sub="other-sub"))
+
+
+# ------------------------------------------------------------------ Continue without Advocate code
+GUEST = "/api/v1/auth/google/guest"
+
+
+def test_continue_without_code_signs_in_with_google_only(client, engine):
+    r = client.post(GUEST, json={"link_token": link_token(client, "sub-guest", "Guest.User@example.com")})
+    assert r.status_code == 200 and r.json()["status"] == "signed_in", r.text
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    me = client.get("/api/v1/auth/me", headers=h).json()
+    assert me["advocate_code"] is None and me["google_email"] == "guest.user@example.com"
+    # Works for features that need no code of one's own, and the refresh token keeps working.
+    assert client.post("/api/v1/favourites/advocates", headers=h, json={"advocate_code": "12345"}).status_code in (200, 201)
+    assert client.post("/api/v1/auth/refresh", json={"refresh_token": r.json()["refresh_token"]}).status_code == 200
+    with engine.connect() as c:
+        assert c.execute(select(func.count()).select_from(AdvocateProfile)).scalar() == 0
+        assert c.execute(select(func.count()).select_from(User)).scalar() == 1
+
+
+def test_continue_without_code_same_google_account_is_one_user_and_keeps_it_when_linking(client, engine):
+    first = client.post(GUEST, json={"link_token": link_token(client, "sub-g2", "adv.one@example.com")}).json()
+    h = {"Authorization": f"Bearer {first['access_token']}"}
+    client.post("/api/v1/favourites/advocates", headers=h, json={"advocate_code": "67890"})
+    # Signing in again still offers the code page (not linked yet) and continuing again is the same user.
+    again = client.post(GUEST, json={"link_token": link_token(client, "sub-g2", "adv.one@example.com")})
+    assert again.status_code == 200
+    with engine.connect() as c:
+        assert c.execute(select(func.count()).select_from(User)).scalar() == 1
+    # Later the code is linked: the same user (favourites stay), now with the advocate profile.
+    r = step2(client, link_token(client, "sub-g2", "adv.one@example.com"), "12345")
+    assert r.status_code == 200 and r.json()["status"] == "signed_in"
+    me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {r.json()['access_token']}"}).json()
+    assert me["advocate_code"] == "12345"
+    with engine.connect() as c:
+        assert c.execute(select(func.count()).select_from(User)).scalar() == 1
+        assert c.execute(select(func.count()).select_from(FavouriteAdvocate)).scalar() == 1
+
+
+def test_continue_without_code_needs_a_valid_unused_link_token(client):
+    r = client.post(GUEST, json={"link_token": "x" * 30})
+    assert r.status_code == 401 and r.json()["error"]["code"] == "link_token_invalid"
+    token = link_token(client, "sub-g3", "g3@example.com")
+    assert client.post(GUEST, json={"link_token": token}).status_code == 200
+    r = client.post(GUEST, json={"link_token": token})
+    assert r.status_code == 401 and r.json()["error"]["code"] == "link_token_used"
+
+
+def test_linked_meanwhile_continuing_without_code_uses_the_advocate_account(client, engine):
+    early = link_token(client, "sub-g4", "adv.one@example.com")  # e.g. code page left open on another phone
+    assert step2(client, link_token(client, "sub-g4", "adv.one@example.com"), "12345").status_code == 200
+    r = client.post(GUEST, json={"link_token": early})
+    assert r.status_code == 200
+    me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {r.json()['access_token']}"}).json()
+    assert me["advocate_code"] == "12345"
+    with engine.connect() as c:
+        assert c.execute(select(func.count()).select_from(User)).scalar() == 1

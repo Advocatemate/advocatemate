@@ -17,6 +17,10 @@ class User(UUIDPk, Timestamps, Base):
     preferred_language: Mapped[str] = mapped_column(String(8), default="en", nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set only for someone who chose "Continue without Advocate code" after Google sign-in: the
+    # server-verified Google account (stable `sub`) of a user with no advocate profile.
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
+    google_email: Mapped[str | None] = mapped_column(String(320))
 
     profile: Mapped[AdvocateProfile | None] = relationship(
         back_populates="user", uselist=False, foreign_keys="AdvocateProfile.user_id"

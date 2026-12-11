@@ -84,7 +84,7 @@ def refresh(db: Session, refresh_token: str) -> dict:
     if user is None or user.status != "active" or user.deleted_at is not None:
         raise Unauthorized("Account is not active", code="account_inactive")
     profile = db.scalar(select(AdvocateProfile).where(AdvocateProfile.user_id == user.id))
-    google_auth.assert_access_allowed(db, profile, session_id=session.id)
+    google_auth.assert_access_allowed(db, profile, user=user, session_id=session.id)
     row.used_at = utcnow()
     session.last_seen_at = utcnow()
     return _issue_tokens(db, user, session)

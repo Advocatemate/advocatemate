@@ -43,6 +43,30 @@ void main() {
     expect(deps.tokens.tokens?.accessToken, 'acc-12345');
   });
 
+  testWidgets('Continue without Advocate Code: signed in with Google only; the code can be added later',
+      (tester) async {
+    final deps = await makeDeps();
+    final c = await pumpApp(tester, deps);
+    await tester.tap(find.byKey(const Key('googleSignInButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue without Advocate Code'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('continueWithoutCodeButton')));
+    await tester.pumpAndSettle();
+    final s = c.read(sessionProvider);
+    expect(s, isA<SessionSignedIn>());
+    expect((s as SessionSignedIn).me.advocateCode, isNull);
+    expect(find.text('Welcome, adv.one@example.com'), findsOneWidget);
+    expect(deps.tokens.tokens?.accessToken, startsWith('acc-guest-'));
+
+    // Next time, the code page is offered again and linking the code works as usual.
+    routerOf(c).go('/more');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    await googleThenCode(tester, '12345');
+    expect(find.text('Welcome, ADVOCATE ONE'), findsOneWidget);
+  });
+
   testWidgets('Scenario B: already linked Google account goes straight to the dashboard', (tester) async {
     final deps = await makeDeps();
     final c = await pumpApp(tester, deps);

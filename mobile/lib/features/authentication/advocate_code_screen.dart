@@ -20,6 +20,7 @@ class AdvocateCodeScreen extends ConsumerStatefulWidget {
 class _AdvocateCodeScreenState extends ConsumerState<AdvocateCodeScreen> {
   final _code = TextEditingController();
   bool _busy = false;
+  bool _skipping = false;
   String? _error;
 
   @override
@@ -41,6 +42,20 @@ class _AdvocateCodeScreenState extends ConsumerState<AdvocateCodeScreen> {
       if (mounted) setState(() => _error = authErrorMessage(context, e));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _continueWithoutCode() async {
+    setState(() {
+      _skipping = true;
+      _error = null;
+    });
+    try {
+      await ref.read(sessionProvider.notifier).continueWithoutCode();
+    } catch (e) {
+      if (mounted) setState(() => _error = authErrorMessage(context, e));
+    } finally {
+      if (mounted) setState(() => _skipping = false);
     }
   }
 
@@ -98,13 +113,28 @@ class _AdvocateCodeScreenState extends ConsumerState<AdvocateCodeScreen> {
           const SizedBox(height: AppSpacing.lg),
           PrimaryButton(
             key: const Key('verifyAdvocateButton'),
-            onPressed: _verify,
+            onPressed: _skipping ? null : _verify,
             busy: _busy,
             label: l.verifyAndContinue,
           ),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton(
+            key: const Key('continueWithoutCodeButton'),
+            onPressed: _busy || _skipping ? null : _continueWithoutCode,
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            child: _skipping
+                ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(l.continueWithoutAdvocateCode),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l.continueWithoutAdvocateCodeNote,
+            textAlign: TextAlign.center,
+            style: t.textTheme.bodySmall?.copyWith(color: tk.textTertiary),
+          ),
           const SizedBox(height: AppSpacing.sm),
           TextButton.icon(
-            onPressed: _busy ? null : () => ref.read(sessionProvider.notifier).useDifferentAccount(),
+            onPressed: _busy || _skipping ? null : () => ref.read(sessionProvider.notifier).useDifferentAccount(),
             icon: const Icon(AppIcons.switchAccount, size: AppIcons.sizeSm),
             label: Text(l.useDifferentAccount),
           ),

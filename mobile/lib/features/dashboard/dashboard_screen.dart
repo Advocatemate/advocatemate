@@ -55,7 +55,7 @@ class DashboardScreen extends ConsumerWidget {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              _Hero(name: me?.displayName ?? me?.advocateName ?? '', code: code, unread: unread, today: today),
+              _Hero(name: me?.displayName ?? me?.advocateName ?? me?.googleEmail ?? '', code: code, unread: unread, today: today),
               Padding(
                 padding: EdgeInsets.fromLTRB(g, AppSpacing.md, g, AppSpacing.xl),
                 child: Column(

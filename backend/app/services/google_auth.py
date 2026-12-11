@@ -11,6 +11,9 @@ Step 2  POST /auth/google/link   link token + advocate code, checked in one lock
         C invalid code . F Google account linked elsewhere . G not eligible . (no registered email)
         D email mismatch . E advocate linked to another Google account
         A all good -> link + session
+Or      POST /auth/google/guest  link token only ("Continue without Advocate code"): a session for
+        the Google account with no advocate profile. Everything that needs no code of one's own
+        works; linking a code later (step 2) keeps this same user, so favourites stay.
 """
 
 from __future__ import annotations
@@ -91,8 +94,11 @@ def _read_link_token(db: Session, token: str) -> tuple[GoogleIdentity, str]:
 
 
 # ------------------------------------------------------------------ eligibility
-def assert_access_allowed(db: Session, profile: AdvocateProfile | None, *, session_id: uuid.UUID | None = None) -> None:
+def assert_access_allowed(db: Session, profile: AdvocateProfile | None, *, user: User | None = None,
+                          session_id: uuid.UUID | None = None) -> None:
     """Called on refresh and on every authenticated request."""
+    if profile is None and user is not None and user.google_sub:
+        return  # signed in with Google, continued without an advocate code
     if profile is None or not profile.google_sub:
         # e.g. a profile from the retired mobile-OTP login: must sign in with Google.
         if session_id:
@@ -127,6 +133,8 @@ def sign_in_with_google(db: Session, id_token: str, *, device_label: str | None,
         audit.record(db, "login_google", actor=user.id, ip=ip, advocate_code=profile.advocate_code)
         return {"status": "signed_in", **tokens}
 
+    # Not linked yet (also someone who earlier continued without a code): ask for the code again,
+    # with "Continue without Advocate code" still offered.
     link_token, ttl = _issue_link_token(identity)
     audit.record(db, "google_verified_needs_advocate_code", ip=ip)
     return {"status": "advocate_code_required", "link_token": link_token, "link_expires_in": ttl,
@@ -185,12 +193,15 @@ def link_advocate(db: Session, link_token: str, advocate_code: str, *, device_la
             if db.get(Advocate, code) is None:  # public directory row needed by the FK; never overwritten
                 db.add(Advocate(advocate_code=code, name=entry.full_name, source="advocate_registry", fetched_at=now))
             if profile is None:
-                user = User(role="advocate", status="active")
-                db.add(user)
-                db.flush()
+                # Someone who continued without a code keeps their account (favourites, alerts).
+                user = db.scalar(select(User).where(User.google_sub == identity.sub))
+                if user is None:
+                    user = User(role="advocate", status="active")
+                    db.add(user)
+                    db.flush()
+                    db.add(NotificationPreference(user_id=user.id))
                 profile = AdvocateProfile(user_id=user.id, advocate_code=code, source_name=entry.full_name)
                 db.add(profile)
-                db.add(NotificationPreference(user_id=user.id))
             else:
                 user = db.get(User, profile.user_id)
                 if not profile.google_sub:
@@ -216,4 +227,37 @@ def link_advocate(db: Session, link_token: str, advocate_code: str, *, device_la
     tokens = issue_session(db, user, device_label=device_label, user_agent=user_agent)
     outcome("linked")
     audit.record(db, "account_linked_google", actor=user.id, target_type="advocate", target_id=code, ip=ip)
+    return {"status": "signed_in", **tokens}
+
+
+# ------------------------------------------------------------------ or: no advocate code
+def continue_without_code(db: Session, link_token: str, *, device_label: str | None, user_agent: str | None,
+                          ip: str | None) -> dict:
+    identity, jti = _read_link_token(db, link_token)
+    rate_limit.hit(f"google-guest:{identity.sub}", 10, 3600)
+
+    linked = db.scalar(select(AdvocateProfile).where(AdvocateProfile.google_sub == identity.sub))
+    if linked is not None:  # linked meanwhile (another device): use that account, with its checks
+        user = db.get(User, linked.user_id)
+        assert_access_allowed(db, linked)
+    else:
+        user = db.scalar(select(User).where(User.google_sub == identity.sub).with_for_update())
+        if user is None:
+            try:
+                with db.begin_nested():
+                    user = User(role="advocate", status="active", google_sub=identity.sub)
+                    db.add(user)
+                    db.flush()
+                    db.add(NotificationPreference(user_id=user.id))
+                    db.flush()
+            except IntegrityError:  # the same Google account, twice at once (savepoint rolled back)
+                user = db.scalar(select(User).where(User.google_sub == identity.sub))
+        if user is not None:
+            user.google_email = identity.email  # informational; identity is the stable `sub`
+    if user is None or user.status != "active" or user.deleted_at is not None:
+        raise Unauthorized("Account is not active", code="account_inactive")
+    user.last_login_at = utcnow()
+    sources.cache_put(db, f"auth:used_link:{jti}", {"used": True}, get_settings().google_link_token_minutes * 60 + 60)
+    tokens = issue_session(db, user, device_label=device_label, user_agent=user_agent)
+    audit.record(db, "login_google_without_advocate_code", actor=user.id, ip=ip)
     return {"status": "signed_in", **tokens}

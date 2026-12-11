@@ -46,6 +46,10 @@ class AuthRepository {
       _handle(await _api.post('/auth/google/link',
           data: {'link_token': linkToken, 'advocate_code': advocateCode, 'device_label': deviceLabel}));
 
+  /// Or: continue with the Google account only, without an advocate code.
+  Future<GoogleStepResult> continueWithoutCode(String linkToken, {String? deviceLabel}) async =>
+      _handle(await _api.post('/auth/google/guest', data: {'link_token': linkToken, 'device_label': deviceLabel}));
+
   Future<bool> hasTokens() async => (await _tokens.read()) != null;
 
   Future<Me> me() async {

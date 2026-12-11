@@ -65,7 +65,7 @@ def get_current_user(
     # otherwise this session is revoked and the app must sign in again.
     from app.services.google_auth import assert_access_allowed
 
-    assert_access_allowed(db, profile, session_id=session_id)
+    assert_access_allowed(db, profile, user=user, session_id=session_id)
     session.last_seen_at = utcnow()
     rate_limit.hit(f"user:{user.id}", get_settings().rate_limit_per_minute, 60)
     return CurrentUser(user=user, session_id=session_id, profile=profile)

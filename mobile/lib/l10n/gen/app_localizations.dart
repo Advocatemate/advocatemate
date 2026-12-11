@@ -848,6 +848,18 @@ abstract class AppLocalizations {
   /// **'Use a different Google account'**
   String get useDifferentAccount;
 
+  /// No description provided for @continueWithoutAdvocateCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without Advocate Code'**
+  String get continueWithoutAdvocateCode;
+
+  /// No description provided for @continueWithoutAdvocateCodeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add your code later by signing in again. Your own cause list needs the code.'**
+  String get continueWithoutAdvocateCodeNote;
+
   /// No description provided for @switchGoogleAccount.
   ///
   /// In en, this message translates to:

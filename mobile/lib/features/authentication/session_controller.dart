@@ -89,6 +89,19 @@ class SessionController extends Notifier<SessionState> {
     if (r.isSignedIn) state = SessionSignedIn(await _repo.me());
   }
 
+  /// Or: "Continue without Advocate Code" - signed in with Google only; the code can be added
+  /// later by signing in again.
+  Future<void> continueWithoutCode() async {
+    final s = state;
+    if (s is! SessionNeedsAdvocateCode) return;
+    if (s.isExpired) {
+      await useDifferentAccount(reason: 'link_expired');
+      throw ApiException(code: 'link_token_expired', message: 'Google sign-in expired', statusCode: 401);
+    }
+    final r = await _repo.continueWithoutCode(s.linkToken, deviceLabel: 'mobile app');
+    if (r.isSignedIn) state = SessionSignedIn(await _repo.me());
+  }
+
   /// Back to the Google account picker (also used by "Switch Google account").
   Future<void> useDifferentAccount({String? reason}) async {
     if (state is SessionSignedIn) {

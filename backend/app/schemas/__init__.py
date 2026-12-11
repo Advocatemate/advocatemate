@@ -24,6 +24,11 @@ class GoogleLinkIn(_In):
     device_label: str | None = Field(default=None, max_length=120)
 
 
+class GoogleGuestIn(_In):
+    link_token: str = Field(min_length=20, max_length=4096)
+    device_label: str | None = Field(default=None, max_length=120)
+
+
 class GoogleSignInOut(BaseModel):
     status: Literal["signed_in", "advocate_code_required"]
     # signed_in

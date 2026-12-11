@@ -126,6 +126,15 @@ void main() {
     });
   }
 
+  testWidgets('advocate code page', (tester) async {
+    final deps = await makeDeps();
+    await pumpApp(tester, deps);
+    await tester.tap(find.byKey(const Key('googleSignInButton')));
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _shot(tester, '9_advocate_code_page');
+  });
+
   testWidgets('monitoring card', (tester) async {
     final deps = await _deps();
     deps.backend.on('GET', '/cause-list/status', (_) => {

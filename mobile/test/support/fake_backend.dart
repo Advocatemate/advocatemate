@@ -73,8 +73,10 @@ FakeBackend standardBackend() {
   };
   final linkedSubToCode = <String, String>{};
   String? currentCode;
+  String? guestEmail; // signed in with "Continue without Advocate Code"
   Map<String, Object?> signedIn(String code) {
     currentCode = code;
+    guestEmail = null;
     return {'status': 'signed_in', 'access_token': 'acc-$code', 'refresh_token': 'ref-token-ref-token-$code',
       'expires_in': 900, 'session_id': 's-$code', 'token_type': 'bearer'};
   }
@@ -110,7 +112,21 @@ FakeBackend standardBackend() {
     linkedSubToCode[sub] = code;
     return signedIn(code);
   });
+  b.on('POST', '/auth/google/guest', (r) {
+    final parts = ((r.data as Map)['link_token'] as String).split(':');
+    final sub = parts[1], email = parts[2];
+    final code = linkedSubToCode[sub];
+    if (code != null) return signedIn(code); // linked meanwhile
+    guestEmail = email;
+    currentCode = null;
+    return {'status': 'signed_in', 'access_token': 'acc-guest-$sub', 'refresh_token': 'ref-token-ref-token-guest',
+      'expires_in': 900, 'session_id': 's-guest', 'token_type': 'bearer'};
+  });
   b.on('GET', '/auth/me', (_) {
+    if (guestEmail != null) {
+      return {'user_id': 'u-guest', 'role': 'advocate', 'preferred_language': 'en', 'google_email': guestEmail,
+        'created_at': '2026-11-18T10:00:00Z'};
+    }
     final code = currentCode ?? '12345';
     final entry = registry[code]!;
     return {

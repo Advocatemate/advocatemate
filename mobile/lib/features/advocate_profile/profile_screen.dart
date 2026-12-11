@@ -45,7 +45,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final me = ref.watch(currentMeProvider);
     if (me == null) return const Scaffold(body: SizedBox.shrink());
     final verified = me.identityVerification == 'registry_verified';
-    final name = me.displayName ?? me.advocateName ?? '';
+    final name = me.displayName ?? me.advocateName ?? me.googleEmail ?? '';
     return Scaffold(
       appBar: AppBar(title: Text(l.profile)),
       body: ListView(

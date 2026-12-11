@@ -125,6 +125,8 @@
   "signedInAsGoogle": "{email} గా Google తో సైన్ ఇన్ అయ్యారు",
   "verifyAndContinue": "ధృవీకరించి కొనసాగించండి",
   "useDifferentAccount": "వేరే Google ఖాతాను ఉపయోగించండి",
+  "continueWithoutAdvocateCode": "న్యాయవాది కోడ్ లేకుండా కొనసాగించండి",
+  "continueWithoutAdvocateCodeNote": "మళ్లీ సైన్ ఇన్ చేసి కోడ్‌ను తర్వాత జోడించవచ్చు. మీ స్వంత కాజ్ లిస్ట్‌కు కోడ్ అవసరం.",
   "switchGoogleAccount": "Google ఖాతా మార్చండి",
   "googleAccount": "Google ఖాతా",
   "identityRegistryVerified": "న్యాయవాదుల రిజిస్ట్రీతో ధృవీకరించబడింది",

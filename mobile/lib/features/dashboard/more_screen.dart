@@ -15,7 +15,7 @@ class MoreScreen extends ConsumerWidget {
     final l = context.l10n;
     final t = Theme.of(context);
     final me = ref.watch(currentMeProvider);
-    final name = me?.displayName ?? me?.advocateName ?? '';
+    final name = me?.displayName ?? me?.advocateName ?? me?.googleEmail ?? '';
     MenuRow row(IconData i, String label, String route) =>
         MenuRow(icon: i, label: label, onTap: () => openInApp(GoRouter.of(context), route));
     return Scaffold(

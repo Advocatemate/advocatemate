@@ -420,6 +420,14 @@ class AppLocalizationsTe extends AppLocalizations {
   String get useDifferentAccount => 'వేరే Google ఖాతాను ఉపయోగించండి';
 
   @override
+  String get continueWithoutAdvocateCode =>
+      'న్యాయవాది కోడ్ లేకుండా కొనసాగించండి';
+
+  @override
+  String get continueWithoutAdvocateCodeNote =>
+      'మళ్లీ సైన్ ఇన్ చేసి కోడ్‌ను తర్వాత జోడించవచ్చు. మీ స్వంత కాజ్ లిస్ట్‌కు కోడ్ అవసరం.';
+
+  @override
   String get switchGoogleAccount => 'Google ఖాతా మార్చండి';
 
   @override
