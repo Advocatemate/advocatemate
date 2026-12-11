@@ -13,7 +13,11 @@ Google account and its own test code.
 
 ## 2. Server and Google sign-in (developer)
 
-Code 99002 is free on the live server (checked 11 Dec 2026). 99001 is the tester code.
+**Done 11 Dec 2026:** code 99002 "Google Play reviewer" was added on the live server for the
+owner's chosen reviewer Gmail (already a Google sign-in test user). No other code changed.
+99001 is the tester code. The server image has no `scripts` folder, so the import was run as
+inline Python calling `app.services.registry.import_rows(..., keep_missing=True)` through
+`docker compose exec -T api python -`.
 
 Registry row, added on the live server with `--keep-missing` so no other code changes:
 
