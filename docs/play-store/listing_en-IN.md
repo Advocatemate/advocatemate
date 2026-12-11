@@ -36,7 +36,7 @@ SIGN-IN
 AdvocateMate is for registered advocates. Sign in with the Google account registered for your APHC advocate code; your identity is checked against the advocate registry.
 
 IMPORTANT
-AdvocateMate is an independent app. It is not an official court service and is not affiliated with, endorsed by or connected to the High Court of Andhra Pradesh. Court information is taken from publicly available sources and can be delayed or incomplete. Always verify against the official cause list and the court display before relying on it.
+AdvocateMate is an independent app. It is not an official court service and is not affiliated with, endorsed by or connected to the High Court of Andhra Pradesh. Court information is taken from publicly available sources, chiefly the High Court of Andhra Pradesh website (https://aphc.gov.in), and can be delayed or incomplete. Always verify against the official cause list and the court display before relying on it.
 
 ## Graphics
 - App icon: app-icon-512.png (512 x 512, PNG with alpha)
