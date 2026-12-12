@@ -177,3 +177,30 @@ def test_publication_notice_uses_the_updates_channel(client, user_headers, push)
         notifications.publication_changes(db, date(2026, 12, 4), [("1", None, "UPLOADED")])
     m = next(m for m in push.sent if m["title"] == "Cause list published")
     assert m["channel"] == notifications.UPDATES_CHANNEL and m["tag"] is None
+
+
+def test_same_new_token_sent_twice_at_once_is_one_device_not_an_error(client, monkeypatch):
+    """The app can send its push sign-up twice at the same moment; the second must not fail."""
+    from sqlalchemy.orm import Session
+
+    headers = auth(login(client))
+    token = "race-token-" + "x" * 40
+    # Play the race: the other request inserted the row just after this one looked and found none.
+    real_scalar = Session.scalar
+    state = {"first": True}
+
+    def scalar(self, stmt, *a, **kw):
+        if state["first"] and "device_tokens" in str(stmt):
+            state["first"] = False
+            r0 = client.post("/api/v1/devices", headers=headers, json={"token": token, "platform": "android"})
+            assert r0.status_code == 201, r0.text
+            return None
+        return real_scalar(self, stmt, *a, **kw)
+
+    monkeypatch.setattr(Session, "scalar", scalar)
+    r = client.post("/api/v1/devices", headers=headers, json={"token": token, "platform": "android", "locale": "en"})
+    monkeypatch.undo()
+    assert r.status_code == 201, r.text
+    with db_session() as db:
+        rows = db.scalars(select(DeviceToken).where(DeviceToken.token == token)).all()
+        assert len(rows) == 1 and rows[0].locale == "en" and str(rows[0].id) == r.json()["id"]

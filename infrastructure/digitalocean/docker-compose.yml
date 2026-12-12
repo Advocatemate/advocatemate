@@ -51,18 +51,21 @@ services:
   worker-enrichment:
     <<: *backend
     command: ["worker-enrichment"]
+    healthcheck: { disable: true }   # the image's check is the API's (port 8000); this runs no web server
     depends_on:
       api: { condition: service_healthy }
 
   worker-sync:
     <<: *backend
     command: ["worker-sync"]
+    healthcheck: { disable: true }   # the image's check is the API's (port 8000); this runs no web server
     depends_on:
       api: { condition: service_healthy }
 
   beat:                       # exactly one instance
     <<: *backend
     command: ["beat"]
+    healthcheck: { disable: true }   # the image's check is the API's (port 8000); this runs no web server
     depends_on:
       api: { condition: service_healthy }
 

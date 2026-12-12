@@ -149,8 +149,13 @@ def delete_fav_case(fav_id: uuid.UUID, current: CurrentUser = Depends(get_curren
 def register_device(body: DeviceIn, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
     dev = db.scalar(select(DeviceToken).where(DeviceToken.token == body.token))
     if dev is None:
-        dev = DeviceToken(user_id=current.id, token=body.token, platform=body.platform)
-        db.add(dev)
+        try:
+            with db.begin_nested():
+                dev = DeviceToken(user_id=current.id, token=body.token, platform=body.platform)
+                db.add(dev)
+                db.flush()
+        except IntegrityError:  # the app sent the same new token twice at once: use the row the other made
+            dev = db.scalar(select(DeviceToken).where(DeviceToken.token == body.token))
     dev.user_id = current.id  # a token moves with the device's current login
     dev.platform, dev.app_version, dev.locale = body.platform, body.app_version, body.locale
     dev.last_seen_at, dev.revoked_at = utcnow(), None
