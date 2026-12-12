@@ -373,6 +373,10 @@ void main() {
     expect(routerOf(c).state.uri.path, '/pdf');
     expect(routerOf(c).state.uri.queryParameters, containsPair('advocate', '12345'));
     expect(routerOf(c).state.uri.queryParameters, containsPair('kind', 'office'));
+    // titled as the advocate's cause list, not "Weekly list PDF"
+    await tester.pump(const Duration(milliseconds: 600)); // page transition
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Cause List PDF')), findsOneWidget);
+    expect(find.text('Weekly list PDF'), findsNothing);
     routerOf(c).go('/my-list');
     await tester.pumpAndSettle();
 
@@ -406,6 +410,8 @@ void main() {
     await tester.tap(find.byKey(const Key('toolDownload')));
     await tester.pump();
     expect(routerOf(c).state.uri.toString(), '/pdf?kind=weekly');
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Weekly list PDF')), findsOneWidget);
   });
 
   testWidgets('Home: pending courts are the court numbers only', (tester) async {

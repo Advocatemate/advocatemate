@@ -135,6 +135,7 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
     final title = switch (widget.request.kind) {
       'summary' => l.caseSummaryPdf,
       'court' => '${l.officialPdf} · ${l.court(widget.request.courtNo ?? '')}',
+      'office' => widget.request.advocateCode == null ? l.officePdf : l.causeListPdf,
       _ => l.weeklyPdf,
     };
     return Scaffold(
