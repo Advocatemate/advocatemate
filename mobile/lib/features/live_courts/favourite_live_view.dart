@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,18 +8,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
 import '../../core/loaded.dart';
+import '../../shared/hearing_date.dart';
 import '../../shared/models/models.dart';
 import '../../shared/personal_repository.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../favourites/favourites_screen.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
+import 'current_item_sheet.dart';
 import 'favourite_live.dart';
 
-/// Today's custom alerts (the user's own watches on court items).
-final customAlertsProvider = FutureProvider.autoDispose<List<CustomAlert>>(
-  (ref) => ref.watch(personalRepositoryProvider).customAlerts(Fmt.isoDate(DateTime.now())),
-);
+/// The user's custom alerts (their own watches on court items) for the hearing date; loading until the
+/// hearing date is known.
+final customAlertsProvider = FutureProvider.autoDispose<List<CustomAlert>>((ref) async {
+  final date = ref.watch(hearingDateProvider);
+  if (date == null) return Completer<List<CustomAlert>>().future;
+  return ref.watch(personalRepositoryProvider).customAlerts(date);
+});
 
 /// Opens the case behind a listing: by its case id, else by its case number; says so when neither is known.
 void openListingCase(BuildContext context, AdvocateListing listing) {
@@ -28,7 +35,7 @@ void openListingCase(BuildContext context, AdvocateListing listing) {
   openCase(context, caseId: listing.caseId, caseNumber: listing.caseNumber);
 }
 
-/// "Add Custom Alert": court, exact item number and an optional label for today's hearing.
+/// "Add Custom Alert": court, exact item number and an optional label for the hearing date.
 /// Returns true when an alert was saved.
 Future<bool> showCustomAlertDialog(BuildContext context, WidgetRef ref, {List<String> courts = const []}) async {
   final saved = await showDialog<bool>(context: context, builder: (_) => _CustomAlertDialog(courts: courts));
@@ -79,7 +86,12 @@ class _CustomAlertDialogState extends ConsumerState<_CustomAlertDialog> {
       _error = null;
     });
     try {
-      await ref.read(personalRepositoryProvider).addCustomAlert(courtNo: court, itemNo: item, label: _label.text.trim());
+      await ref.read(personalRepositoryProvider).addCustomAlert(
+        courtNo: court,
+        itemNo: item,
+        label: _label.text.trim(),
+        listDate: ref.read(hearingDateProvider),
+      );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -103,7 +115,8 @@ class _CustomAlertDialogState extends ConsumerState<_CustomAlertDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.hearingDate(Fmt.displayDate(DateTime.now(), locale: context.localeName)), style: t.textTheme.bodySmall),
+            Text(l.hearingDate(Fmt.displayDate(ref.watch(hearingDateProvider) ?? DateTime.now(), locale: context.localeName)),
+                key: const Key('customAlertHearingDate'), style: t.textTheme.bodySmall),
             const SizedBox(height: AppSpacing.md),
             if (widget.courts.isNotEmpty)
               DropdownButtonFormField<String>(
@@ -192,7 +205,7 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
     final l = context.l10n;
     final t = Theme.of(context);
     final tk = context.tokens;
-    final today = Fmt.isoDate(DateTime.now());
+    final today = ref.watch(hearingDateProvider) ?? Fmt.isoDate(DateTime.now()); // the hearing date
     final board = widget.board.data;
     final favs = ref.watch(favouriteAdvocatesProvider);
     final alerts = ref.watch(customAlertsProvider);
@@ -240,6 +253,7 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
             rows: alertRows(alertList, board),
             onOpen: (r) => _alertSheet(context, r),
             advocateHeading: l.liveColLabel,
+            onCurrent: (c) => _showCurrent(context, board, c),
           ),
         ),
         _ => const Padding(padding: EdgeInsets.all(AppSpacing.xl), child: Center(child: AppLoader())),
@@ -252,7 +266,7 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
       body = EmptyState(
         message: l.liveNoFavouriteAdvocates,
         icon: AppIcons.advocates,
-        action: FilledButton.tonal(onPressed: () => context.go('/saved'), child: Text(l.addFavouriteAdvocates)),
+        action: FilledButton.tonal(onPressed: () => context.push('/saved?tab=advocates'), child: Text(l.addFavouriteAdvocates)),
       );
     } else if (filter == _office) {
       final loading = sections.any((s) => s.list.isLoading && !s.list.hasValue);
@@ -269,7 +283,11 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
           children: [
             if (loading) const Padding(padding: EdgeInsets.only(bottom: AppSpacing.sm), child: LinearProgressIndicator()),
             if (office.isNotEmpty)
-              LiveFavTable(rows: office, onOpen: (r) => openListingCase(context, r.listing!))
+              LiveFavTable(
+                rows: office,
+                onOpen: (r) => openListingCase(context, r.listing!),
+                onCurrent: (c) => _showCurrent(context, board, c),
+              )
             else if (!loading)
               Text(l.officeNoMattersToday, style: note),
             for (final w in waiting)
@@ -291,6 +309,7 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
           code: s.fav.advocateCode,
           list: s.list,
           rows: liveRows(tracked(list), board, advocateName: nameOf(s.fav, list)),
+          onCurrent: (c) => _showCurrent(context, board, c),
           onRetry: () => ref.invalidate(advocateCauseListProvider((code: s.fav.advocateCode, date: today))),
         ),
       );
@@ -319,6 +338,20 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
             autoRefresh: widget.autoRefresh,
           ),
         ),
+        // As on the reference: today (IST) has no accepted publication (a weekend or holiday), so the rows
+        // are the next hearing date's matters and nothing is live yet.
+        if (ref.watch(todayPublishedProvider) == false)
+          Padding(
+            padding: AppLayout.page(context, top: AppSpacing.sm),
+            child: InfoBanner(
+              key: const Key('liveWaitingPublication'),
+              color: AppColors.muted,
+              icon: AppIcons.clock,
+              margin: EdgeInsets.zero,
+              bold: false,
+              text: l.liveWaitingPublication,
+            ),
+          ),
         body,
         Padding(
           padding: AppLayout.page(context, top: AppSpacing.md, bottom: AppSpacing.xl),
@@ -331,6 +364,11 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
 
   List<String> _courts(LiveBoard board) => liveCourtNumbers(board);
 
+  void _showCurrent(BuildContext context, LiveBoard board, String courtNo) {
+    final c = board.courts.where((c) => c.courtNo == courtNo).firstOrNull;
+    showCurrentItemSheet(context, c ?? BoardCourt(courtNo: courtNo, state: 'not_in_session'));
+  }
+
   Future<void> _alertSheet(BuildContext context, LiveFavRow r) async {
     final l = context.l10n;
     final a = r.alert!;
@@ -340,16 +378,51 @@ class _FavouriteLiveViewState extends ConsumerState<FavouriteLiveView> {
       // Over the whole app: Live is a bottom-bar tab, and the bar would otherwise cover the sheet's button.
       useRootNavigator: true,
       showDragHandle: true,
+      isScrollControlled: true, // the alert's case details can be long
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(l.customAlertDetails, style: t.textTheme.labelLarge?.copyWith(color: context.tokens.goldText)),
+              const SizedBox(height: 2),
               Text('${l.court(a.courtNo)} · ${l.itemNo(r.item)}', style: t.textTheme.titleLarge),
               if (a.label != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(a.label!, style: t.textTheme.bodyLarge)),
+              if (a.bench != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(a.bench!, style: t.textTheme.bodySmall?.copyWith(color: context.tokens.textSecondary)),
+                ),
               const SizedBox(height: AppSpacing.md),
+              if (a.cases.isEmpty)
+                Text(l.customAlertCasesUnavailable, key: const Key('customAlertNoCases'), style: t.textTheme.bodyMedium)
+              else
+                for (final c in a.cases)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: CaseCard(
+                      key: Key('customAlertCase-${c.caseNumber ?? c.itemNo}'),
+                      itemNo: c.itemNo,
+                      caseNumber: c.caseNumber ?? '—',
+                      petitioner: c.petitioner,
+                      respondent: c.respondent,
+                      subtitle: [
+                        if (c.trackedAdvocates.isNotEmpty) l.trackedAdvocatesLabel(c.trackedAdvocates.join(', ')),
+                        ?c.stage,
+                        ?c.district,
+                      ].join(' · '),
+                      advocates: [...c.petitionerAdvocates, ...c.respondentAdvocates],
+                      onTap: c.caseId == null && c.caseNumber == null
+                          ? null
+                          : () {
+                              Navigator.pop(ctx, false);
+                              openCase(context, caseId: c.caseId, caseNumber: c.caseNumber);
+                            },
+                    ),
+                  ),
+              const SizedBox(height: AppSpacing.sm),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -438,12 +511,14 @@ class _AdvocateSection extends StatelessWidget {
     required this.list,
     required this.rows,
     required this.onRetry,
+    this.onCurrent,
   });
   final String name;
   final String code;
   final AsyncValue<Loaded<AdvocateCauseList>> list;
   final List<LiveFavRow> rows;
   final VoidCallback onRetry;
+  final ValueChanged<String>? onCurrent;
 
   @override
   Widget build(BuildContext context) {
@@ -455,7 +530,12 @@ class _AdvocateSection extends StatelessWidget {
     final Widget body = switch (list) {
       AsyncData(:final value) when !value.data.dateOfferedBySource => Text(l.favouriteListNotOffered, style: note),
       AsyncData() when rows.isEmpty => Text(l.favouriteNoMattersToday, style: note),
-      AsyncData() => LiveFavTable(rows: rows, onOpen: (r) => openListingCase(context, r.listing!), byCourt: true),
+      AsyncData() => LiveFavTable(
+        rows: rows,
+        onOpen: (r) => openListingCase(context, r.listing!),
+        byCourt: true,
+        onCurrent: onCurrent,
+      ),
       AsyncError() => Row(
         children: [
           Expanded(child: Text(l.favouriteListError, style: note)),
@@ -516,6 +596,8 @@ class BoardRow {
     this.itemCell,
     this.itemKey,
     this.items,
+    this.currentCell,
+    this.onCurrent,
   });
   final LocalKey key;
   final List<BoardCell> cells;
@@ -524,6 +606,10 @@ class BoardRow {
   final int? itemCell;
   final Key? itemKey;
   final List<BoardItem>? items;
+
+  /// The Curr column; tapping it calls [onCurrent] (what the court is hearing now) instead of [onTap].
+  final int? currentCell;
+  final VoidCallback? onCurrent;
 }
 
 /// Court-display-board table (dark header, pale yellow rows, black rules), shared by the live views.
@@ -563,6 +649,17 @@ class BoardTable extends StatelessWidget {
                       for (final (i, cell) in r.cells.indexed)
                         if (i == r.itemCell && r.items != null && r.items!.length > 1)
                           _ItemsCell(r.items!, color: cell.color)
+                        else if (i == r.currentCell && r.onCurrent != null)
+                          Semantics(
+                            button: true,
+                            label: '${context.l10n.liveColCurrent} ${cell.text}',
+                            excludeSemantics: true,
+                            child: InkWell(
+                              key: ValueKey<Object>(('curr', r.key)), // found in tests as ('curr', the row's key)
+                              onTap: r.onCurrent,
+                              child: _Cell(cell.text, color: cell.color, bold: cell.bold),
+                            ),
+                          )
                         else if (i == r.itemCell)
                           Semantics(
                             button: true,
@@ -604,9 +701,19 @@ class BoardTable extends StatelessWidget {
 /// all its items ("D-73, 156, 187"; one advocate's table). Tapping an item number opens that item; tapping
 /// elsewhere in the row opens the row's next item.
 class LiveFavTable extends StatelessWidget {
-  const LiveFavTable({super.key, required this.rows, required this.onOpen, this.advocateHeading, this.byCourt = false});
+  const LiveFavTable({
+    super.key,
+    required this.rows,
+    required this.onOpen,
+    this.advocateHeading,
+    this.byCourt = false,
+    this.onCurrent,
+  });
   final List<LiveFavRow> rows;
   final ValueChanged<LiveFavRow> onOpen;
+
+  /// Tapping a row's Curr: what that court is hearing now (by court number).
+  final ValueChanged<String>? onCurrent;
 
   /// One row per court (one advocate's table, where the Adv column would repeat the advocate).
   final bool byCourt;
@@ -643,6 +750,8 @@ class LiveFavTable extends StatelessWidget {
               semantics: l.liveRowSemantics(
                   g.priority, g.courtNo, g.items.map((r) => r.item).join(', '), g.current ?? '—', ahead, eta),
               itemCell: byCourt ? 3 : 4,
+              currentCell: byCourt ? 2 : 3,
+              onCurrent: onCurrent == null ? null : () => onCurrent!(g.courtNo),
               itemKey: Key('liveItem-${g.courtNo}-${first.item}'),
               items: [
                 for (final (i, r) in g.items.indexed)

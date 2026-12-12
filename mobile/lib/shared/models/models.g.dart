@@ -114,12 +114,30 @@ _AdvocateCourtGroup _$AdvocateCourtGroupFromJson(Map<String, dynamic> json) =>
               ?.map((e) => AdvocateListing.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
+      bench: json['bench'] as String?,
+      judges:
+          (json['judges'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      sittingNotes:
+          (json['sitting_notes'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      sittingTime: json['sitting_time'] as String?,
+      proceedingMode: json['proceeding_mode'] as String?,
     );
 
 Map<String, dynamic> _$AdvocateCourtGroupToJson(_AdvocateCourtGroup instance) =>
     <String, dynamic>{
       'court_no': instance.courtNo,
       'cases': instance.cases.map((e) => e.toJson()).toList(),
+      'bench': ?instance.bench,
+      'judges': instance.judges,
+      'sitting_notes': instance.sittingNotes,
+      'sitting_time': ?instance.sittingTime,
+      'proceeding_mode': ?instance.proceedingMode,
     };
 
 _AdvocateCauseList _$AdvocateCauseListFromJson(Map<String, dynamic> json) =>
@@ -730,6 +748,13 @@ _CustomAlert _$CustomAlertFromJson(Map<String, dynamic> json) => _CustomAlert(
   itemNo: json['item_no'] as String,
   label: json['label'] as String?,
   createdAt: json['created_at'] as String,
+  cases:
+      (json['cases'] as List<dynamic>?)
+          ?.map((e) => CustomAlertCase.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  bench: json['bench'] as String?,
+  causeListSynced: json['cause_list_synced'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$CustomAlertToJson(_CustomAlert instance) =>
@@ -741,6 +766,49 @@ Map<String, dynamic> _$CustomAlertToJson(_CustomAlert instance) =>
       'item_no': instance.itemNo,
       'label': ?instance.label,
       'created_at': instance.createdAt,
+      'cases': instance.cases.map((e) => e.toJson()).toList(),
+      'bench': ?instance.bench,
+      'cause_list_synced': instance.causeListSynced,
+    };
+
+_CustomAlertCase _$CustomAlertCaseFromJson(Map<String, dynamic> json) =>
+    _CustomAlertCase(
+      itemNo: json['item_no'] as String,
+      caseId: json['case_id'] as String?,
+      caseNumber: json['case_number'] as String?,
+      petitioner: json['petitioner'] as String?,
+      respondent: json['respondent'] as String?,
+      petitionerAdvocates:
+          (json['petitioner_advocates'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      respondentAdvocates:
+          (json['respondent_advocates'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      stage: json['stage'] as String?,
+      district: json['district'] as String?,
+      trackedAdvocates:
+          (json['tracked_advocates'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+    );
+
+Map<String, dynamic> _$CustomAlertCaseToJson(_CustomAlertCase instance) =>
+    <String, dynamic>{
+      'item_no': instance.itemNo,
+      'case_id': ?instance.caseId,
+      'case_number': ?instance.caseNumber,
+      'petitioner': ?instance.petitioner,
+      'respondent': ?instance.respondent,
+      'petitioner_advocates': instance.petitionerAdvocates,
+      'respondent_advocates': instance.respondentAdvocates,
+      'stage': ?instance.stage,
+      'district': ?instance.district,
+      'tracked_advocates': instance.trackedAdvocates,
     };
 
 _AppNotification _$AppNotificationFromJson(Map<String, dynamic> json) =>

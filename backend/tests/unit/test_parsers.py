@@ -129,3 +129,15 @@ def test_advocate_cause_list_rows():
     rows = lx.parse_advocate_cause_list(fixture_text("lexika/advocate_list.html"))
     assert [(r.item_no, r.court_no) for r in rows] == [("1", "3"), ("28.1", "1"), ("59", "18")]
     assert rows[2].matter.main_case.slash == "CMA/506/2012" and rows[2].matter.application.slash == "IA/1/2026"
+
+
+def test_division_bench_keeps_both_judges_once():
+    page = fixture_text("hcdbs/court_list.html").replace(
+        "<th colspan=\"6\"> THE HONOURABLE SMT JUSTICE SAMPLE JUDGE </th>",
+        "<th colspan=\"6\"> THE HONOURABLE SMT JUSTICE SAMPLE JUDGE </th></tr><tr>"
+        "<th colspan=\"6\"> THE HONOURABLE SRI JUSTICE SECOND JUDGE </th>",
+    )
+    parsed = ap.parse_court_cause_list(page)
+    # the second section repeats both judges; they are recorded once
+    assert parsed.bench == "THE HONOURABLE SMT JUSTICE SAMPLE JUDGE AND THE HONOURABLE SRI JUSTICE SECOND JUDGE"
+    assert [i.item_no for i in parsed.items] == ["1", "2", "59", "59.1"]

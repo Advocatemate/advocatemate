@@ -58,7 +58,9 @@ def _status(board: dict | None, prefix: str, item_no: str, today: bool) -> tuple
     return now, "1 item ahead" if ahead == 1 else f"{ahead} items ahead"
 
 
-def build(db: Session, user_id: uuid.UUID, list_date: date | None = None) -> dict:
+def build(db: Session, user_id: uuid.UUID, list_date: date | None = None, advocate_code: str | None = None) -> dict:
+    """The office report; with ``advocate_code``, one advocate's matters only (their "Cause List PDF"), and
+    no custom alerts."""
     d = list_date or court_date()
     is_today = d == court_date()
     board_courts: dict[str, dict] = {}
@@ -74,17 +76,19 @@ def build(db: Session, user_id: uuid.UUID, list_date: date | None = None) -> dic
 
     matters: dict[tuple, dict] = {}
     advocates_out = []
-    for fav in db.scalars(select(FavouriteAdvocate).where(FavouriteAdvocate.user_id == user_id)
-                          .order_by(FavouriteAdvocate.created_at)):
-        adv = db.get(Advocate, fav.advocate_code)
-        name = (adv.name if adv else None) or fav.advocate_code
+    codes = [advocate_code] if advocate_code else [
+        f.advocate_code for f in db.scalars(select(FavouriteAdvocate).where(FavouriteAdvocate.user_id == user_id)
+                                            .order_by(FavouriteAdvocate.created_at))]
+    for code in codes:
+        adv = db.get(Advocate, code)
+        name = (adv.name if adv else None) or code
         try:
-            listing = advocates.advocate_cause_list(db, fav.advocate_code, d)
+            listing = advocates.advocate_cause_list(db, code, d)
         except AppError as e:
-            advocates_out.append({"code": fav.advocate_code, "name": name, "matters": None, "note": e.message})
+            advocates_out.append({"code": code, "name": name, "matters": None, "note": e.message})
             continue
         if not listing["date_offered_by_source"]:
-            advocates_out.append({"code": fav.advocate_code, "name": name, "matters": None,
+            advocates_out.append({"code": code, "name": name, "matters": None,
                                   "note": "Official cause list not yet available for this date."})
             continue
         count = 0
@@ -103,7 +107,7 @@ def build(db: Session, user_id: uuid.UUID, list_date: date | None = None) -> dic
                 })
                 if name not in m["advocates"]:
                     m["advocates"].append(name)
-        advocates_out.append({"code": fav.advocate_code, "name": name, "matters": count, "note": None})
+        advocates_out.append({"code": code, "name": name, "matters": count, "note": None})
 
     rows = sorted(matters.values(), key=lambda m: (_item_key(m["item_no"]), _court_key(m["court_no"]),
                                                    m["case_number"] or ""))
@@ -111,10 +115,11 @@ def build(db: Session, user_id: uuid.UUID, list_date: date | None = None) -> dic
         m["board_now"], m["status"] = _status(board_courts.get(m["court_no"]), m["list_prefix"], m["item_no"],
                                               is_today)
     alerts = []
-    for a in custom_alerts.list_alerts(db, user_id, d):
+    for a in ([] if advocate_code else custom_alerts.list_alerts(db, user_id, d)):
         now, status = _status(board_courts.get(a["court_no"]), a["list_prefix"], a["item_no"], is_today)
         alerts.append({**a, "board_now": now, "status": status})
     return {"list_date": d, "matters": rows, "advocates": advocates_out, "alerts": alerts,
+            "advocate": advocates_out[0]["name"] if advocate_code and advocates_out else None,
             "board_note": board_note, "courts": len({m["court_no"] for m in rows})}
 
 
@@ -163,7 +168,9 @@ def render(report: dict) -> bytes:
     doc = SimpleDocTemplate(buf, pagesize=page, leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm,
                             bottomMargin=16 * mm, title=f"Office report {d.isoformat()} (AdvocateMate generated)")
     story = [
-        Paragraph(f"<font color='#0B1F3A'><b>Office Report - {d.strftime('%d %B %Y')}</b></font>", styles["Title"]),
+        Paragraph(f"<font color='#0B1F3A'><b>"
+                  f"{('Cause List - ' + esc(report['advocate'])) if report.get('advocate') else 'Office Report'}"
+                  f" - {d.strftime('%d %B %Y')}</b></font>", styles["Title"]),
         Paragraph(f"<font color='#B00020'><b>{GENERATED_DISCLAIMER}</b></font>", small),
         Paragraph(f"Generated {generated}. {len(report['matters'])} tracked matter(s) in {report['courts']} "
                   f"court(s) for {len(report['advocates'])} favourite advocate(s); "
@@ -210,9 +217,12 @@ def render(report: dict) -> bytes:
     return buf.getvalue()
 
 
-def office_pdf(db: Session, user_id: uuid.UUID, list_date: date | None = None) -> PdfDocument:
+def office_pdf(db: Session, user_id: uuid.UUID, list_date: date | None = None,
+               advocate_code: str | None = None) -> PdfDocument:
     from app.services.pdfs import _save
 
-    report = build(db, user_id, list_date)
-    return _save(db, kind="office_report_generated", cache_key=f"office:{user_id}:{report['list_date'].isoformat()}",
+    report = build(db, user_id, list_date, advocate_code)
+    scope = f":{advocate_code}" if advocate_code else ""
+    return _save(db, kind="office_report_generated",
+                 cache_key=f"office:{user_id}{scope}:{report['list_date'].isoformat()}",
                  content=render(report), official=False, ttl=timedelta(minutes=10), list_date=report["list_date"])

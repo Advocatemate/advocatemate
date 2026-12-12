@@ -171,6 +171,21 @@ class CustomAlertIn(_In):
     list_date: date | None = None  # hearing date; default today
 
 
+class CustomAlertCase(BaseModel):
+    """A case listed at the alert's court and item on its date."""
+
+    item_no: str
+    case_id: str | None = None
+    case_number: str | None = None
+    petitioner: str | None = None
+    respondent: str | None = None
+    petitioner_advocates: list[str] = []
+    respondent_advocates: list[str] = []
+    stage: str | None = None
+    district: str | None = None
+    tracked_advocates: list[str] = []  # the user's own / favourite advocates the source lists on it
+
+
 class CustomAlertOut(BaseModel):
     id: str
     list_date: date
@@ -179,3 +194,6 @@ class CustomAlertOut(BaseModel):
     item_no: str
     label: str | None
     created_at: datetime
+    cases: list[CustomAlertCase] = []
+    bench: str | None = None
+    cause_list_synced: bool = False

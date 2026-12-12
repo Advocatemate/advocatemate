@@ -18,9 +18,8 @@ class HomeShell extends StatelessWidget {
         onSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
         items: [
           (AppIcons.home, l.navHome),
-          (AppIcons.myList, l.navMyCauseList),
           (AppIcons.search, l.navSearch),
-          (AppIcons.saved, l.navFavourites),
+          (AppIcons.myList, l.navCauseList),
           (AppIcons.liveDot, l.navLive),
           (AppIcons.more, l.navMore),
         ],

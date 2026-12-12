@@ -8,6 +8,7 @@ otherwise notifications are recorded with delivery_status="skipped".
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from datetime import date
 
@@ -198,17 +199,56 @@ def publication_changes(db: Session, list_date: date, changes: list[tuple[str, s
     return count
 
 
-def favourite_advocate_listed(db: Session, advocate_code: str, list_date: date, total: int) -> int:
-    if total <= 0:
+def _name_key(name: str | None) -> str:
+    return " ".join(re.sub(r"[^A-Z0-9]+", " ", (name or "").upper()).split())
+
+
+def advocate_side(name: str | None, matter: dict) -> str | None:
+    """"Petitioner" / "Respondent" when the advocate's name appears on exactly one side of the matter in the
+    court's printed list; None when the list is not synced or the name is on both or neither side."""
+    key = _name_key(name)
+    if not key:
+        return None
+
+    def on(names) -> bool:
+        return any(key == (n := _name_key(x)) or (len(key) > 5 and key in n) for x in names or [])
+
+    pet, res = on(matter.get("petitioner_advocates")), on(matter.get("respondent_advocates"))
+    if pet != res:
+        return "Petitioner" if pet else "Respondent"
+    return None
+
+
+def new_matters_found(db: Session, advocate_code: str, list_date: date, listing: dict) -> int:
+    """"New matter found for <advocate>": one notice per listed matter, to users who follow the advocate
+    (favourite) or whose own code it is. The body reads "Court 29 • Item 91 • CC/1234/2014 • Petitioner •
+    2026-12-14 • INTERLOCUTORY"; side and stage are left out when the court's list is not synced yet.
+
+    A matter is notified once per user, even when several of the user's advocates appear on it."""
+    fav = set(db.scalars(select(FavouriteAdvocate.user_id).where(FavouriteAdvocate.advocate_code == advocate_code)))
+    own = set(db.scalars(select(AdvocateProfile.user_id).where(AdvocateProfile.advocate_code == advocate_code)))
+    if not (fav or own):
         return 0
+    name = listing.get("advocate_name") or advocate_code
     count = 0
-    for fav in db.scalars(select(FavouriteAdvocate).where(FavouriteAdvocate.advocate_code == advocate_code)):
-        if notify(db, fav.user_id, category="favourite_advocate",
-                  title="Favourite advocate listed",
-                  body=f"Advocate {advocate_code} has {total} listed matter(s) on {list_date.strftime('%d-%m-%Y')}.",
-                  dedupe_key=f"favadv:{advocate_code}:{list_date.isoformat()}:{total}",
-                  deep_link=f"advocatemate://cause-list/advocate/{advocate_code}?date={list_date.isoformat()}"):
-            count += 1
+    for group in listing.get("courts", []):
+        court = group["court_no"]
+        for m in group.get("cases", []):
+            number = m.get("case_number") or m.get("raw_case")
+            if not number:
+                continue
+            body = " • ".join(p for p in (f"Court {court}", f"Item {m.get('item_no')}", number,
+                                          advocate_side(name, m), list_date.isoformat(), m.get("stage")) if p)
+            prefix = _list_prefix(m.get("list_type"))
+            key = f"newmatter:{list_date.isoformat()}:{prefix}-{court}-{m.get('item_no')}:{number}"
+            link = (f"advocatemate://cases/{m['case_id']}" if m.get("case_id")
+                    else f"advocatemate://cause-list/advocate/{advocate_code}?date={list_date.isoformat()}")
+            for user_id in sorted(own | fav, key=str):
+                if notify(db, user_id, category="case_update" if user_id in own else "favourite_advocate",
+                          title=f"New matter found for {name}", body=body, dedupe_key=key, deep_link=link,
+                          data={"advocate_code": advocate_code, "court_no": court, "item_no": m.get("item_no"),
+                                "case_number": number, "list_date": list_date.isoformat()}):
+                    count += 1
     return count
 
 

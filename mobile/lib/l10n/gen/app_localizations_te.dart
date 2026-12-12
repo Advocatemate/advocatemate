@@ -845,11 +845,11 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get customAlertsHint =>
-      'బోర్డు 5 అంశాల లోపు, 2 అంశాల లోపు ఉన్నప్పుడు మరియు అంశానికి చేరినప్పుడు మీకు తెలియజేస్తాము. అలర్ట్ తొలగించడానికి వరుసను నొక్కండి.';
+      'బోర్డు 10, 5, 3, 2 అంశాల లోపు ఉన్నప్పుడు మరియు అంశానికి చేరినప్పుడు మీకు తెలియజేస్తాము. కేసు వివరాల కోసం లేదా అలర్ట్ తొలగించడానికి వరుసను నొక్కండి.';
 
   @override
   String get customAlertSheetNote =>
-      'నోటిఫికేషన్‌లు APHC డిస్‌ప్లే బోర్డు నుండి వస్తాయి: 5 అంశాల లోపు, 2 అంశాల లోపు, మరియు ఈ అంశానికి చేరినప్పుడు.';
+      'నోటిఫికేషన్‌లు APHC డిస్‌ప్లే బోర్డు నుండి, ప్రధాన అంశ సంఖ్య ప్రకారం వస్తాయి: 10, 5, 3, 2 అంశాల లోపు, మరియు ఈ అంశానికి చేరినప్పుడు.';
 
   @override
   String get deleteAlert => 'అలర్ట్ తొలగించండి';
@@ -976,4 +976,306 @@ class AppLocalizationsTe extends AppLocalizations {
   String linkOpenFailed(String url) {
     return 'పేజీని తెరవలేకపోయాం. మీ బ్రౌజర్‌లో $url తెరవండి.';
   }
+
+  @override
+  String get navCauseList => 'కాజ్ లిస్ట్';
+
+  @override
+  String get savedAndFavourites => 'ఇష్టమైనవి & సేవ్ చేసిన కేసులు';
+
+  @override
+  String trackedMattersOn(int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ట్రాక్ చేసిన కేసులు ఉన్నాయి',
+      one: '1 ట్రాక్ చేసిన కేసు ఉంది',
+      zero: 'ట్రాక్ చేసిన కేసులు లేవు',
+    );
+    return '$date కోసం మీకు $_temp0.';
+  }
+
+  @override
+  String get monPendingCourtsNone =>
+      'కూర్చునే ప్రతి కోర్టు తన కాజ్ లిస్ట్‌ను అప్‌లోడ్ చేసింది.';
+
+  @override
+  String advMattersAcross(int matters, int publications) {
+    String _temp0 = intl.Intl.pluralLogic(
+      publications,
+      locale: localeName,
+      other: '$publications ప్రచురణలలో',
+      one: '1 ప్రచురణలో',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      matters,
+      locale: localeName,
+      other: '$matters కేసులు',
+      one: '1 కేసు',
+    );
+    return '$_temp0 $_temp1';
+  }
+
+  @override
+  String get catDaily => 'రోజువారీ';
+
+  @override
+  String get catWeekly => 'వారపు';
+
+  @override
+  String get catSupplementary => 'అనుబంధ';
+
+  @override
+  String get catPassedOver => 'దాటిపోయినవి';
+
+  @override
+  String categoryCount(String category, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count కేసులు',
+      one: '1 కేసు',
+    );
+    return '$category · $_temp0';
+  }
+
+  @override
+  String mattersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count కేసులు',
+      one: '1 కేసు',
+      zero: 'కేసులు లేవు',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String courtsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count కోర్టులు',
+      one: '1 కోర్టు',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String courtEarliestItem(String court, String item) {
+    return '$court · మొదటి అంశం $item';
+  }
+
+  @override
+  String get singleBench => 'సింగిల్ బెంచ్';
+
+  @override
+  String get divisionBench => 'డివిజన్ బెంచ్';
+
+  @override
+  String get benchNotPublished => 'ఈ తేదీకి బెంచ్ ఇంకా ప్రచురించలేదు.';
+
+  @override
+  String get currentItemLabel => 'ప్రస్తుత అంశం';
+
+  @override
+  String get unavailable => 'అందుబాటులో లేదు';
+
+  @override
+  String get matchedMatters => 'సరిపోలిన కేసులు';
+
+  @override
+  String get earliestListedItem => 'మొదటి జాబితా అంశం';
+
+  @override
+  String listLabel(String list) {
+    return '$list కాజ్ లిస్ట్';
+  }
+
+  @override
+  String advNoMattersOn(String date) {
+    return '$date న ఈ న్యాయవాదికి కేసులు జాబితాలో లేవు.';
+  }
+
+  @override
+  String get courtCauseListPdf => 'కోర్టు కాజ్ లిస్ట్ PDF';
+
+  @override
+  String get causeListTools => 'కాజ్ లిస్ట్ సాధనాలు';
+
+  @override
+  String get causeListSelectAdvocate =>
+      'వారి కాజ్ లిస్ట్ మాత్రమే చూడటానికి న్యాయవాదిని ఎంచుకోండి';
+
+  @override
+  String get myListChip => 'నా జాబితా';
+
+  @override
+  String liveNowInCourt(String court) {
+    return 'ఇప్పుడు కోర్టు $courtలో';
+  }
+
+  @override
+  String liveBoardShowing(String item) {
+    return 'బోర్డు $item చూపుతోంది';
+  }
+
+  @override
+  String get liveNoCurrentItem =>
+      'డిస్‌ప్లే బోర్డు ప్రస్తుతం ఈ కోర్టుకు అంశాన్ని చూపడం లేదు.';
+
+  @override
+  String liveCurrentNotInList(String item) {
+    return 'ఈ కోర్టు మరియు తేదీకి సమకాలీకరించిన కాజ్ లిస్ట్‌లో అంశం $item లేదు.';
+  }
+
+  @override
+  String get customAlertDetails => 'కస్టమ్ అలర్ట్ వివరాలు';
+
+  @override
+  String get customAlertCasesUnavailable =>
+      'కస్టమ్ అలర్ట్ కేసు సమాచారం అందుబాటులో లేదు. ఈ తేదీకి కోర్టు కాజ్ లిస్ట్ ఇంకా సమకాలీకరించలేదు.';
+
+  @override
+  String trackedAdvocatesLabel(String names) {
+    return 'ట్రాక్ చేసిన న్యాయవాది: $names';
+  }
+
+  @override
+  String get favouriteAdvocateDetails => 'ఇష్టమైన న్యాయవాది వివరాలు';
+
+  @override
+  String get causeListPdf => 'కాజ్ లిస్ట్ PDF';
+
+  @override
+  String get viewCauseList => 'కాజ్ లిస్ట్ చూడండి';
+
+  @override
+  String firstCourtItem(String court, String item) {
+    return 'మొదట: $court · అంశం $item';
+  }
+
+  @override
+  String get advanceCauseList => 'అడ్వాన్స్ కాజ్ లిస్ట్';
+
+  @override
+  String get downloadCauseList => 'కాజ్ లిస్ట్ డౌన్‌లోడ్';
+
+  @override
+  String get toolWeeklyHint => 'ఈ వారం సరిపోలిన కేసులను చూడండి.';
+
+  @override
+  String get toolAdvanceHint =>
+      'AP హైకోర్టు అడ్వాన్స్‌డ్ కాజ్ లిస్ట్ శోధనను తెరవండి.';
+
+  @override
+  String get toolDownloadHint => 'AP హైకోర్టు వారపు PDF డౌన్‌లోడ్ చేయండి.';
+
+  @override
+  String get liveWaitingPublication =>
+      'నేటి (IST) విచారణ తేదీకి ఆమోదించిన అధికారిక ప్రచురణ కోసం వేచి ఉంది';
+
+  @override
+  String monPendingAmongObserved(int count) {
+    return 'గమనించిన వాటిలో పెండింగ్ ($count)';
+  }
+
+  @override
+  String earliestItemLine(String item) {
+    return 'మొదటి అంశం $item';
+  }
+
+  @override
+  String get tabCases => 'కేసులు';
+
+  @override
+  String get tabSittingNote => 'సిట్టింగ్ నోట్';
+
+  @override
+  String get tabCourtInfo => 'కోర్టు సమాచారం';
+
+  @override
+  String get headingUnavailable => 'శీర్షిక అందుబాటులో లేదు';
+
+  @override
+  String get independentMatters => 'స్వతంత్ర కేసులు';
+
+  @override
+  String get connectedMatters => 'అనుసంధాన కేసులు';
+
+  @override
+  String get courtAvailable => 'కోర్టు అందుబాటులో ఉంది.';
+
+  @override
+  String get courtInSession => 'కోర్టు విచారణలో ఉంది.';
+
+  @override
+  String get courtNotSitting => 'ఈ తేదీన కోర్టు కూర్చోవడం లేదు.';
+
+  @override
+  String suggestedAction(String action) {
+    return 'సూచించిన చర్య: $action';
+  }
+
+  @override
+  String get suggestCheckLive => 'లైవ్ స్థితిని చూడండి';
+
+  @override
+  String get suggestProceed => 'అంశం ప్రాధాన్యత ప్రకారం ఈ కోర్టుకు వెళ్ళండి.';
+
+  @override
+  String get suggestNotSitting => 'వెళ్ళే ముందు కోర్టు నోటీసును చూడండి.';
+
+  @override
+  String currentItemChip(String item) {
+    return 'ప్రస్తుత అంశం $item';
+  }
+
+  @override
+  String matchedMattersChip(int count) {
+    return 'సరిపోలిన కేసులు $count';
+  }
+
+  @override
+  String earliestListedChip(String item) {
+    return 'మొదటి జాబితా అంశం $item';
+  }
+
+  @override
+  String get infoCourt => 'కోర్టు';
+
+  @override
+  String get infoBenchType => 'బెంచ్ రకం';
+
+  @override
+  String get infoJudges => 'న్యాయమూర్తులు';
+
+  @override
+  String get infoListHeading => 'అధికారిక జాబితా శీర్షిక';
+
+  @override
+  String get infoSittingTime => 'సిట్టింగ్ సమయం';
+
+  @override
+  String get infoProceedingMode => 'విచారణ విధానం';
+
+  @override
+  String get infoLiveStatus => 'లైవ్ స్థితి';
+
+  @override
+  String get infoSuggestion => 'సూచన';
+
+  @override
+  String get sittingNoteNone => 'ఈ కోర్టుకు ఇంకా సిట్టింగ్ నోట్ ప్రచురించలేదు.';
+
+  @override
+  String get toolDailyHint =>
+      'కోర్టు వారీ రోజువారీ కాజ్ లిస్ట్ మరియు న్యాయవాది వారీ శోధన.';
+
+  @override
+  String get toolSupplementaryHint => 'రోజువారీ జాబితా తర్వాత చేర్చిన కేసులు.';
+
+  @override
+  String get toolPassedOverHint => 'ఈరోజు కోర్టులు దాటవేసిన అంశాలు.';
 }

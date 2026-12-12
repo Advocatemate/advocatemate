@@ -56,6 +56,24 @@ def _link(code="12345", court="3", item="10", case="WP/11111/2026", list_type="D
         return c.id
 
 
+def _meta(m) -> dict:
+    """The stored notification's data (stage, item, identity) for a sent push message."""
+    with db_session() as db:
+        return dict(db.get(Notification, __import__("uuid").UUID(m["data"]["notification_id"])).data or {})
+
+
+def _favourite(headers, client, code: str, name: str) -> None:
+    """Make ``code`` a favourite advocate of user one (advocate 12345), stored directly: no court lookup."""
+    from app.models import Advocate, AdvocateProfile, FavouriteAdvocate
+
+    with db_session() as db:
+        user_id = db.scalar(select(AdvocateProfile.user_id).where(AdvocateProfile.advocate_code == "12345"))
+        if db.get(Advocate, code) is None:
+            db.add(Advocate(advocate_code=code, name=name, source="test"))
+            db.flush()
+        db.add(FavouriteAdvocate(user_id=user_id, advocate_code=code))
+
+
 def _poll(*currents, court="3"):
     with db_session() as db:
         return sum(matter_progress.check_board(db, [_row(court=court, current=c)]) for c in currents)
@@ -75,16 +93,18 @@ def two_users(client, user_headers, push):
 
 def test_progress_steps_sent_once_each_to_the_right_users_and_devices(client, two_users, push):
     one, two, case_id = two_users
-    # item 10: 5 ahead, 3 ahead, 3 ahead again (no repeat), 2 ahead, next, reached
-    assert _poll("D-4", "D-6", "D-6", "D-7", "D-9", "D-10") == 10  # 5 steps x 2 users
+    # item 10: 8 ahead (within 10), 5 ahead, 3 ahead, 3 ahead again (no repeat), 2 ahead,
+    # 1 ahead (no "1 item" step), reached
+    assert _poll("D-1", "D-4", "D-6", "D-6", "D-7", "D-8", "D-10") == 10  # 5 steps x 2 users
 
     mine = [m for m in push.sent if m["tokens"] == ["one-phone-fcm-token-0001", "one-tablet-fcm-token-0002"]]
     theirs = [m for m in push.sent if m["tokens"] == ["two-phone-fcm-token-0003"]]
     assert len(mine) == 5 and len(theirs) == 5 and len(push.sent) == 10  # nothing to anyone else
 
     assert [m["title"] for m in mine] == ["Court 3 · Item 10"] * 4 + ["Case Reached"]
-    assert [m["body"].split(" ahead")[0] for m in mine[:3]] == ["5 items", "3 items", "2 items"]
-    assert mine[3]["body"].startswith("Your case is coming up next.")
+    assert [m["body"].split(" ahead")[0] for m in mine[:4]] == ["8 items", "5 items", "3 items", "2 items"]
+    assert [_meta(m)["stage"] for m in mine] == ["ahead10", "ahead5", "ahead3", "ahead2", "reached"]
+    assert not any("1 item" in m["body"] or "next" in m["body"] for m in push.sent)
     assert "has been reached in Court 3, Item 10" in mine[4]["body"] and "WP/11111/2026" in mine[4]["body"]
     assert {m["data"]["category"] for m in mine} == {"case_progress"}
     assert mine[0]["data"]["deep_link"] == f"advocatemate://cases/{case_id}"
@@ -99,6 +119,41 @@ def test_progress_steps_sent_once_each_to_the_right_users_and_devices(client, tw
     # the in-app history has them too
     items = client.get("/api/v1/notifications", headers=one).json()["items"]
     assert sum(1 for n in items if n["category"] == "case_progress") == 5
+
+
+def test_sub_items_count_with_their_main_item_and_are_never_notified_alone(client, user_headers, push):
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    _link(item="78", case="WP/11111/2026")
+    _link(item="78.1", case="WP/22222/2026")
+    _link(item="80.2", case="WP/33333/2026")  # a sub-item listed without its main item
+    assert _poll("D-73", "D-75.1", "D-78.1") > 0
+    titles = [m["title"] for m in push.sent]
+    assert all("78.1" not in t and "80.2" not in t for t in titles)
+    item78 = [m for m in push.sent if _meta(m)["item_no"] == "78"]
+    # one notification per step for item 78 (not one for 78 and another for 78.1), both cases named
+    assert [_meta(m)["stage"] for m in item78] == ["ahead5", "ahead2", "reached"]
+    assert all("WP/11111/2026" in m["body"] and "WP/22222/2026" in m["body"] for m in item78)
+    assert item78[-1]["title"] == "Case Reached" and "Item 78." in item78[-1]["body"]
+    # 80.2 is counted from main item 80: 6 ahead at 73, 4 ahead at 75.1, 1 ahead at 78.1
+    item80 = [m for m in push.sent if _meta(m)["item_no"] == "80"]
+    assert [_meta(m)["stage"] for m in item80] == ["ahead10", "ahead5"]
+    assert item80[0]["title"] == "Court 3 · Item 80"
+
+
+def test_two_advocates_on_one_item_are_two_matters(client, user_headers, push):
+    """Clashing matters: same court and item, different advocates - each is notified, neither skipped."""
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    _favourite(user_headers, client, "22222", "ADVOCATE B")
+    _favourite(user_headers, client, "33333", "ADVOCATE C")
+    _link(code="22222", item="20", case="WP/44444/2026")
+    _link(code="33333", item="20", case="WP/55555/2026")
+    _poll("D-17")  # 2 items ahead
+    _poll("D-17")  # nothing new
+    ahead = [m for m in push.sent if _meta(m).get("stage") == "ahead2"]
+    assert len(ahead) == 2
+    assert {_meta(m)["identity"] for m in ahead} == {"adv:22222", "adv:33333"}
+    assert {"WP/44444/2026" in m["body"] or "WP/55555/2026" in m["body"] for m in ahead} == {True}
+    assert len({m["tag"] for m in ahead}) == 2  # neither replaces the other on the phone
 
 
 def test_case_completed_replaces_the_progress_notification(client, two_users, push):
@@ -119,7 +174,7 @@ def test_preferences_switch_categories_off_without_losing_history(client, two_us
     assert prefs["case_completion"] is True and prefs["matter_clash"] is True
     prefs["favourite_advocates"] = False
     assert client.put("/api/v1/notifications/preferences", headers=two, json=prefs).status_code == 200
-    _poll("D-9")
+    _poll("D-7")
     assert all(m["tokens"] != ["two-phone-fcm-token-0003"] for m in push.sent)  # no push for user two
     with db_session() as db:
         n = db.scalar(select(Notification).where(Notification.category == "favourite_progress"))
@@ -128,7 +183,7 @@ def test_preferences_switch_categories_off_without_losing_history(client, two_us
 
 def test_invalid_device_token_is_revoked(client, two_users, push):
     push.invalid = {"one-tablet-fcm-token-0002"}
-    _poll("D-9")
+    _poll("D-7")
     with db_session() as db:
         tok = db.scalar(select(DeviceToken).where(DeviceToken.token == "one-tablet-fcm-token-0002"))
         assert tok.revoked_at is not None
@@ -156,17 +211,43 @@ def test_possible_matter_clash_once(client, user_headers, push):
     clash = [m for m in push.sent if m["data"]["category"] == "matter_clash"]
     assert len(clash) == 1
     assert clash[0]["title"] == "Possible Matter Clash"
-    assert "Court 3 Item 10" in clash[0]["body"] and "Court 5 Item 20 (Bail)" in clash[0]["body"]
+    assert "Court 3 Item 10 (ADVOCATE ONE, WP/11111/2026)" in clash[0]["body"]
+    assert "Court 5 Item 20 (Bail)" in clash[0]["body"]
     assert clash[0]["data"]["deep_link"] == "advocatemate://live"
 
 
-def test_court_started_for_a_favourite_advocate(client, two_users, push):
-    _, two, _ = two_users
+def test_clash_between_two_advocates_names_both(client, user_headers, push):
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    _favourite(user_headers, client, "22222", "ADVOCATE B")
+    _favourite(user_headers, client, "33333", "ADVOCATE C")
+    _link(code="22222", court="3", item="10", case="WP/44444/2026")
+    _link(code="33333", court="5", item="20", case="WP/55555/2026")
     with db_session() as db:
+        matter_progress.check_board(db, [_row(court="3", current="D-10"), _row(court="5", current="D-19")])
+    clash = [m for m in push.sent if m["data"]["category"] == "matter_clash"]
+    assert len(clash) == 1
+    assert "WP/44444/2026" in clash[0]["body"] and "WP/55555/2026" in clash[0]["body"]
+
+
+def test_session_started_once_per_court_for_every_follower(client, two_users, push):
+    one, two, _ = two_users
+    with db_session() as db:
+        matter_progress.check_board(db, [_row(current=None, state="session_started")])
         board_progress.record_board(db, [_row(current="D-1")])  # the court's first item today
         matter_progress.check_board(db, [_row(current="D-1")])
-    started = [m for m in push.sent if m["tokens"] == ["two-phone-fcm-token-0003"] and "has started" in m["body"]]
-    assert len(started) == 1 and "Court 3 has started (now at D-1)" in started[0]["body"]
+        matter_progress.check_board(db, [_row(current="D-2")])
+    started = [m for m in push.sent if _meta(m).get("stage") == "session_started"]
+    assert len(started) == 2  # user one (own matter) and user two (favourite), once each
+    assert {m["title"] for m in started} == {"Court 3 · Session started"}
+    assert all("Item 10 (ADVOCATE ONE)" in m["body"] for m in started)
+    mine = [m for m in started if m["tokens"] == ["one-phone-fcm-token-0001", "one-tablet-fcm-token-0002"]]
+    assert len(mine) == 1
+
+
+def test_no_session_started_for_a_court_without_tracked_matters(client, two_users, push):
+    with db_session() as db:
+        matter_progress.check_board(db, [_row(court="9", current=None, state="session_started")])
+    assert not [m for m in push.sent if _meta(m).get("stage") == "session_started"]
 
 
 def test_publication_notice_uses_the_updates_channel(client, user_headers, push):

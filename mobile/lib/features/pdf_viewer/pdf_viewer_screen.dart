@@ -15,11 +15,14 @@ import 'pdf_saver.dart';
 
 /// What to open: official weekly / court PDF (proxied by backend) or generated summary.
 class PdfRequest {
-  const PdfRequest({required this.kind, this.caseId, this.courtNo, this.isoDate, this.label});
+  const PdfRequest({required this.kind, this.caseId, this.courtNo, this.isoDate, this.label, this.advocateCode});
   final String kind; // weekly | court | summary | office
   final String? caseId;
   final String? courtNo;
   final String? isoDate;
+
+  /// Office PDF of one advocate only (their "Cause List PDF").
+  final String? advocateCode;
 
   /// Human-readable case number (summary PDFs), used only to name the downloaded file.
   final String? label;
@@ -30,6 +33,7 @@ class PdfRequest {
     courtNo: q['court'],
     isoDate: q['date'],
     label: q['label'],
+    advocateCode: q['advocate'],
   );
 
   bool get isGenerated => kind == 'summary' || kind == 'office';
@@ -41,15 +45,20 @@ class PdfRequest {
         _ => '/cause-list/weekly.pdf',
       };
 
-  Map<String, dynamic>? get query => kind == 'court' || (kind == 'office' && isoDate != null) ? {'date': isoDate} : null;
+  Map<String, dynamic>? get query => switch (kind) {
+        'court' => {'date': isoDate},
+        'office' => {'date': ?isoDate, 'advocate': ?advocateCode},
+        _ => null,
+      };
 
   /// Name for the copy saved by Download (the preview keeps [fileName] in the app's temporary folder).
   String get downloadName =>
-      pdfDownloadName(kind: kind, label: label, caseId: caseId, courtNo: courtNo, isoDate: isoDate);
+      pdfDownloadName(kind: kind, label: label, caseId: caseId, courtNo: courtNo, isoDate: isoDate, advocateCode: advocateCode);
 
   String get fileName => switch (kind) {
         'summary' => 'case-summary-advocatemate-generated.pdf',
         'court' => 'aphc-court-$courtNo-$isoDate.pdf',
+        'office' when advocateCode != null => 'cause-list-$advocateCode-advocatemate-generated.pdf',
         'office' => 'office-report-advocatemate-generated.pdf',
         _ => 'aphc-weekly-cause-list.pdf',
       };

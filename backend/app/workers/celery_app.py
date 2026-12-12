@@ -56,7 +56,10 @@ celery_app.conf.update(
             "task": "app.tasks.jobs.parse_cause_list_pdfs",
             "schedule": crontab(minute="5,35", hour="6-22"),
         },
-        "notify-favourites": {"task": "app.tasks.jobs.notify_favourites", "schedule": crontab(minute=40, hour="7,19")},
+        # Hourly while lists are published (after each court-list sync at :15), so new matters are reported
+        # soon after APHC publishes them; each matter is notified once.
+        "notify-favourites": {"task": "app.tasks.jobs.notify_favourites",
+                              "schedule": crontab(minute=40, hour="6-9,17-22")},
         "housekeeping": {"task": "app.tasks.jobs.housekeeping", "schedule": crontab(minute=5, hour=3)},
     },
 )

@@ -1512,13 +1512,13 @@ abstract class AppLocalizations {
   /// No description provided for @customAlertsHint.
   ///
   /// In en, this message translates to:
-  /// **'You are notified when the board is within 5 items, within 2 items, and when it reaches the item. Tap a row to remove an alert.'**
+  /// **'You are notified when the board is within 10, 5, 3 and 2 items, and when it reaches the item. Tap a row for the case details or to remove an alert.'**
   String get customAlertsHint;
 
   /// No description provided for @customAlertSheetNote.
   ///
   /// In en, this message translates to:
-  /// **'Notifications come from the APHC display board: within 5 items, within 2 items, and when it reaches this item.'**
+  /// **'Notifications come from the APHC display board, counted by main item number: within 10, 5, 3 and 2 items, and when it reaches this item.'**
   String get customAlertSheetNote;
 
   /// No description provided for @deleteAlert.
@@ -1724,6 +1724,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the page. Visit {url} in your browser.'**
   String linkOpenFailed(String url);
+
+  /// No description provided for @navCauseList.
+  ///
+  /// In en, this message translates to:
+  /// **'Cause List'**
+  String get navCauseList;
+
+  /// No description provided for @savedAndFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites & saved cases'**
+  String get savedAndFavourites;
+
+  /// No description provided for @trackedMattersOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count, plural, =0{no tracked matters} =1{1 tracked matter} other{{count} tracked matters}} for {date}.'**
+  String trackedMattersOn(int count, String date);
+
+  /// No description provided for @monPendingCourtsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Every sitting court has uploaded its cause list.'**
+  String get monPendingCourtsNone;
+
+  /// No description provided for @advMattersAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'{matters, plural, =1{1 matter} other{{matters} matters}} across {publications, plural, =1{1 publication} other{{publications} publications}}'**
+  String advMattersAcross(int matters, int publications);
+
+  /// No description provided for @catDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get catDaily;
+
+  /// No description provided for @catWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get catWeekly;
+
+  /// No description provided for @catSupplementary.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplementary'**
+  String get catSupplementary;
+
+  /// No description provided for @catPassedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed Over'**
+  String get catPassedOver;
+
+  /// No description provided for @categoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · {count, plural, =1{1 matter} other{{count} matters}}'**
+  String categoryCount(String category, int count);
+
+  /// No description provided for @mattersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No matters} =1{1 matter} other{{count} matters}}'**
+  String mattersCount(int count);
+
+  /// No description provided for @courtsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 court} other{{count} courts}}'**
+  String courtsCount(int count);
+
+  /// No description provided for @courtEarliestItem.
+  ///
+  /// In en, this message translates to:
+  /// **'{court} · Earliest item {item}'**
+  String courtEarliestItem(String court, String item);
+
+  /// No description provided for @singleBench.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Bench'**
+  String get singleBench;
+
+  /// No description provided for @divisionBench.
+  ///
+  /// In en, this message translates to:
+  /// **'Division Bench'**
+  String get divisionBench;
+
+  /// No description provided for @benchNotPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Bench not published yet for this date.'**
+  String get benchNotPublished;
+
+  /// No description provided for @currentItemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current item'**
+  String get currentItemLabel;
+
+  /// No description provided for @unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get unavailable;
+
+  /// No description provided for @matchedMatters.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched matters'**
+  String get matchedMatters;
+
+  /// No description provided for @earliestListedItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Earliest listed item'**
+  String get earliestListedItem;
+
+  /// No description provided for @listLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{list} Cause List'**
+  String listLabel(String list);
+
+  /// No description provided for @advNoMattersOn.
+  ///
+  /// In en, this message translates to:
+  /// **'No matters are listed for this advocate on {date}.'**
+  String advNoMattersOn(String date);
+
+  /// No description provided for @courtCauseListPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Court cause list PDF'**
+  String get courtCauseListPdf;
+
+  /// No description provided for @causeListTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Cause List Tools'**
+  String get causeListTools;
+
+  /// No description provided for @causeListSelectAdvocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an advocate to view only their cause list'**
+  String get causeListSelectAdvocate;
+
+  /// No description provided for @myListChip.
+  ///
+  /// In en, this message translates to:
+  /// **'My list'**
+  String get myListChip;
+
+  /// No description provided for @liveNowInCourt.
+  ///
+  /// In en, this message translates to:
+  /// **'Now in Court {court}'**
+  String liveNowInCourt(String court);
+
+  /// No description provided for @liveBoardShowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Board shows {item}'**
+  String liveBoardShowing(String item);
+
+  /// No description provided for @liveNoCurrentItem.
+  ///
+  /// In en, this message translates to:
+  /// **'The display board is not showing an item for this court right now.'**
+  String get liveNoCurrentItem;
+
+  /// No description provided for @liveCurrentNotInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {item} is not in the synced cause list for this court and date.'**
+  String liveCurrentNotInList(String item);
+
+  /// No description provided for @customAlertDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Alert Details'**
+  String get customAlertDetails;
+
+  /// No description provided for @customAlertCasesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Alert case information is unavailable. The court\'s cause list has not been synced for this date yet.'**
+  String get customAlertCasesUnavailable;
+
+  /// No description provided for @trackedAdvocatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked advocate: {names}'**
+  String trackedAdvocatesLabel(String names);
+
+  /// No description provided for @favouriteAdvocateDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite Advocate Details'**
+  String get favouriteAdvocateDetails;
+
+  /// No description provided for @causeListPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Cause List PDF'**
+  String get causeListPdf;
+
+  /// No description provided for @viewCauseList.
+  ///
+  /// In en, this message translates to:
+  /// **'View Cause List'**
+  String get viewCauseList;
+
+  /// No description provided for @firstCourtItem.
+  ///
+  /// In en, this message translates to:
+  /// **'First: {court} · Item {item}'**
+  String firstCourtItem(String court, String item);
+
+  /// No description provided for @advanceCauseList.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance Cause List'**
+  String get advanceCauseList;
+
+  /// No description provided for @downloadCauseList.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Cause List'**
+  String get downloadCauseList;
+
+  /// No description provided for @toolWeeklyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Review this week\'s matched matters.'**
+  String get toolWeeklyHint;
+
+  /// No description provided for @toolAdvanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the AP High Court advanced cause-list search.'**
+  String get toolAdvanceHint;
+
+  /// No description provided for @toolDownloadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the AP High Court weekly PDF.'**
+  String get toolDownloadHint;
+
+  /// No description provided for @liveWaitingPublication.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an accepted official publication for today\'s IST hearing date'**
+  String get liveWaitingPublication;
+
+  /// No description provided for @monPendingAmongObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending among observed ({count})'**
+  String monPendingAmongObserved(int count);
+
+  /// No description provided for @earliestItemLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Earliest item {item}'**
+  String earliestItemLine(String item);
+
+  /// No description provided for @tabCases.
+  ///
+  /// In en, this message translates to:
+  /// **'Cases'**
+  String get tabCases;
+
+  /// No description provided for @tabSittingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sitting Note'**
+  String get tabSittingNote;
+
+  /// No description provided for @tabCourtInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Court Info'**
+  String get tabCourtInfo;
+
+  /// No description provided for @headingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading unavailable'**
+  String get headingUnavailable;
+
+  /// No description provided for @independentMatters.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent matters'**
+  String get independentMatters;
+
+  /// No description provided for @connectedMatters.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected matters'**
+  String get connectedMatters;
+
+  /// No description provided for @courtAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Court is available.'**
+  String get courtAvailable;
+
+  /// No description provided for @courtInSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Court is in session.'**
+  String get courtInSession;
+
+  /// No description provided for @courtNotSitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Court is not sitting on this date.'**
+  String get courtNotSitting;
+
+  /// No description provided for @suggestedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested action: {action}'**
+  String suggestedAction(String action);
+
+  /// No description provided for @suggestCheckLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Check live status'**
+  String get suggestCheckLive;
+
+  /// No description provided for @suggestProceed.
+  ///
+  /// In en, this message translates to:
+  /// **'Proceed to this court based on item priority.'**
+  String get suggestProceed;
+
+  /// No description provided for @suggestNotSitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the court\'s notice before going.'**
+  String get suggestNotSitting;
+
+  /// No description provided for @currentItemChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Current item {item}'**
+  String currentItemChip(String item);
+
+  /// No description provided for @matchedMattersChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched matters {count}'**
+  String matchedMattersChip(int count);
+
+  /// No description provided for @earliestListedChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Earliest listed item {item}'**
+  String earliestListedChip(String item);
+
+  /// No description provided for @infoCourt.
+  ///
+  /// In en, this message translates to:
+  /// **'Court'**
+  String get infoCourt;
+
+  /// No description provided for @infoBenchType.
+  ///
+  /// In en, this message translates to:
+  /// **'Bench type'**
+  String get infoBenchType;
+
+  /// No description provided for @infoJudges.
+  ///
+  /// In en, this message translates to:
+  /// **'Judges'**
+  String get infoJudges;
+
+  /// No description provided for @infoListHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Official list heading'**
+  String get infoListHeading;
+
+  /// No description provided for @infoSittingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Sitting time'**
+  String get infoSittingTime;
+
+  /// No description provided for @infoProceedingMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Proceeding mode'**
+  String get infoProceedingMode;
+
+  /// No description provided for @infoLiveStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Live status'**
+  String get infoLiveStatus;
+
+  /// No description provided for @infoSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion'**
+  String get infoSuggestion;
+
+  /// No description provided for @sittingNoteNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No sitting note is published for this court yet.'**
+  String get sittingNoteNone;
+
+  /// No description provided for @toolDailyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Court-wise daily cause list and advocate-wise search.'**
+  String get toolDailyHint;
+
+  /// No description provided for @toolSupplementaryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Matters added after the daily list was published.'**
+  String get toolSupplementaryHint;
+
+  /// No description provided for @toolPassedOverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Items the courts passed over today.'**
+  String get toolPassedOverHint;
 }
 
 class _AppLocalizationsDelegate

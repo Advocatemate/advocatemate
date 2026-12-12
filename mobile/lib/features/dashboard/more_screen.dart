@@ -65,6 +65,7 @@ class MoreScreen extends ConsumerWidget {
           MenuGroup(
             children: [
               row(AppIcons.profile, l.profile, '/profile'),
+              row(AppIcons.saved, l.savedAndFavourites, '/saved'),
               row(AppIcons.notifications, l.notifications, '/notifications'),
               row(AppIcons.settings, l.settings, '/settings'),
             ],

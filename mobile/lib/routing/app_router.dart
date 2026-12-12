@@ -14,9 +14,10 @@ import '../features/daily_cause_list/daily_cause_list_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/dashboard/home_shell.dart';
 import '../features/dashboard/more_screen.dart';
+import '../features/favourites/advocate_details_screen.dart';
 import '../features/favourites/favourites_screen.dart';
 import '../features/live_courts/live_courts_screen.dart';
-import '../features/my_cause_list/my_cause_list_screen.dart';
+import '../features/my_cause_list/cause_list_tab_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/pdf_viewer/pdf_viewer_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -42,7 +43,7 @@ String? deepLinkToLocation(String? link) {
 }
 
 /// Bottom-bar tabs. Links to these switch tab (go) instead of pushing a second copy on top.
-const tabLocations = {'/', '/my-list', '/search', '/saved', '/live', '/more'};
+const tabLocations = {'/', '/search', '/my-list', '/live', '/more'};
 
 /// Opens an in-app location: a bottom-bar tab is switched to, anything else is pushed on top.
 void openInApp(GoRouter router, String location) {
@@ -82,9 +83,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, _) => const DashboardScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/my-list', builder: (_, _) => const MyCauseListScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/search', builder: (_, _) => const SearchScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/saved', builder: (_, _) => const FavouritesScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/my-list', builder: (_, _) => const CauseListTabScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/live', builder: (_, _) => const LiveCourtsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/more', builder: (_, _) => const MoreScreen())]),
         ],
@@ -118,13 +118,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/case', builder: (_, s) => CaseDetailsScreen(caseNumber: s.uri.queryParameters['number'])),
       GoRoute(
         path: '/advocate/:code',
-        builder: (_, s) => MyCauseListScreen(
-          advocateCode: s.pathParameters['code'],
-          initialDate: DateTime.tryParse(s.uri.queryParameters['date'] ?? ''),
-          sortByItem: true, // favourite advocates: by item number across all courts
+        builder: (_, s) => AdvocateDetailsScreen(
+          advocateCode: s.pathParameters['code']!,
+          isoDate: s.uri.queryParameters['date'],
         ),
       ),
       GoRoute(path: '/pdf', builder: (_, s) => PdfViewerScreen(request: PdfRequest.fromQuery(s.uri.queryParameters))),
+      GoRoute(
+        path: '/saved',
+        builder: (_, s) => FavouritesScreen(showAdvocates: s.uri.queryParameters['tab'] == 'advocates'),
+      ),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),

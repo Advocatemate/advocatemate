@@ -14,17 +14,21 @@ final favouriteAdvocatesProvider =
 final favouriteCasesProvider =
     FutureProvider.autoDispose<List<FavouriteCase>>((ref) => ref.watch(personalRepositoryProvider).favouriteCases());
 
+/// Saved cases and favourite advocates (opened from Home and More; no longer a bottom-bar tab).
+/// [showAdvocates] opens on the Favourite Advocates tab.
 class FavouritesScreen extends ConsumerWidget {
-  const FavouritesScreen({super.key});
+  const FavouritesScreen({super.key, this.showAdvocates = false});
+  final bool showAdvocates;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     return DefaultTabController(
       length: 2,
+      initialIndex: showAdvocates ? 1 : 0,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(l.navFavourites),
+          title: Text(l.savedAndFavourites),
           bottom: TabBar(
             indicatorWeight: 2.5,
             tabs: [

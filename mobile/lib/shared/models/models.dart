@@ -69,8 +69,17 @@ abstract class AdvocateListing with _$AdvocateListing {
 
 @freezed
 abstract class AdvocateCourtGroup with _$AdvocateCourtGroup {
-  const factory AdvocateCourtGroup({required String courtNo, @Default([]) List<AdvocateListing> cases}) =
-      _AdvocateCourtGroup;
+  const factory AdvocateCourtGroup({
+    required String courtNo,
+    @Default([]) List<AdvocateListing> cases,
+    String? bench, // the bench sitting in the court on the list date (court cause list / publication board)
+    @Default([]) List<String> judges, // the bench split into one judge per entry
+    // The court's own hearing notes for the date ("To be Heard on ... (AT 10:30 AM - PROCEEDINGS THROUGH
+    // HYBRID MODE)") and the time / mode read from them; empty when the court's list is not synced.
+    @Default([]) List<String> sittingNotes,
+    String? sittingTime,
+    String? proceedingMode,
+  }) = _AdvocateCourtGroup;
 
   factory AdvocateCourtGroup.fromJson(Map<String, dynamic> json) => _$AdvocateCourtGroupFromJson(json);
 }
@@ -436,9 +445,31 @@ abstract class CustomAlert with _$CustomAlert {
     required String itemNo,
     String? label,
     required String createdAt,
+    @Default([]) List<CustomAlertCase> cases, // the case(s) listed at the alert's court and item
+    String? bench,
+    @Default(false) bool causeListSynced,
   }) = _CustomAlert;
 
   factory CustomAlert.fromJson(Map<String, dynamic> json) => _$CustomAlertFromJson(json);
+}
+
+/// A case listed at a custom alert's court and item on its date.
+@freezed
+abstract class CustomAlertCase with _$CustomAlertCase {
+  const factory CustomAlertCase({
+    required String itemNo,
+    String? caseId,
+    String? caseNumber,
+    String? petitioner,
+    String? respondent,
+    @Default([]) List<String> petitionerAdvocates,
+    @Default([]) List<String> respondentAdvocates,
+    String? stage,
+    String? district,
+    @Default([]) List<String> trackedAdvocates,
+  }) = _CustomAlertCase;
+
+  factory CustomAlertCase.fromJson(Map<String, dynamic> json) => _$CustomAlertCaseFromJson(json);
 }
 
 @freezed

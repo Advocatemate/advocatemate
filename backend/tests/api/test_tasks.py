@@ -53,4 +53,5 @@ def test_housekeeping_retention(client, engine):
 def test_notify_favourites_task(client, user_headers):
     client.post("/api/v1/favourites/advocates", headers=user_headers, json={"advocate_code": "12345"})
     out = jobs.notify_favourites()
-    assert out["advocates"] == 1
+    assert out["advocates"] == 3  # "New matter found": one notice per listed matter (the fixture lists three)
+    assert jobs.notify_favourites()["advocates"] == 0  # never repeated

@@ -934,7 +934,7 @@ as String?,
 /// @nodoc
 mixin _$AdvocateCourtGroup {
 
- String get courtNo; List<AdvocateListing> get cases;
+ String get courtNo; List<AdvocateListing> get cases; String? get bench; List<String> get judges; List<String> get sittingNotes; String? get sittingTime; String? get proceedingMode;
 /// Create a copy of AdvocateCourtGroup
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -948,20 +948,20 @@ $AdvocateCourtGroupCopyWith<AdvocateCourtGroup> get copyWith => _$AdvocateCourtG
 @override
 bool operator ==(Object other) {
   final _this = this as AdvocateCourtGroup;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdvocateCourtGroup&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&const DeepCollectionEquality().equals(other.cases, _this.cases));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdvocateCourtGroup&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&const DeepCollectionEquality().equals(other.cases, _this.cases)&&(identical(other.bench, _this.bench) || other.bench == _this.bench)&&const DeepCollectionEquality().equals(other.judges, _this.judges)&&const DeepCollectionEquality().equals(other.sittingNotes, _this.sittingNotes)&&(identical(other.sittingTime, _this.sittingTime) || other.sittingTime == _this.sittingTime)&&(identical(other.proceedingMode, _this.proceedingMode) || other.proceedingMode == _this.proceedingMode));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AdvocateCourtGroup;
-  return Object.hash(runtimeType,_this.courtNo,const DeepCollectionEquality().hash(_this.cases));
+  return Object.hash(runtimeType,_this.courtNo,const DeepCollectionEquality().hash(_this.cases),_this.bench,const DeepCollectionEquality().hash(_this.judges),const DeepCollectionEquality().hash(_this.sittingNotes),_this.sittingTime,_this.proceedingMode);
 }
 
 @override
 String toString() {
   final _this = this as AdvocateCourtGroup;
-  return 'AdvocateCourtGroup(courtNo: ${_this.courtNo}, cases: ${_this.cases})';
+  return 'AdvocateCourtGroup(courtNo: ${_this.courtNo}, cases: ${_this.cases}, bench: ${_this.bench}, judges: ${_this.judges}, sittingNotes: ${_this.sittingNotes}, sittingTime: ${_this.sittingTime}, proceedingMode: ${_this.proceedingMode})';
 }
 
 
@@ -972,7 +972,7 @@ abstract mixin class $AdvocateCourtGroupCopyWith<$Res>  {
   factory $AdvocateCourtGroupCopyWith(AdvocateCourtGroup value, $Res Function(AdvocateCourtGroup) _then) = _$AdvocateCourtGroupCopyWithImpl;
 @useResult
 $Res call({
- String courtNo, List<AdvocateListing> cases
+ String courtNo, List<AdvocateListing> cases, String? bench, List<String> judges, List<String> sittingNotes, String? sittingTime, String? proceedingMode
 });
 
 
@@ -989,11 +989,16 @@ class _$AdvocateCourtGroupCopyWithImpl<$Res>
 
 /// Create a copy of AdvocateCourtGroup
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? courtNo = null,Object? cases = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? courtNo = null,Object? cases = null,Object? bench = freezed,Object? judges = null,Object? sittingNotes = null,Object? sittingTime = freezed,Object? proceedingMode = freezed,}) {
   return _then(AdvocateCourtGroup(
 courtNo: null == courtNo ? _self.courtNo : courtNo // ignore: cast_nullable_to_non_nullable
 as String,cases: null == cases ? _self.cases : cases // ignore: cast_nullable_to_non_nullable
-as List<AdvocateListing>,
+as List<AdvocateListing>,bench: freezed == bench ? _self.bench : bench // ignore: cast_nullable_to_non_nullable
+as String?,judges: null == judges ? _self.judges : judges // ignore: cast_nullable_to_non_nullable
+as List<String>,sittingNotes: null == sittingNotes ? _self.sittingNotes : sittingNotes // ignore: cast_nullable_to_non_nullable
+as List<String>,sittingTime: freezed == sittingTime ? _self.sittingTime : sittingTime // ignore: cast_nullable_to_non_nullable
+as String?,proceedingMode: freezed == proceedingMode ? _self.proceedingMode : proceedingMode // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -1078,10 +1083,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String courtNo,  List<AdvocateListing> cases)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String courtNo,  List<AdvocateListing> cases,  String? bench,  List<String> judges,  List<String> sittingNotes,  String? sittingTime,  String? proceedingMode)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AdvocateCourtGroup() when $default != null:
-return $default(_that.courtNo,_that.cases);case _:
+return $default(_that.courtNo,_that.cases,_that.bench,_that.judges,_that.sittingNotes,_that.sittingTime,_that.proceedingMode);case _:
   return orElse();
 
 }
@@ -1099,10 +1104,10 @@ return $default(_that.courtNo,_that.cases);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String courtNo,  List<AdvocateListing> cases)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String courtNo,  List<AdvocateListing> cases,  String? bench,  List<String> judges,  List<String> sittingNotes,  String? sittingTime,  String? proceedingMode)  $default,) {final _that = this;
 switch (_that) {
 case _AdvocateCourtGroup():
-return $default(_that.courtNo,_that.cases);case _:
+return $default(_that.courtNo,_that.cases,_that.bench,_that.judges,_that.sittingNotes,_that.sittingTime,_that.proceedingMode);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1119,10 +1124,10 @@ return $default(_that.courtNo,_that.cases);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String courtNo,  List<AdvocateListing> cases)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String courtNo,  List<AdvocateListing> cases,  String? bench,  List<String> judges,  List<String> sittingNotes,  String? sittingTime,  String? proceedingMode)?  $default,) {final _that = this;
 switch (_that) {
 case _AdvocateCourtGroup() when $default != null:
-return $default(_that.courtNo,_that.cases);case _:
+return $default(_that.courtNo,_that.cases,_that.bench,_that.judges,_that.sittingNotes,_that.sittingTime,_that.proceedingMode);case _:
   return null;
 
 }
@@ -1134,7 +1139,7 @@ return $default(_that.courtNo,_that.cases);case _:
 @JsonSerializable()
 
 class _AdvocateCourtGroup implements AdvocateCourtGroup {
-  const _AdvocateCourtGroup({required this.courtNo,  List<AdvocateListing> cases = const []}): _cases = cases;
+  const _AdvocateCourtGroup({required this.courtNo,  List<AdvocateListing> cases = const [], this.bench,  List<String> judges = const [],  List<String> sittingNotes = const [], this.sittingTime, this.proceedingMode}): _cases = cases,_judges = judges,_sittingNotes = sittingNotes;
   factory _AdvocateCourtGroup.fromJson(Map<String, dynamic> json) => _$AdvocateCourtGroupFromJson(json);
 
 @override final  String courtNo;
@@ -1145,6 +1150,23 @@ class _AdvocateCourtGroup implements AdvocateCourtGroup {
   return EqualUnmodifiableListView(_cases);
 }
 
+@override final  String? bench;
+ final  List<String> _judges;
+@override@JsonKey() List<String> get judges {
+  if (_judges is EqualUnmodifiableListView) return _judges;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_judges);
+}
+
+ final  List<String> _sittingNotes;
+@override@JsonKey() List<String> get sittingNotes {
+  if (_sittingNotes is EqualUnmodifiableListView) return _sittingNotes;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_sittingNotes);
+}
+
+@override final  String? sittingTime;
+@override final  String? proceedingMode;
 
 /// Create a copy of AdvocateCourtGroup
 /// with the given fields replaced by the non-null parameter values.
@@ -1159,18 +1181,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AdvocateCourtGroup&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&const DeepCollectionEquality().equals(other.cases, _cases));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AdvocateCourtGroup&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&const DeepCollectionEquality().equals(other.cases, _cases)&&(identical(other.bench, bench) || other.bench == bench)&&const DeepCollectionEquality().equals(other.judges, _judges)&&const DeepCollectionEquality().equals(other.sittingNotes, _sittingNotes)&&(identical(other.sittingTime, sittingTime) || other.sittingTime == sittingTime)&&(identical(other.proceedingMode, proceedingMode) || other.proceedingMode == proceedingMode));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,courtNo,const DeepCollectionEquality().hash(_cases));
+    return Object.hash(runtimeType,courtNo,const DeepCollectionEquality().hash(_cases),bench,const DeepCollectionEquality().hash(_judges),const DeepCollectionEquality().hash(_sittingNotes),sittingTime,proceedingMode);
 }
 
 @override
 String toString() {
-    return 'AdvocateCourtGroup(courtNo: $courtNo, cases: $cases)';
+    return 'AdvocateCourtGroup(courtNo: $courtNo, cases: $cases, bench: $bench, judges: $judges, sittingNotes: $sittingNotes, sittingTime: $sittingTime, proceedingMode: $proceedingMode)';
 }
 
 
@@ -1181,7 +1203,7 @@ abstract mixin class _$AdvocateCourtGroupCopyWith<$Res> implements $AdvocateCour
   factory _$AdvocateCourtGroupCopyWith(_AdvocateCourtGroup value, $Res Function(_AdvocateCourtGroup) _then) = __$AdvocateCourtGroupCopyWithImpl;
 @override @useResult
 $Res call({
- String courtNo, List<AdvocateListing> cases
+ String courtNo, List<AdvocateListing> cases, String? bench, List<String> judges, List<String> sittingNotes, String? sittingTime, String? proceedingMode
 });
 
 
@@ -1198,11 +1220,16 @@ class __$AdvocateCourtGroupCopyWithImpl<$Res>
 
 /// Create a copy of AdvocateCourtGroup
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? courtNo = null,Object? cases = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? courtNo = null,Object? cases = null,Object? bench = freezed,Object? judges = null,Object? sittingNotes = null,Object? sittingTime = freezed,Object? proceedingMode = freezed,}) {
   return _then(_AdvocateCourtGroup(
 courtNo: null == courtNo ? _self.courtNo : courtNo // ignore: cast_nullable_to_non_nullable
 as String,cases: null == cases ? _self._cases : cases // ignore: cast_nullable_to_non_nullable
-as List<AdvocateListing>,
+as List<AdvocateListing>,bench: freezed == bench ? _self.bench : bench // ignore: cast_nullable_to_non_nullable
+as String?,judges: null == judges ? _self._judges : judges // ignore: cast_nullable_to_non_nullable
+as List<String>,sittingNotes: null == sittingNotes ? _self._sittingNotes : sittingNotes // ignore: cast_nullable_to_non_nullable
+as List<String>,sittingTime: freezed == sittingTime ? _self.sittingTime : sittingTime // ignore: cast_nullable_to_non_nullable
+as String?,proceedingMode: freezed == proceedingMode ? _self.proceedingMode : proceedingMode // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -7890,7 +7917,7 @@ as String,
 /// @nodoc
 mixin _$CustomAlert {
 
- String get id; String get listDate; String get courtNo; String get listPrefix; String get itemNo; String? get label; String get createdAt;
+ String get id; String get listDate; String get courtNo; String get listPrefix; String get itemNo; String? get label; String get createdAt; List<CustomAlertCase> get cases; String? get bench; bool get causeListSynced;
 /// Create a copy of CustomAlert
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -7904,20 +7931,20 @@ $CustomAlertCopyWith<CustomAlert> get copyWith => _$CustomAlertCopyWithImpl<Cust
 @override
 bool operator ==(Object other) {
   final _this = this as CustomAlert;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomAlert&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.listDate, _this.listDate) || other.listDate == _this.listDate)&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&(identical(other.listPrefix, _this.listPrefix) || other.listPrefix == _this.listPrefix)&&(identical(other.itemNo, _this.itemNo) || other.itemNo == _this.itemNo)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomAlert&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.listDate, _this.listDate) || other.listDate == _this.listDate)&&(identical(other.courtNo, _this.courtNo) || other.courtNo == _this.courtNo)&&(identical(other.listPrefix, _this.listPrefix) || other.listPrefix == _this.listPrefix)&&(identical(other.itemNo, _this.itemNo) || other.itemNo == _this.itemNo)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&const DeepCollectionEquality().equals(other.cases, _this.cases)&&(identical(other.bench, _this.bench) || other.bench == _this.bench)&&(identical(other.causeListSynced, _this.causeListSynced) || other.causeListSynced == _this.causeListSynced));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CustomAlert;
-  return Object.hash(runtimeType,_this.id,_this.listDate,_this.courtNo,_this.listPrefix,_this.itemNo,_this.label,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.listDate,_this.courtNo,_this.listPrefix,_this.itemNo,_this.label,_this.createdAt,const DeepCollectionEquality().hash(_this.cases),_this.bench,_this.causeListSynced);
 }
 
 @override
 String toString() {
   final _this = this as CustomAlert;
-  return 'CustomAlert(id: ${_this.id}, listDate: ${_this.listDate}, courtNo: ${_this.courtNo}, listPrefix: ${_this.listPrefix}, itemNo: ${_this.itemNo}, label: ${_this.label}, createdAt: ${_this.createdAt})';
+  return 'CustomAlert(id: ${_this.id}, listDate: ${_this.listDate}, courtNo: ${_this.courtNo}, listPrefix: ${_this.listPrefix}, itemNo: ${_this.itemNo}, label: ${_this.label}, createdAt: ${_this.createdAt}, cases: ${_this.cases}, bench: ${_this.bench}, causeListSynced: ${_this.causeListSynced})';
 }
 
 
@@ -7928,7 +7955,7 @@ abstract mixin class $CustomAlertCopyWith<$Res>  {
   factory $CustomAlertCopyWith(CustomAlert value, $Res Function(CustomAlert) _then) = _$CustomAlertCopyWithImpl;
 @useResult
 $Res call({
- String id, String listDate, String courtNo, String listPrefix, String itemNo, String? label, String createdAt
+ String id, String listDate, String courtNo, String listPrefix, String itemNo, String? label, String createdAt, List<CustomAlertCase> cases, String? bench, bool causeListSynced
 });
 
 
@@ -7945,7 +7972,7 @@ class _$CustomAlertCopyWithImpl<$Res>
 
 /// Create a copy of CustomAlert
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? listDate = null,Object? courtNo = null,Object? listPrefix = null,Object? itemNo = null,Object? label = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? listDate = null,Object? courtNo = null,Object? listPrefix = null,Object? itemNo = null,Object? label = freezed,Object? createdAt = null,Object? cases = null,Object? bench = freezed,Object? causeListSynced = null,}) {
   return _then(CustomAlert(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,listDate: null == listDate ? _self.listDate : listDate // ignore: cast_nullable_to_non_nullable
@@ -7954,7 +7981,10 @@ as String,listPrefix: null == listPrefix ? _self.listPrefix : listPrefix // igno
 as String,itemNo: null == itemNo ? _self.itemNo : itemNo // ignore: cast_nullable_to_non_nullable
 as String,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as String,
+as String,cases: null == cases ? _self.cases : cases // ignore: cast_nullable_to_non_nullable
+as List<CustomAlertCase>,bench: freezed == bench ? _self.bench : bench // ignore: cast_nullable_to_non_nullable
+as String?,causeListSynced: null == causeListSynced ? _self.causeListSynced : causeListSynced // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -8039,10 +8069,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt,  List<CustomAlertCase> cases,  String? bench,  bool causeListSynced)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CustomAlert() when $default != null:
-return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt);case _:
+return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt,_that.cases,_that.bench,_that.causeListSynced);case _:
   return orElse();
 
 }
@@ -8060,10 +8090,10 @@ return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.ite
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt,  List<CustomAlertCase> cases,  String? bench,  bool causeListSynced)  $default,) {final _that = this;
 switch (_that) {
 case _CustomAlert():
-return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt);case _:
+return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt,_that.cases,_that.bench,_that.causeListSynced);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -8080,10 +8110,10 @@ return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.ite
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String listDate,  String courtNo,  String listPrefix,  String itemNo,  String? label,  String createdAt,  List<CustomAlertCase> cases,  String? bench,  bool causeListSynced)?  $default,) {final _that = this;
 switch (_that) {
 case _CustomAlert() when $default != null:
-return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt);case _:
+return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.itemNo,_that.label,_that.createdAt,_that.cases,_that.bench,_that.causeListSynced);case _:
   return null;
 
 }
@@ -8095,7 +8125,7 @@ return $default(_that.id,_that.listDate,_that.courtNo,_that.listPrefix,_that.ite
 @JsonSerializable()
 
 class _CustomAlert implements CustomAlert {
-  const _CustomAlert({required this.id, required this.listDate, required this.courtNo, this.listPrefix = 'D', required this.itemNo, this.label, required this.createdAt});
+  const _CustomAlert({required this.id, required this.listDate, required this.courtNo, this.listPrefix = 'D', required this.itemNo, this.label, required this.createdAt,  List<CustomAlertCase> cases = const [], this.bench, this.causeListSynced = false}): _cases = cases;
   factory _CustomAlert.fromJson(Map<String, dynamic> json) => _$CustomAlertFromJson(json);
 
 @override final  String id;
@@ -8105,6 +8135,15 @@ class _CustomAlert implements CustomAlert {
 @override final  String itemNo;
 @override final  String? label;
 @override final  String createdAt;
+ final  List<CustomAlertCase> _cases;
+@override@JsonKey() List<CustomAlertCase> get cases {
+  if (_cases is EqualUnmodifiableListView) return _cases;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_cases);
+}
+
+@override final  String? bench;
+@override@JsonKey() final  bool causeListSynced;
 
 /// Create a copy of CustomAlert
 /// with the given fields replaced by the non-null parameter values.
@@ -8119,18 +8158,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CustomAlert&&(identical(other.id, id) || other.id == id)&&(identical(other.listDate, listDate) || other.listDate == listDate)&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&(identical(other.listPrefix, listPrefix) || other.listPrefix == listPrefix)&&(identical(other.itemNo, itemNo) || other.itemNo == itemNo)&&(identical(other.label, label) || other.label == label)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CustomAlert&&(identical(other.id, id) || other.id == id)&&(identical(other.listDate, listDate) || other.listDate == listDate)&&(identical(other.courtNo, courtNo) || other.courtNo == courtNo)&&(identical(other.listPrefix, listPrefix) || other.listPrefix == listPrefix)&&(identical(other.itemNo, itemNo) || other.itemNo == itemNo)&&(identical(other.label, label) || other.label == label)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other.cases, _cases)&&(identical(other.bench, bench) || other.bench == bench)&&(identical(other.causeListSynced, causeListSynced) || other.causeListSynced == causeListSynced));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,listDate,courtNo,listPrefix,itemNo,label,createdAt);
+    return Object.hash(runtimeType,id,listDate,courtNo,listPrefix,itemNo,label,createdAt,const DeepCollectionEquality().hash(_cases),bench,causeListSynced);
 }
 
 @override
 String toString() {
-    return 'CustomAlert(id: $id, listDate: $listDate, courtNo: $courtNo, listPrefix: $listPrefix, itemNo: $itemNo, label: $label, createdAt: $createdAt)';
+    return 'CustomAlert(id: $id, listDate: $listDate, courtNo: $courtNo, listPrefix: $listPrefix, itemNo: $itemNo, label: $label, createdAt: $createdAt, cases: $cases, bench: $bench, causeListSynced: $causeListSynced)';
 }
 
 
@@ -8141,7 +8180,7 @@ abstract mixin class _$CustomAlertCopyWith<$Res> implements $CustomAlertCopyWith
   factory _$CustomAlertCopyWith(_CustomAlert value, $Res Function(_CustomAlert) _then) = __$CustomAlertCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String listDate, String courtNo, String listPrefix, String itemNo, String? label, String createdAt
+ String id, String listDate, String courtNo, String listPrefix, String itemNo, String? label, String createdAt, List<CustomAlertCase> cases, String? bench, bool causeListSynced
 });
 
 
@@ -8158,7 +8197,7 @@ class __$CustomAlertCopyWithImpl<$Res>
 
 /// Create a copy of CustomAlert
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? listDate = null,Object? courtNo = null,Object? listPrefix = null,Object? itemNo = null,Object? label = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? listDate = null,Object? courtNo = null,Object? listPrefix = null,Object? itemNo = null,Object? label = freezed,Object? createdAt = null,Object? cases = null,Object? bench = freezed,Object? causeListSynced = null,}) {
   return _then(_CustomAlert(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,listDate: null == listDate ? _self.listDate : listDate // ignore: cast_nullable_to_non_nullable
@@ -8167,7 +8206,325 @@ as String,listPrefix: null == listPrefix ? _self.listPrefix : listPrefix // igno
 as String,itemNo: null == itemNo ? _self.itemNo : itemNo // ignore: cast_nullable_to_non_nullable
 as String,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as String,
+as String,cases: null == cases ? _self._cases : cases // ignore: cast_nullable_to_non_nullable
+as List<CustomAlertCase>,bench: freezed == bench ? _self.bench : bench // ignore: cast_nullable_to_non_nullable
+as String?,causeListSynced: null == causeListSynced ? _self.causeListSynced : causeListSynced // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$CustomAlertCase {
+
+ String get itemNo; String? get caseId; String? get caseNumber; String? get petitioner; String? get respondent; List<String> get petitionerAdvocates; List<String> get respondentAdvocates; String? get stage; String? get district; List<String> get trackedAdvocates;
+/// Create a copy of CustomAlertCase
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CustomAlertCaseCopyWith<CustomAlertCase> get copyWith => _$CustomAlertCaseCopyWithImpl<CustomAlertCase>(this as CustomAlertCase, _$identity);
+
+  /// Serializes this CustomAlertCase to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CustomAlertCase;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomAlertCase&&(identical(other.itemNo, _this.itemNo) || other.itemNo == _this.itemNo)&&(identical(other.caseId, _this.caseId) || other.caseId == _this.caseId)&&(identical(other.caseNumber, _this.caseNumber) || other.caseNumber == _this.caseNumber)&&(identical(other.petitioner, _this.petitioner) || other.petitioner == _this.petitioner)&&(identical(other.respondent, _this.respondent) || other.respondent == _this.respondent)&&const DeepCollectionEquality().equals(other.petitionerAdvocates, _this.petitionerAdvocates)&&const DeepCollectionEquality().equals(other.respondentAdvocates, _this.respondentAdvocates)&&(identical(other.stage, _this.stage) || other.stage == _this.stage)&&(identical(other.district, _this.district) || other.district == _this.district)&&const DeepCollectionEquality().equals(other.trackedAdvocates, _this.trackedAdvocates));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CustomAlertCase;
+  return Object.hash(runtimeType,_this.itemNo,_this.caseId,_this.caseNumber,_this.petitioner,_this.respondent,const DeepCollectionEquality().hash(_this.petitionerAdvocates),const DeepCollectionEquality().hash(_this.respondentAdvocates),_this.stage,_this.district,const DeepCollectionEquality().hash(_this.trackedAdvocates));
+}
+
+@override
+String toString() {
+  final _this = this as CustomAlertCase;
+  return 'CustomAlertCase(itemNo: ${_this.itemNo}, caseId: ${_this.caseId}, caseNumber: ${_this.caseNumber}, petitioner: ${_this.petitioner}, respondent: ${_this.respondent}, petitionerAdvocates: ${_this.petitionerAdvocates}, respondentAdvocates: ${_this.respondentAdvocates}, stage: ${_this.stage}, district: ${_this.district}, trackedAdvocates: ${_this.trackedAdvocates})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CustomAlertCaseCopyWith<$Res>  {
+  factory $CustomAlertCaseCopyWith(CustomAlertCase value, $Res Function(CustomAlertCase) _then) = _$CustomAlertCaseCopyWithImpl;
+@useResult
+$Res call({
+ String itemNo, String? caseId, String? caseNumber, String? petitioner, String? respondent, List<String> petitionerAdvocates, List<String> respondentAdvocates, String? stage, String? district, List<String> trackedAdvocates
+});
+
+
+
+
+}
+/// @nodoc
+class _$CustomAlertCaseCopyWithImpl<$Res>
+    implements $CustomAlertCaseCopyWith<$Res> {
+  _$CustomAlertCaseCopyWithImpl(this._self, this._then);
+
+  final CustomAlertCase _self;
+  final $Res Function(CustomAlertCase) _then;
+
+/// Create a copy of CustomAlertCase
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? itemNo = null,Object? caseId = freezed,Object? caseNumber = freezed,Object? petitioner = freezed,Object? respondent = freezed,Object? petitionerAdvocates = null,Object? respondentAdvocates = null,Object? stage = freezed,Object? district = freezed,Object? trackedAdvocates = null,}) {
+  return _then(CustomAlertCase(
+itemNo: null == itemNo ? _self.itemNo : itemNo // ignore: cast_nullable_to_non_nullable
+as String,caseId: freezed == caseId ? _self.caseId : caseId // ignore: cast_nullable_to_non_nullable
+as String?,caseNumber: freezed == caseNumber ? _self.caseNumber : caseNumber // ignore: cast_nullable_to_non_nullable
+as String?,petitioner: freezed == petitioner ? _self.petitioner : petitioner // ignore: cast_nullable_to_non_nullable
+as String?,respondent: freezed == respondent ? _self.respondent : respondent // ignore: cast_nullable_to_non_nullable
+as String?,petitionerAdvocates: null == petitionerAdvocates ? _self.petitionerAdvocates : petitionerAdvocates // ignore: cast_nullable_to_non_nullable
+as List<String>,respondentAdvocates: null == respondentAdvocates ? _self.respondentAdvocates : respondentAdvocates // ignore: cast_nullable_to_non_nullable
+as List<String>,stage: freezed == stage ? _self.stage : stage // ignore: cast_nullable_to_non_nullable
+as String?,district: freezed == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
+as String?,trackedAdvocates: null == trackedAdvocates ? _self.trackedAdvocates : trackedAdvocates // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CustomAlertCase].
+extension CustomAlertCasePatterns on CustomAlertCase {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CustomAlertCase value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CustomAlertCase() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CustomAlertCase value)  $default,){
+final _that = this;
+switch (_that) {
+case _CustomAlertCase():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CustomAlertCase value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CustomAlertCase() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String itemNo,  String? caseId,  String? caseNumber,  String? petitioner,  String? respondent,  List<String> petitionerAdvocates,  List<String> respondentAdvocates,  String? stage,  String? district,  List<String> trackedAdvocates)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CustomAlertCase() when $default != null:
+return $default(_that.itemNo,_that.caseId,_that.caseNumber,_that.petitioner,_that.respondent,_that.petitionerAdvocates,_that.respondentAdvocates,_that.stage,_that.district,_that.trackedAdvocates);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String itemNo,  String? caseId,  String? caseNumber,  String? petitioner,  String? respondent,  List<String> petitionerAdvocates,  List<String> respondentAdvocates,  String? stage,  String? district,  List<String> trackedAdvocates)  $default,) {final _that = this;
+switch (_that) {
+case _CustomAlertCase():
+return $default(_that.itemNo,_that.caseId,_that.caseNumber,_that.petitioner,_that.respondent,_that.petitionerAdvocates,_that.respondentAdvocates,_that.stage,_that.district,_that.trackedAdvocates);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String itemNo,  String? caseId,  String? caseNumber,  String? petitioner,  String? respondent,  List<String> petitionerAdvocates,  List<String> respondentAdvocates,  String? stage,  String? district,  List<String> trackedAdvocates)?  $default,) {final _that = this;
+switch (_that) {
+case _CustomAlertCase() when $default != null:
+return $default(_that.itemNo,_that.caseId,_that.caseNumber,_that.petitioner,_that.respondent,_that.petitionerAdvocates,_that.respondentAdvocates,_that.stage,_that.district,_that.trackedAdvocates);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _CustomAlertCase implements CustomAlertCase {
+  const _CustomAlertCase({required this.itemNo, this.caseId, this.caseNumber, this.petitioner, this.respondent,  List<String> petitionerAdvocates = const [],  List<String> respondentAdvocates = const [], this.stage, this.district,  List<String> trackedAdvocates = const []}): _petitionerAdvocates = petitionerAdvocates,_respondentAdvocates = respondentAdvocates,_trackedAdvocates = trackedAdvocates;
+  factory _CustomAlertCase.fromJson(Map<String, dynamic> json) => _$CustomAlertCaseFromJson(json);
+
+@override final  String itemNo;
+@override final  String? caseId;
+@override final  String? caseNumber;
+@override final  String? petitioner;
+@override final  String? respondent;
+ final  List<String> _petitionerAdvocates;
+@override@JsonKey() List<String> get petitionerAdvocates {
+  if (_petitionerAdvocates is EqualUnmodifiableListView) return _petitionerAdvocates;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_petitionerAdvocates);
+}
+
+ final  List<String> _respondentAdvocates;
+@override@JsonKey() List<String> get respondentAdvocates {
+  if (_respondentAdvocates is EqualUnmodifiableListView) return _respondentAdvocates;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_respondentAdvocates);
+}
+
+@override final  String? stage;
+@override final  String? district;
+ final  List<String> _trackedAdvocates;
+@override@JsonKey() List<String> get trackedAdvocates {
+  if (_trackedAdvocates is EqualUnmodifiableListView) return _trackedAdvocates;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_trackedAdvocates);
+}
+
+
+/// Create a copy of CustomAlertCase
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CustomAlertCaseCopyWith<_CustomAlertCase> get copyWith => __$CustomAlertCaseCopyWithImpl<_CustomAlertCase>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CustomAlertCaseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CustomAlertCase&&(identical(other.itemNo, itemNo) || other.itemNo == itemNo)&&(identical(other.caseId, caseId) || other.caseId == caseId)&&(identical(other.caseNumber, caseNumber) || other.caseNumber == caseNumber)&&(identical(other.petitioner, petitioner) || other.petitioner == petitioner)&&(identical(other.respondent, respondent) || other.respondent == respondent)&&const DeepCollectionEquality().equals(other.petitionerAdvocates, _petitionerAdvocates)&&const DeepCollectionEquality().equals(other.respondentAdvocates, _respondentAdvocates)&&(identical(other.stage, stage) || other.stage == stage)&&(identical(other.district, district) || other.district == district)&&const DeepCollectionEquality().equals(other.trackedAdvocates, _trackedAdvocates));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,itemNo,caseId,caseNumber,petitioner,respondent,const DeepCollectionEquality().hash(_petitionerAdvocates),const DeepCollectionEquality().hash(_respondentAdvocates),stage,district,const DeepCollectionEquality().hash(_trackedAdvocates));
+}
+
+@override
+String toString() {
+    return 'CustomAlertCase(itemNo: $itemNo, caseId: $caseId, caseNumber: $caseNumber, petitioner: $petitioner, respondent: $respondent, petitionerAdvocates: $petitionerAdvocates, respondentAdvocates: $respondentAdvocates, stage: $stage, district: $district, trackedAdvocates: $trackedAdvocates)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CustomAlertCaseCopyWith<$Res> implements $CustomAlertCaseCopyWith<$Res> {
+  factory _$CustomAlertCaseCopyWith(_CustomAlertCase value, $Res Function(_CustomAlertCase) _then) = __$CustomAlertCaseCopyWithImpl;
+@override @useResult
+$Res call({
+ String itemNo, String? caseId, String? caseNumber, String? petitioner, String? respondent, List<String> petitionerAdvocates, List<String> respondentAdvocates, String? stage, String? district, List<String> trackedAdvocates
+});
+
+
+
+
+}
+/// @nodoc
+class __$CustomAlertCaseCopyWithImpl<$Res>
+    implements _$CustomAlertCaseCopyWith<$Res> {
+  __$CustomAlertCaseCopyWithImpl(this._self, this._then);
+
+  final _CustomAlertCase _self;
+  final $Res Function(_CustomAlertCase) _then;
+
+/// Create a copy of CustomAlertCase
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? itemNo = null,Object? caseId = freezed,Object? caseNumber = freezed,Object? petitioner = freezed,Object? respondent = freezed,Object? petitionerAdvocates = null,Object? respondentAdvocates = null,Object? stage = freezed,Object? district = freezed,Object? trackedAdvocates = null,}) {
+  return _then(_CustomAlertCase(
+itemNo: null == itemNo ? _self.itemNo : itemNo // ignore: cast_nullable_to_non_nullable
+as String,caseId: freezed == caseId ? _self.caseId : caseId // ignore: cast_nullable_to_non_nullable
+as String?,caseNumber: freezed == caseNumber ? _self.caseNumber : caseNumber // ignore: cast_nullable_to_non_nullable
+as String?,petitioner: freezed == petitioner ? _self.petitioner : petitioner // ignore: cast_nullable_to_non_nullable
+as String?,respondent: freezed == respondent ? _self.respondent : respondent // ignore: cast_nullable_to_non_nullable
+as String?,petitionerAdvocates: null == petitionerAdvocates ? _self._petitionerAdvocates : petitionerAdvocates // ignore: cast_nullable_to_non_nullable
+as List<String>,respondentAdvocates: null == respondentAdvocates ? _self._respondentAdvocates : respondentAdvocates // ignore: cast_nullable_to_non_nullable
+as List<String>,stage: freezed == stage ? _self.stage : stage // ignore: cast_nullable_to_non_nullable
+as String?,district: freezed == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
+as String?,trackedAdvocates: null == trackedAdvocates ? _self._trackedAdvocates : trackedAdvocates // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

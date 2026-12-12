@@ -4,9 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
-import '../../core/loaded.dart';
-import '../../shared/court_repository.dart';
-import '../../shared/models/models.dart';
+import '../../shared/hearing_date.dart';
 import '../../shared/personal_repository.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
@@ -15,12 +13,9 @@ import '../favourites/favourites_screen.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 import '../../shared/widgets/brand_art.dart';
 import '../live_courts/favourite_live_view.dart';
+import '../live_courts/live_courts_screen.dart' show liveBoardProvider;
 import 'cause_list_monitoring_card.dart';
 import 'favourite_advocates_section.dart';
-
-final publicationStatusProvider = FutureProvider.autoDispose<Loaded<PublicationStatus>>(
-  (ref) => ref.watch(courtRepositoryProvider).publicationStatus(),
-);
 
 final unreadCountProvider = FutureProvider.autoDispose<int>(
   (ref) async => (await ref.watch(personalRepositoryProvider).notifications(unreadOnly: true)).unreadCount,
@@ -36,7 +31,6 @@ class DashboardScreen extends ConsumerWidget {
     final me = ref.watch(currentMeProvider);
     final today = DateTime.now();
     final code = me?.advocateCode;
-    final myList = code == null ? null : ref.watch(advocateCauseListProvider((code: code, date: Fmt.isoDate(today))));
     final unread = ref.watch(unreadCountProvider).value ?? 0;
     final g = AppLayout.gutter(context);
 
@@ -46,6 +40,7 @@ class DashboardScreen extends ConsumerWidget {
         body: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(publicationStatusProvider);
+            ref.invalidate(liveBoardProvider);
             ref.invalidate(unreadCountProvider);
             ref.invalidate(favouriteAdvocatesProvider);
             ref.invalidate(customAlertsProvider);
@@ -63,13 +58,9 @@ class DashboardScreen extends ConsumerWidget {
                   children: [
                     const FadeSlideIn(child: TrackedMattersCard()),
                     const SizedBox(height: AppSpacing.lg),
-                    FadeSlideIn(child: _MyListCard(value: myList)),
-                    const SizedBox(height: AppSpacing.lg),
                     const FadeSlideIn(order: 1, child: CauseListMonitoringCard()),
                     const SizedBox(height: AppSpacing.xl),
-                    const FadeSlideIn(order: 2, child: _QuickAccess()),
-                    const SizedBox(height: AppSpacing.xl),
-                    const FadeSlideIn(order: 3, child: FavouriteAdvocatesSection()),
+                    const FadeSlideIn(order: 2, child: FavouriteAdvocatesSection()),
                     const SizedBox(height: AppSpacing.xs),
                     const FadeSlideIn(order: 3, child: OfficePdfCard()),
                     const SizedBox(height: AppSpacing.lg + 4),
@@ -216,308 +207,6 @@ class _Hero extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Dark "My Cause List · Today" card: total, court chips, Continue.
-class _MyListCard extends StatelessWidget {
-  const _MyListCard({required this.value});
-  final AsyncValue<Loaded<AdvocateCauseList>>? value;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final t = Theme.of(context);
-    final note = t.textTheme.bodySmall?.copyWith(color: _soft);
-    final v = value;
-    final Widget body;
-    if (v == null) {
-      body = Text(l.notYetAvailable, style: t.textTheme.bodyMedium?.copyWith(color: _soft));
-    } else {
-      body = switch (v) {
-        AsyncData(:final value) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l.casesCount(value.data.totalCases),
-              style: t.textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 40, letterSpacing: -0.5),
-            ),
-            if (value.data.courts.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [for (final c in value.data.courts) _CourtPill('${l.court(c.courtNo)} · ${c.cases.length}')],
-              ),
-            ],
-            if (!value.data.dateOfferedBySource)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(l.dateNotOffered, style: note),
-              ),
-            if (!value.isCurrent)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(l.offlineBanner, style: note?.copyWith(color: const Color(0xFFF0C27A))),
-              ),
-          ],
-        ),
-        AsyncError() => Text(l.errorGeneric, style: t.textTheme.bodyMedium?.copyWith(color: _soft)),
-        _ => const Padding(
-          padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-          child: LinearProgressIndicator(color: AppColors.gold, backgroundColor: Color(0x22FFFFFF)),
-        ),
-      };
-    }
-    final br = BorderRadius.circular(22);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: br,
-        border: Border.all(color: context.tokens.featureBorder),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [context.tokens.featureTop, context.tokens.featureBottom],
-        ),
-        boxShadow: const [BoxShadow(color: Color(0x330B1930), blurRadius: 18, offset: Offset(0, 8))],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: br,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => context.go('/my-list'),
-          child: Stack(
-            children: [
-              Positioned(
-                right: 18,
-                top: 70,
-                child: ExcludeSemantics(
-                  child: Opacity(opacity: .10, child: Image.asset('assets/images/logo.png', width: 104, height: 104)),
-                ),
-              ),
-              const Positioned(
-                right: 0,
-                bottom: 0,
-                width: 150,
-                height: 70,
-                child: CustomPaint(painter: GoldSwooshPainter()),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.lg + 4, AppSpacing.lg, AppSpacing.lg, AppSpacing.xl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const BrandMark(size: 32, shadow: false),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '${l.myCauseList} · ${l.today}',
-                                maxLines: 1,
-                                style: t.textTheme.titleMedium?.copyWith(color: Colors.white, fontSize: 17),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        OutlinedButton(
-                          onPressed: () => context.go('/my-list'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 38),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            side: const BorderSide(color: AppColors.gold),
-                            shape: const StadiumBorder(),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(l.continueAction),
-                              const SizedBox(width: 6),
-                              const Icon(AppIcons.arrowRight, size: 16, color: AppColors.gold),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    body,
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CourtPill extends StatelessWidget {
-  const _CourtPill(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: .10)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(AppIcons.court, size: 15, color: Colors.white),
-          const SizedBox(width: 7),
-          Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white)),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Quick Access" heading with View All, then four cause-list tiles.
-class _QuickAccess extends StatelessWidget {
-  const _QuickAccess();
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final t = Theme.of(context);
-    final wide = MediaQuery.sizeOf(context).width > 600;
-    final textScale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.6);
-    final tiles = [
-      _QuickTile(AppIcons.daily, l.dailyCauseList, () => context.push('/cause-list/daily')),
-      _QuickTile(AppIcons.weekly, l.weeklyCauseList, () => context.push('/cause-list/weekly')),
-      _QuickTile(AppIcons.supplementary, l.supplementaryCauseList, () => context.push('/cause-list/supplementary')),
-      _QuickTile(AppIcons.liveBoard, l.liveDisplayBoard, () => context.go('/live')), // the Live tab
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const _GridMark(),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Semantics(header: true, child: Text(l.quickAccess, style: t.textTheme.titleLarge)),
-            ),
-            TextButton(
-              onPressed: () => context.go('/more'),
-              style: TextButton.styleFrom(foregroundColor: context.tokens.goldText),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [Text(l.viewAll), const SizedBox(width: 6), const Icon(AppIcons.arrowRight, size: 18)],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        GridView.count(
-          crossAxisCount: wide ? 4 : 2,
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.md,
-          crossAxisSpacing: AppSpacing.md,
-          childAspectRatio: (wide ? 2.0 : 2.15) / textScale,
-          children: tiles,
-        ),
-      ],
-    );
-  }
-}
-
-/// Four small gold squares (the "Quick Access" mark).
-class _GridMark extends StatelessWidget {
-  const _GridMark();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget sq(Color c) => Container(
-      width: 13,
-      height: 13,
-      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)),
-    );
-    const a = Color(0xFFE0A63A), b = Color(0xFFEBC27C);
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: 30,
-        child: Column(
-          children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [sq(a), sq(b)]),
-            const SizedBox(height: 4),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [sq(a), sq(a)]),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Splits a tile label over two lines: before "Cause List" when present, otherwise at the last space.
-String _twoLines(String label) {
-  final i = label.endsWith(' Cause List') ? label.length - ' Cause List'.length : label.lastIndexOf(' ');
-  return i <= 0 ? label : '${label.substring(0, i)}\n${label.substring(i + 1)}';
-}
-
-class _QuickTile extends StatelessWidget {
-  const _QuickTile(this.icon, this.label, this.onTap);
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final tk = context.tokens;
-    return AppCard(
-      onTap: onTap,
-      radius: 18,
-      padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: tk.goldSoft, shape: BoxShape.circle),
-            child: Icon(icon, size: 21, color: tk.goldText),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            // Two lines as in the design ("Daily / Cause List"); a word too long for the tile scales
-            // down a little instead of being cut off.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _twoLines(label),
-                maxLines: 2,
-                style: t.textTheme.titleSmall?.copyWith(fontSize: 14, height: 1.25),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: tk.subtleFill, shape: BoxShape.circle),
-            child: Icon(AppIcons.arrowRight, size: 16, color: t.colorScheme.primary),
           ),
         ],
       ),

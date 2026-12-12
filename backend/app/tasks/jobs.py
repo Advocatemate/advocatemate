@@ -104,10 +104,13 @@ def sync_latest_daily_lists() -> dict | str:
 
 @celery_app.task(name="app.tasks.jobs.notify_favourites")
 def notify_favourites() -> dict:
-    """For the next list date: favourite advocates' listings + saved cases appearing in synced lists."""
+    """For the next list date: "New matter found" for each matter of favourite advocates and of users' own
+    codes (each matter once per user), and saved cases appearing in synced lists. Fetching the users' own
+    codes also stores their matters for the hearing date, so they are tracked live with the favourites'.
+    """
     from datetime import date
 
-    from app.models import CauseList, CauseListItem
+    from app.models import AdvocateProfile, CauseList, CauseListItem
     from app.services import advocates
 
     sent = {"advocates": 0, "cases": 0}
@@ -120,12 +123,13 @@ def notify_favourites() -> dict:
         return sent
     target = date.fromisoformat(dates[0])
     with db_session() as db:
-        codes = sorted(set(db.scalars(select(FavouriteAdvocate.advocate_code))))
-    for code in codes[:200]:
+        codes = set(db.scalars(select(FavouriteAdvocate.advocate_code)))
+        codes |= set(db.scalars(select(AdvocateProfile.advocate_code).where(AdvocateProfile.advocate_code.is_not(None))))
+    for code in sorted(codes)[:400]:
         try:
             with db_session() as db:
                 result = advocates.advocate_cause_list(db, code, target)
-                sent["advocates"] += notifications.favourite_advocate_listed(db, code, target, result["total_cases"])
+                sent["advocates"] += notifications.new_matters_found(db, code, target, result)
         except AppError:
             continue
     with db_session() as db:

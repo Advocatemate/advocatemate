@@ -166,7 +166,7 @@ List<LiveFavRow> alertRows(List<CustomAlert> alerts, LiveBoard board) {
       LiveFavRow(
         priority: i + 1,
         courtNo: a.courtNo,
-        advocateInitials: a.label ?? '—',
+        advocateInitials: alertRowLabel(a),
         item: '${a.listPrefix}-${a.itemNo}',
         position: boardPosition(courts[a.courtNo], a.listPrefix, a.itemNo),
         alert: a,
@@ -230,4 +230,12 @@ String etaLabel(int minutes) {
   if (minutes < 60) return '${minutes}m';
   final h = minutes ~/ 60, m = minutes % 60;
   return m == 0 ? '${h}h' : '${h}h ${m}m';
+}
+
+/// What a custom alert's row shows: its label and the case listed at its court and item (as many cases as
+/// share the item), or the label alone while the court's cause list is not synced.
+String alertRowLabel(CustomAlert a) {
+  final cases = [for (final c in a.cases) if (c.caseNumber != null) c.caseNumber!];
+  final parts = [?a.label, ...cases];
+  return parts.isEmpty ? '—' : parts.join(' · ');
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from contextlib import contextmanager
 from datetime import date, timedelta
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError, NotFound
 from app.db.base import as_utc, utcnow
-from app.models import Advocate, AdvocateCaseLink, CauseList, CauseListItem
+from app.models import Advocate, AdvocateCaseLink, CauseList, CauseListItem, PublicationStatus
 from app.services import circuit, sources
 from app.services.cases import get_or_create_case
 from app.services.upstream_errors import translate_upstream
@@ -148,6 +149,60 @@ def _fetch_and_store(db: Session, code: str, list_date: date):
 _LIST_TYPE_CODE = {"daily": "D", "weekly": "W", "supplementary": "S"}
 
 
+_JUDGE_START = re.compile(r"(?:\bTHE\s+)?\bHON(?:OURABLE|'BLE|BLE)\b", re.IGNORECASE)
+
+
+def split_judges(bench: str | None) -> list[str]:
+    """'THE HONOURABLE SRI JUSTICE A AND THE HONOURABLE SRI JUSTICE B' -> one judge per entry."""
+    text = " ".join((bench or "").split())
+    if not text:
+        return []
+    starts = [m.start() for m in _JUDGE_START.finditer(text)]
+    if len(starts) < 2:
+        return [text]
+    parts = [text[a:b] for a, b in zip(starts, [*starts[1:], len(text)], strict=True)]
+    head = text[:starts[0]].strip(" ,&")
+    judges = [re.sub(r"[\s,&]*(?:\bAND\b)?[\s,&]*$", "", p, flags=re.IGNORECASE).strip() for p in parts]
+    return ([head] if head else []) + [j for j in judges if j]
+
+
+def court_bench(db: Session, list_type: str | None, list_date: date, court_no: str) -> str | None:
+    """The bench sitting in a court on a date: from that court's synced cause list, else the publication
+    board's coram for the date."""
+    if list_type:
+        bench = db.scalar(select(CauseList.bench).where(CauseList.list_type == list_type,
+                                                        CauseList.list_date == list_date,
+                                                        CauseList.court_no == court_no).limit(1))
+        if bench:
+            return bench
+    return db.scalar(select(PublicationStatus.coram).where(PublicationStatus.list_date == list_date,
+                                                           PublicationStatus.court_no == court_no).limit(1))
+
+
+_SITTING_TIME = re.compile(r"\bAT\s+(\d{1,2})[:.](\d{2})\s*([AP])\.?\s*M\b", re.IGNORECASE)
+_SITTING_MODE = re.compile(r"\bTHROUGH\s+([A-Z ]+?)\s+MODE\b", re.IGNORECASE)
+
+
+def court_sitting(db: Session, list_types: list[str], list_date: date, court_no: str) -> dict:
+    """The court's own hearing notes for the date (from its synced cause list): the notes printed above the
+    items ("To be Heard on ... (AT 10:30 AM - PROCEEDINGS THROUGH HYBRID MODE)"), the sitting time and the
+    proceeding mode read from them. Empty when the court's list is not synced."""
+    notes: list[str] = []
+    for lt in list_types:
+        headings = db.scalar(select(CauseList.headings).where(CauseList.list_type == lt,
+                                                              CauseList.list_date == list_date,
+                                                              CauseList.court_no == court_no).limit(1)) or []
+        notes += [h for h in headings if not (h.startswith("(") and h.endswith(")")) and h not in notes]
+    text = " ".join(notes)
+    t = _SITTING_TIME.search(text)
+    m = _SITTING_MODE.search(text)
+    return {
+        "sitting_notes": notes,
+        "sitting_time": f"{int(t.group(1))}:{t.group(2)} {t.group(3).upper()}M" if t else None,
+        "proceeding_mode": f"{' '.join(m.group(1).split()).title()} Mode" if m else None,
+    }
+
+
 def _render(db: Session, code: str, name: str | None, list_date: date, payload: dict, fetched_at, stale: bool):
     """Group rows by court and enrich with party names from synced court lists (same source date)."""
     courts: dict[str, list[dict]] = {}
@@ -181,7 +236,13 @@ def _render(db: Session, code: str, name: str | None, list_date: date, payload: 
     def court_key(c: str):
         return (0, int(c)) if c.isdigit() else (1, c)
 
-    groups = [{"court_no": c, "cases": courts[c]} for c in sorted(courts, key=court_key)]
+    groups = []
+    for c in sorted(courts, key=court_key):
+        lts = [_LIST_TYPE_CODE.get((r.get("list_type") or "").lower()) for r in courts[c]]
+        bench = next((b for lt in dict.fromkeys(lts) if lt and (b := court_bench(db, lt, list_date, c))), None) \
+            or court_bench(db, None, list_date, c)
+        groups.append({"court_no": c, "cases": courts[c], "bench": bench, "judges": split_judges(bench),
+                       **court_sitting(db, [lt for lt in dict.fromkeys(lts) if lt], list_date, c)})
     return {
         "advocate_code": code,
         "advocate_name": name,

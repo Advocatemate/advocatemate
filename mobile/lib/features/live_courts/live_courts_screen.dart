@@ -14,6 +14,7 @@ import '../favourites/favourites_screen.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 import '../../core/providers.dart';
 import '../settings/app_settings.dart';
+import 'current_item_sheet.dart';
 import 'favourite_live_view.dart';
 
 enum LiveView { allCourts, favourites }
@@ -284,6 +285,8 @@ class _AllCourtsTable extends StatelessWidget {
           BoardRow(
             key: ValueKey('courtRow-${c.courtNo}'),
             onTap: () => context.push('/court/D/${c.courtNo}?date=$today'),
+            currentCell: 1,
+            onCurrent: () => showCurrentItemSheet(context, c),
             semantics: '${l.court(c.courtNo)}, ${switch (c.state) {
               'not_in_session' => l.notInSession,
               'session_started' => l.sessionStarted,

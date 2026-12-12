@@ -4,16 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
 import '../../core/loaded.dart';
+import '../../shared/hearing_date.dart';
 import '../../shared/models/models.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
+import '../authentication/session_controller.dart';
+import '../favourites/advocate_matters.dart';
 import '../favourites/favourites_screen.dart';
-import '../live_courts/favourite_live.dart';
 import '../live_courts/favourite_live_view.dart';
 import '../my_cause_list/my_cause_list_screen.dart';
 
-/// Home: the user's favourite advocates, each a compact card (as in the owner's reference): today's
-/// matter and court counts, the courts in item-number order, and View Details for the full list.
+/// Home: the user's favourite advocates, each a compact card (as on the reference): the hearing date's
+/// matter and court counts (every list), the courts in earliest-item order, and View Details.
 class FavouriteAdvocatesSection extends ConsumerWidget {
   const FavouriteAdvocatesSection({super.key});
 
@@ -34,7 +36,7 @@ class FavouriteAdvocatesSection extends ConsumerWidget {
         const SizedBox(width: AppSpacing.md),
         Expanded(child: Semantics(header: true, child: Text(l.favouriteAdvocates, style: t.textTheme.titleLarge))),
         TextButton(
-          onPressed: () => context.go('/saved'),
+          onPressed: () => context.push('/saved?tab=advocates'),
           style: TextButton.styleFrom(foregroundColor: context.tokens.goldText),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -43,7 +45,7 @@ class FavouriteAdvocatesSection extends ConsumerWidget {
         ),
       ],
     );
-    final today = Fmt.isoDate(DateTime.now());
+    final date = ref.watch(hearingDateProvider);
     return Column(
       key: const Key('homeFavouriteAdvocates'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,17 +59,18 @@ class FavouriteAdvocatesSection extends ConsumerWidget {
               children: [
                 Text(l.homeNoFavouriteAdvocates, style: t.textTheme.bodyMedium),
                 const SizedBox(height: AppSpacing.md),
-                FilledButton.tonal(onPressed: () => context.go('/saved'), child: Text(l.addFavouriteAdvocates)),
+                FilledButton.tonal(onPressed: () => context.push('/saved?tab=advocates'), child: Text(l.addFavouriteAdvocates)),
               ],
             ),
           ),
+          AsyncData() when date == null => const AppCard(child: LinearProgressIndicator()),
           AsyncData(value: final items) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final f in items)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: _AdvocateCard(fav: f, date: today),
+                  child: _AdvocateCard(fav: f, date: date!),
                 ),
             ],
           ),
@@ -100,13 +103,14 @@ class _AdvocateCard extends ConsumerWidget {
     final value = ref.watch(advocateCauseListProvider(key));
     final list = value.value?.data;
     final name = fav.advocateName ?? list?.advocateName ?? fav.advocateCode;
-    final cases = list == null || !list.dateOfferedBySource ? const <AdvocateListing>[] : dedupeAndSort(trackedListings(list));
-    final courts = <String>{for (final c in cases) c.courtNo}.toList(); // in item order
+    final matters = AdvocateMatters.of(list);
+    final cases = matters.all;
+    final courts = matters.courtOrder; // daily, supplementary, weekly; each by earliest item
     final note = t.textTheme.bodyMedium?.copyWith(color: tk.textSecondary);
 
     final Widget body = switch (value) {
       AsyncData(value: Loaded(:final data)) when !data.dateOfferedBySource => Text(l.favouriteListNotOffered, style: note),
-      AsyncData() when cases.isEmpty => Text(l.favouriteNoMattersToday, style: note),
+      AsyncData() when cases.isEmpty => Text(l.advNoMattersOn(Fmt.displayDate(date, locale: context.localeName)), style: note),
       AsyncData() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -147,7 +151,7 @@ class _AdvocateCard extends ConsumerWidget {
             alignment: Alignment.centerRight,
             child: FilledButton.tonal(
               key: Key('homeFavDetails-${fav.advocateCode}'),
-              onPressed: () => context.push('/advocate/${fav.advocateCode}'),
+              onPressed: () => context.push('/advocate/${fav.advocateCode}?date=$date'),
               style: FilledButton.styleFrom(
                 backgroundColor: tk.subtleFill,
                 foregroundColor: t.colorScheme.primary,
@@ -184,25 +188,21 @@ class _CourtPill extends StatelessWidget {
 }
 
 
-/// "Good afternoon · You have N tracked matters today": every favourite advocate's matters on the lists
-/// the board calls (daily / supplementary), counted once however many of them share a matter, plus
-/// today's custom alerts.
-/// Today's tracked matters: every favourite advocate's daily / supplementary matters, counted once however
-/// many of them share a matter, plus today's custom alerts. Used by the greeting and Cause List Monitoring.
+/// The hearing date's tracked matters (see [trackedMatterCount]): the user's own advocate code and every
+/// favourite advocate, each matter once, plus custom alerts. Used by the greeting and Cause List Monitoring.
 ({int count, bool loading}) watchTrackedMatters(WidgetRef ref) {
-  final today = Fmt.isoDate(DateTime.now());
+  final date = ref.watch(hearingDateProvider);
+  final own = ref.watch(currentMeProvider)?.advocateCode;
   final favs = ref.watch(favouriteAdvocatesProvider);
   final alerts = ref.watch(customAlertsProvider);
-  final lists = [
-    for (final f in favs.value ?? const <FavouriteAdvocate>[])
-      ref.watch(advocateCauseListProvider((code: f.advocateCode, date: today))),
-  ];
-  final loading = favs.isLoading && !favs.hasValue || lists.any((v) => v.isLoading && !v.hasValue);
-  final matters = dedupeAndSort([
-    for (final v in lists)
-      if (v.value?.data case final list? when list.dateOfferedBySource) ...trackedListings(list),
-  ]).length;
-  return (count: matters + (alerts.value?.length ?? 0), loading: loading);
+  if (date == null) return (count: 0, loading: true);
+  final codes = {?own, for (final f in favs.value ?? const <FavouriteAdvocate>[]) f.advocateCode};
+  final lists = [for (final c in codes) ref.watch(advocateCauseListProvider((code: c, date: date)))];
+  final loading = favs.isLoading && !favs.hasValue ||
+      alerts.isLoading && !alerts.hasValue ||
+      lists.any((v) => v.isLoading && !v.hasValue);
+  final count = trackedMatterCount([for (final v in lists) v.value?.data], alerts.value ?? const []);
+  return (count: count, loading: loading);
 }
 
 class TrackedMattersCard extends ConsumerWidget {
@@ -213,6 +213,8 @@ class TrackedMattersCard extends ConsumerWidget {
     final l = context.l10n;
     final t = Theme.of(context);
     final (:count, :loading) = watchTrackedMatters(ref);
+    final date = ref.watch(hearingDateProvider);
+    final isToday = date == null || date == Fmt.isoDate(DateTime.now());
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? l.goodMorning : (hour < 17 ? l.goodAfternoon : l.goodEvening);
     return AppCard(
@@ -225,7 +227,9 @@ class TrackedMattersCard extends ConsumerWidget {
           Text(greeting, style: t.textTheme.headlineSmall?.copyWith(color: t.colorScheme.primary)),
           const SizedBox(height: 4),
           Text(
-            loading ? l.trackedMattersChecking : l.trackedMattersToday(count),
+            loading
+                ? l.trackedMattersChecking
+                : (isToday ? l.trackedMattersToday(count) : l.trackedMattersOn(count, Fmt.displayDate(date, locale: context.localeName))),
             key: const Key('trackedMattersText'),
             style: t.textTheme.bodyLarge?.copyWith(color: context.tokens.textSecondary),
           ),
@@ -235,16 +239,17 @@ class TrackedMattersCard extends ConsumerWidget {
   }
 }
 
-/// "Generate or download today's comprehensive office PDF" with the Office PDF button.
-class OfficePdfCard extends StatelessWidget {
+/// "Generate or download today's comprehensive office PDF" with the Office PDF button (for the hearing date).
+class OfficePdfCard extends ConsumerWidget {
   const OfficePdfCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final t = Theme.of(context);
     final tk = context.tokens;
-    void open() => context.push('/pdf?kind=office&date=${Fmt.isoDate(DateTime.now())}');
+    final date = ref.watch(hearingDateProvider) ?? Fmt.isoDate(DateTime.now());
+    void open() => context.push('/pdf?kind=office&date=$date');
     return AppCard(
       key: const Key('officePdfCard'),
       radius: 20,

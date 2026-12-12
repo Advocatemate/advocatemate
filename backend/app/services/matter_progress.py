@@ -1,18 +1,23 @@
 """Live progress notifications for the matters each user follows, from each display-board poll.
 
 Followed matters (today's daily / supplementary lists only, the lists the board calls):
-* own      - listed for the user's own advocate code (APHC advocate-wise list -> AdvocateCaseLink)
-* saved    - a case the user saved, listed on today's synced court list
+* own       - listed for the user's own advocate code (APHC advocate-wise list -> AdvocateCaseLink)
 * favourite - listed for one of the user's favourite advocates
-* alert    - the user's custom alerts (their own progress notices come from custom_alerts; used here for clashes)
+* saved     - a case the user saved, listed on today's synced court list
+* alert     - the user's custom alerts (their own progress notices come from custom_alerts; used here for
+              session-started notices and clashes)
 
-For own / saved / favourite matters the user is told as the board approaches the item: within 5 items, at
-3, at 2, when it is next, and when the board reaches it. Each step is sent once per matter per day, and on
-the device each new step replaces the last (same push tag); "Case Completed" (notifications.cases_completed)
-replaces the final one. Items ahead come from custom_alerts.items_ahead - the same calculation the live
-tables and custom alerts use. A "Possible Matter Clash" is sent when two followed matters in different courts
-are both next or being heard at the same time. "Court has started" is sent once when the board first shows
-a court with a favourite advocate's matter in session today.
+A matter is one advocate's (or one saved case's) entry at one court, list and *main* item: sub-items
+(78.1, 78.2) belong to their main item (78), so progress is counted and reported on the main item and a
+sub-item never gets a notification of its own. Two advocates listed on the same item are two matters:
+each is notified on its own, so neither is skipped because the other shares its item number.
+
+Steps (each sent once per matter per day): 10, 5, 3 and 2 items ahead, then when the board reaches the
+item. There is no "1 item ahead" step. On the device each new step replaces the last (same push tag);
+"Case Completed" (notifications.cases_completed) replaces the final one. "Session started" is sent once
+per court per day to every user following a matter in that court, when the board first shows the court
+in session. A "Possible Matter Clash" is sent when two followed matters in different courts are both next
+or being heard at the same time.
 """
 
 from __future__ import annotations
@@ -40,13 +45,13 @@ from app.models import (
 )
 from app.services import notifications
 from app.services.board_progress import parse_current
-from app.services.custom_alerts import items_ahead
 from app.services.passed_over import court_date
+from app.services.progress_steps import main_item, main_items_ahead, stage_for
 
 logger = logging.getLogger(__name__)
 
 TRACKED_PREFIXES = {"D", "S"}
-_ROLE_RANK = {"own": 0, "saved": 1, "favourite": 2, "alert": 3}
+_ROLE_RANK = {"own": 0, "favourite": 1, "saved": 2, "alert": 3}
 COURT_STARTED_WINDOW = timedelta(minutes=10)
 
 
@@ -54,16 +59,19 @@ COURT_STARTED_WINDOW = timedelta(minutes=10)
 class Followed:
     court_no: str
     prefix: str
-    item_no: str
+    item_no: str  # the main item
     role: str
+    identity: str  # whose matter: "adv:<code>", "case:<uuid>" or "alert:<uuid>"
     case_id: uuid.UUID | None = None
     cases: list[str] = field(default_factory=list)
+    case_ids: list[uuid.UUID] = field(default_factory=list)
+    items: list[str] = field(default_factory=list)  # exact items listed (78, 78.1)
     advocates: dict[str, str] = field(default_factory=dict)  # code -> name
     label: str | None = None
 
     @property
-    def key(self) -> tuple[str, str, str]:
-        return (self.court_no, self.prefix, self.item_no)
+    def key(self) -> tuple[str, str, str, str]:
+        return (self.court_no, self.prefix, self.item_no, self.identity)
 
     @property
     def case_text(self) -> str:
@@ -82,28 +90,30 @@ def _prefix(list_type: str | None) -> str:
 
 
 def followed_matters(db: Session, list_date: date) -> dict[uuid.UUID, dict[tuple, Followed]]:
-    """user_id -> {(court, prefix, item): Followed}, one entry per item (the user's closest role wins)."""
+    """user_id -> {(court, prefix, main item, identity): Followed}: one entry per matter."""
     out: dict[uuid.UUID, dict[tuple, Followed]] = {}
 
-    def add(user_id: uuid.UUID, f: Followed, case: Case | None, code: str | None, name: str | None) -> None:
+    def add(user_id: uuid.UUID, f: Followed, item_no: str, case: Case | None) -> None:
         mine = out.setdefault(user_id, {})
         cur = mine.get(f.key)
-        if cur is None or _ROLE_RANK[f.role] < _ROLE_RANK[cur.role]:
-            if cur is not None:  # keep what the weaker entry knew
-                f.cases, f.advocates = cur.cases, cur.advocates
+        if cur is None:
             mine[f.key] = cur = f
-        if case is not None:
-            if case.canonical_key not in cur.cases:
-                cur.cases.append(case.canonical_key)
+        elif _ROLE_RANK[f.role] < _ROLE_RANK[cur.role]:  # own beats favourite for the same advocate
+            cur.role = f.role
+        cur.advocates.update(f.advocates)
+        if item_no not in cur.items:
+            cur.items.append(item_no)
+        if case is not None and case.id not in cur.case_ids:
+            cur.case_ids.append(case.id)
+            cur.cases.append(case.canonical_key)
             cur.case_id = cur.case_id or case.id
-        if code and (f.role == "favourite" or cur.role == "favourite"):
-            cur.advocates[code] = name or code
 
     links = [lk for lk in db.scalars(select(AdvocateCaseLink).where(AdvocateCaseLink.list_date == list_date))
              if _prefix(lk.list_type) in TRACKED_PREFIXES]
     codes = {lk.advocate_code for lk in links}
-    own = {p.advocate_code: p.user_id for p in db.scalars(
-        select(AdvocateProfile).where(AdvocateProfile.advocate_code.in_(codes)))} if codes else {}
+    own: dict[str, list[uuid.UUID]] = {}
+    for p in (db.scalars(select(AdvocateProfile).where(AdvocateProfile.advocate_code.in_(codes))) if codes else []):
+        own.setdefault(p.advocate_code, []).append(p.user_id)
     favs: dict[str, list[uuid.UUID]] = {}
     for f in (db.scalars(select(FavouriteAdvocate).where(FavouriteAdvocate.advocate_code.in_(codes)))
               if codes else []):
@@ -112,12 +122,14 @@ def followed_matters(db: Session, list_date: date) -> dict[uuid.UUID, dict[tuple
         if codes else {}
     for lk in links:
         case = db.get(Case, lk.case_id)
-        p = _prefix(lk.list_type)
-        if lk.advocate_code in own:
-            add(own[lk.advocate_code], Followed(lk.court_no, p, lk.item_no, "own"), case, None, None)
+        p, main = _prefix(lk.list_type), main_item(lk.item_no)
+        who = {lk.advocate_code: names.get(lk.advocate_code) or lk.advocate_code}
+        for user_id in own.get(lk.advocate_code, []):
+            add(user_id, Followed(lk.court_no, p, main, "own", f"adv:{lk.advocate_code}", advocates=dict(who)),
+                lk.item_no, case)
         for user_id in favs.get(lk.advocate_code, []):
-            add(user_id, Followed(lk.court_no, p, lk.item_no, "favourite"), case, lk.advocate_code,
-                names.get(lk.advocate_code))
+            add(user_id, Followed(lk.court_no, p, main, "favourite", f"adv:{lk.advocate_code}",
+                                  advocates=dict(who)), lk.item_no, case)
 
     saved = db.execute(
         select(FavouriteCase.user_id, CauseList.court_no, CauseList.list_type, CauseListItem.item_no,
@@ -126,52 +138,66 @@ def followed_matters(db: Session, list_date: date) -> dict[uuid.UUID, dict[tuple
         .join(CauseList, CauseList.id == CauseListItem.cause_list_id)
         .where(CauseList.list_date == list_date, CauseList.list_type.in_(TRACKED_PREFIXES))).all()
     for user_id, court_no, lt, item_no, case_id in saved:
-        add(user_id, Followed(court_no, lt, item_no, "saved"), db.get(Case, case_id), None, None)
+        main = main_item(item_no)
+        # A saved case already followed through one of the user's advocates is the same matter: no second notice.
+        if any(f.court_no == court_no and f.prefix == lt and f.item_no == main and case_id in f.case_ids
+               for f in out.get(user_id, {}).values()):
+            continue
+        add(user_id, Followed(court_no, lt, main, "saved", f"case:{case_id}"), item_no, db.get(Case, case_id))
 
     for a in db.scalars(select(CustomAlert).where(CustomAlert.list_date == list_date)):
-        add(a.user_id, Followed(a.court_no, a.list_prefix, a.item_no, "alert", label=a.label), None, None, None)
+        add(a.user_id, Followed(a.court_no, a.list_prefix, main_item(a.item_no), "alert", f"alert:{a.id}",
+                                label=a.label), a.item_no, None)
     return out
 
 
-def _stage(ahead: int, reached: bool) -> str | None:
-    if reached:
-        return "reached"
-    if ahead <= 1:
-        return "next"
-    if ahead == 2:
-        return "ahead2"
-    if ahead == 3:
-        return "ahead3"
-    if ahead <= 5:
-        return "ahead5"
-    return None
-
-
 def _message(f: Followed, stage: str, ahead: int) -> tuple[str, str, str]:
-    """(category, title, body) for one progress step."""
+    """(category, title, body) for one progress step. Always the main item: "Item 78", never "78.1"."""
     where = f"Court {f.court_no}, Item {f.item_no}"
     case = f" ({f.case_text})" if f.case_text else ""
-    items = "1 item" if ahead == 1 else f"{ahead} items"
+    items = f"{ahead} items"
     if f.role == "favourite":
         title = f"Advocate {f.who()}"
-        body = {
-            "reached": f"Your favourite advocate's case has been reached in {where}{case}. It is now being heard.",
-            "next": f"{where}{case} is coming up next.",
-        }.get(stage, f"{where}{case}: {items} ahead.")
+        if stage == "reached":
+            body = f"Your favourite advocate's case has been reached in {where}{case}. It is now being heard."
+        else:
+            body = f"{where}{case}: {items} ahead."
         return "favourite_progress", title, body
     if stage == "reached":
         return "case_progress", "Case Reached", f"Your case{case} has been reached in {where}. It is now being heard."
     title = f"Court {f.court_no} · Item {f.item_no}"
-    body = "Your case is coming up next." if stage == "next" else f"{items} ahead of your case."
-    return "case_progress", title, body + (f" {f.case_text}" if f.case_text else "")
+    return "case_progress", title, f"{items} ahead of your case." + (f" {f.case_text}" if f.case_text else "")
 
 
-def _court_started_recently(db: Session, list_date: date, now: datetime) -> set[str]:
-    """Courts whose first observed item today is within the last few minutes (the session just began)."""
+def _first_seen_today(db: Session, list_date: date) -> dict[str, datetime]:
+    """Court -> when the board first showed it calling an item today."""
     rows = db.execute(select(BoardItemObservation.court_no, func.min(BoardItemObservation.first_current_at))
                       .where(BoardItemObservation.list_date == list_date)
                       .group_by(BoardItemObservation.court_no)).all()
-    return {c for c, first in rows if first and now - as_utc(first) <= COURT_STARTED_WINDOW}
+    return {c: as_utc(first) for c, first in rows if first}
+
+
+def _sessions_started(db: Session, rows, list_date: date, now: datetime) -> dict[str, str]:
+    """Courts whose session has just started -> what the board shows ("D-0" / "D-1"): the board shows the
+    session-started marker, or the court's first called item today is within the last few minutes."""
+    first = _first_seen_today(db, list_date)
+    out: dict[str, str] = {}
+    for row in rows:
+        get = (lambda k, r=row: r.get(k)) if isinstance(row, dict) else (lambda k, r=row: getattr(r, k))
+        court, state = str(get("court_no")), get("state")
+        if state == "session_started":
+            out[court] = "D-0"
+        elif state == "in_progress" and court in first and now - first[court] <= COURT_STARTED_WINDOW:
+            out[court] = get("current_item") or ""
+    return out
+
+
+def _tag(d: date, f: Followed, primary: dict[tuple, str]) -> str:
+    """One push tag per matter. The user's first matter at an item keeps the plain item tag (so "Case
+    Completed" replaces it); another advocate's matter at the same item gets its own tag, so neither hides
+    the other on the device."""
+    base = notifications.matter_tag(d, f.court_no, f.prefix, f.item_no)
+    return base if primary.get((f.court_no, f.prefix, f.item_no)) == f.identity else f"{base}:{f.identity}"
 
 
 def check_board(db: Session, rows, observed_at: datetime | None = None) -> int:
@@ -183,64 +209,85 @@ def check_board(db: Session, rows, observed_at: datetime | None = None) -> int:
         get = (lambda k, r=row: r.get(k)) if isinstance(row, dict) else (lambda k, r=row: getattr(r, k))
         if get("state") == "in_progress":
             board[str(get("court_no"))] = parse_current(get("current_item"))
-    if not board:
+    started = _sessions_started(db, rows, d, now)
+    if not board and not started:
         return 0
-    started = _court_started_recently(db, d, now)
     sent = 0
     for user_id, matters in followed_matters(db, d).items():
+        ordered = sorted(matters.values(), key=lambda f: (_ROLE_RANK[f.role], f.identity))
+        primary: dict[tuple, str] = {}
+        for f in ordered:
+            primary.setdefault((f.court_no, f.prefix, f.item_no), f.identity)
+
+        # Session started: once per court per day, naming every matter the user follows there.
+        for court, now_text in sorted(started.items()):
+            here = [f for f in ordered if f.court_no == court]
+            if not here:
+                continue
+            listed = "; ".join(f"Item {f.item_no} ({f.who()})" for f in sorted(here, key=lambda f: int(f.item_no)
+                                                                                   if f.item_no.isdigit() else 0))
+            shown = f" Board at {now_text}." if now_text and now_text != "D-0" else ""
+            if notifications.notify(
+                db, user_id, category="favourite_progress" if all(f.role == "favourite" for f in here)
+                else "case_progress",
+                title=f"Court {court} · Session started",
+                body=f"Court {court} session has started.{shown} Your tracked matters: {listed}.",
+                dedupe_key=f"session-started:{d.isoformat()}:{court}", deep_link="advocatemate://live",
+                data={"court_no": court, "stage": "session_started", "board_now": now_text,
+                      "matters": [{"item_no": f.item_no, "identity": f.identity, "cases": f.cases} for f in here]},
+                push_tag=f"session:{d.isoformat()}:{court}",
+            ):
+                sent += 1
+
         near: list[tuple[Followed, str]] = []
-        for f in matters.values():
+        for f in ordered:
             if f.court_no not in board:
                 continue
             current = board[f.court_no]
-            ahead = items_ahead(current, f.prefix, f.item_no)
+            ahead = main_items_ahead(current, f.prefix, f.item_no)
             if ahead is None:
                 continue
-            reached = current == (f.prefix, f.item_no)
+            reached = ahead == 0 and current is not None and main_item(current[1]) == f.item_no
             now_text = f"{current[0]}-{current[1]}" if current else ""
             if reached or ahead <= 1:
                 near.append((f, now_text))
             if f.role == "alert":
                 continue  # custom alerts send their own progress notices
-            deep = f"advocatemate://cases/{f.case_id}" if f.case_id else "advocatemate://live"
-            data = {"court_no": f.court_no, "item_no": f.item_no, "list_prefix": f.prefix, "role": f.role,
-                    "items_ahead": ahead, "board_now": now_text, "cases": f.cases,
-                    "case_id": str(f.case_id) if f.case_id else None,
-                    "advocates": [{"code": c, "name": n} for c, n in sorted(f.advocates.items())]}
-            tag = notifications.matter_tag(d, f.court_no, f.prefix, f.item_no)
-            if f.role == "favourite" and f.court_no in started and ahead > 5:
-                case = f" ({f.case_text})" if f.case_text else ""
-                if notifications.notify(
-                    db, user_id, category="favourite_progress", title=f"Advocate {f.who()}",
-                    body=f"Court {f.court_no} has started (now at {now_text}). Item {f.item_no}{case} is listed, "
-                         f"{ahead} items ahead.",
-                    dedupe_key=f"court-started:{d.isoformat()}:{f.court_no}", deep_link="advocatemate://live",
-                    data={**data, "stage": "court_started"}, push_tag=tag,
-                ):
-                    sent += 1
-            stage = _stage(ahead, reached)
+            stage = stage_for(ahead, reached)
             if stage is None:
                 continue
             category, title, body = _message(f, stage, ahead)
+            deep = f"advocatemate://cases/{f.case_id}" if f.case_id else "advocatemate://live"
+            data = {"court_no": f.court_no, "item_no": f.item_no, "items": f.items, "list_prefix": f.prefix,
+                    "role": f.role, "identity": f.identity, "items_ahead": ahead, "board_now": now_text,
+                    "cases": f.cases, "case_id": str(f.case_id) if f.case_id else None, "stage": stage,
+                    "advocates": [{"code": c, "name": n} for c, n in sorted(f.advocates.items())]}
             if notifications.notify(
                 db, user_id, category=category, title=title, body=body,
-                dedupe_key=f"progress:{d.isoformat()}:{f.court_no}:{f.prefix}-{f.item_no}:{stage}",
-                deep_link=deep, data={**data, "stage": stage}, push_tag=tag,
+                dedupe_key=f"progress:{d.isoformat()}:{f.identity}:{f.court_no}:{f.prefix}-{f.item_no}:{stage}",
+                deep_link=deep, data=data, push_tag=_tag(d, f, primary),
             ):
                 sent += 1
-        # Possible clash: two followed matters in different courts both next / being heard right now.
-        near.sort(key=lambda x: (x[0].court_no, x[0].item_no))
+
+        # Possible clash: two followed matters in different courts both next / being heard right now. Every
+        # matter counts (two advocates at one item are two matters), identified by advocate and case.
+        near.sort(key=lambda x: (x[0].court_no, x[0].item_no, x[0].identity))
         for i, (a, a_now) in enumerate(near):
             for b, b_now in near[i + 1:]:
                 if a.court_no == b.court_no:
                     continue
-                body = (f"Court {a.court_no} Item {a.item_no} ({a.who()}) - board at {a_now}; "
-                        f"Court {b.court_no} Item {b.item_no} ({b.who()}) - board at {b_now}. "
+
+                def label(f: Followed) -> str:
+                    case = f", {f.case_text}" if f.case_text and f.role != "alert" else ""
+                    return f"Court {f.court_no} Item {f.item_no} ({f.who()}{case})"
+
+                body = (f"{label(a)} - board at {a_now}; {label(b)} - board at {b_now}. "
                         "Both are next or being heard now.")
-                pair = sorted([f"{a.court_no}:{a.prefix}-{a.item_no}", f"{b.court_no}:{b.prefix}-{b.item_no}"])
+                pair = sorted([f"{a.court_no}:{a.prefix}-{a.item_no}:{a.identity}",
+                               f"{b.court_no}:{b.prefix}-{b.item_no}:{b.identity}"])
                 if notifications.notify(
                     db, user_id, category="matter_clash", title="Possible Matter Clash", body=body,
-                    dedupe_key=f"clash:{d.isoformat()}:{pair[0]}:{pair[1]}", deep_link="advocatemate://live",
+                    dedupe_key=f"clash:{d.isoformat()}:{pair[0]}:{pair[1]}"[:160], deep_link="advocatemate://live",
                     data={"matters": pair, "board": {a.court_no: a_now, b.court_no: b_now}},
                     push_tag=f"clash:{d.isoformat()}",
                 ):

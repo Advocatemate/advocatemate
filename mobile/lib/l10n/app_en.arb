@@ -459,8 +459,8 @@
   "customAlertSaved": "Custom alert saved.",
   "noCustomAlerts": "No custom alerts for today. Add one to be told as the court approaches an item.",
   "liveColLabel": "Label",
-  "customAlertsHint": "You are notified when the board is within 5 items, within 2 items, and when it reaches the item. Tap a row to remove an alert.",
-  "customAlertSheetNote": "Notifications come from the APHC display board: within 5 items, within 2 items, and when it reaches this item.",
+  "customAlertsHint": "You are notified when the board is within 10, 5, 3 and 2 items, and when it reaches the item. Tap a row for the case details or to remove an alert.",
+  "customAlertSheetNote": "Notifications come from the APHC display board, counted by main item number: within 10, 5, 3 and 2 items, and when it reaches this item.",
   "deleteAlert": "Delete alert",
   "officeNoMattersToday": "No tracked matters for your favourite advocates today.",
   "liveColStatus": "Status",
@@ -529,5 +529,226 @@
         "type": "String"
       }
     }
-  }
+  },
+  "navCauseList": "Cause List",
+  "savedAndFavourites": "Favourites & saved cases",
+  "trackedMattersOn": "You have {count, plural, =0{no tracked matters} =1{1 tracked matter} other{{count} tracked matters}} for {date}.",
+  "@trackedMattersOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "monPendingCourtsNone": "Every sitting court has uploaded its cause list.",
+  "advMattersAcross": "{matters, plural, =1{1 matter} other{{matters} matters}} across {publications, plural, =1{1 publication} other{{publications} publications}}",
+  "@advMattersAcross": {
+    "placeholders": {
+      "matters": {
+        "type": "int"
+      },
+      "publications": {
+        "type": "int"
+      }
+    }
+  },
+  "catDaily": "Daily",
+  "catWeekly": "Weekly",
+  "catSupplementary": "Supplementary",
+  "catPassedOver": "Passed Over",
+  "categoryCount": "{category} · {count, plural, =1{1 matter} other{{count} matters}}",
+  "@categoryCount": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mattersCount": "{count, plural, =0{No matters} =1{1 matter} other{{count} matters}}",
+  "@mattersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "courtsCount": "{count, plural, =1{1 court} other{{count} courts}}",
+  "@courtsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "courtEarliestItem": "{court} · Earliest item {item}",
+  "@courtEarliestItem": {
+    "placeholders": {
+      "court": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "singleBench": "Single Bench",
+  "divisionBench": "Division Bench",
+  "benchNotPublished": "Bench not published yet for this date.",
+  "currentItemLabel": "Current item",
+  "unavailable": "Unavailable",
+  "matchedMatters": "Matched matters",
+  "earliestListedItem": "Earliest listed item",
+  "listLabel": "{list} Cause List",
+  "@listLabel": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "advNoMattersOn": "No matters are listed for this advocate on {date}.",
+  "@advNoMattersOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "courtCauseListPdf": "Court cause list PDF",
+  "causeListTools": "Cause List Tools",
+  "causeListSelectAdvocate": "Select an advocate to view only their cause list",
+  "myListChip": "My list",
+  "liveNowInCourt": "Now in Court {court}",
+  "@liveNowInCourt": {
+    "placeholders": {
+      "court": {
+        "type": "String"
+      }
+    }
+  },
+  "liveBoardShowing": "Board shows {item}",
+  "@liveBoardShowing": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNoCurrentItem": "The display board is not showing an item for this court right now.",
+  "liveCurrentNotInList": "Item {item} is not in the synced cause list for this court and date.",
+  "@liveCurrentNotInList": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "customAlertDetails": "Custom Alert Details",
+  "customAlertCasesUnavailable": "Custom Alert case information is unavailable. The court's cause list has not been synced for this date yet.",
+  "trackedAdvocatesLabel": "Tracked advocate: {names}",
+  "@trackedAdvocatesLabel": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "favouriteAdvocateDetails": "Favourite Advocate Details",
+  "causeListPdf": "Cause List PDF",
+  "viewCauseList": "View Cause List",
+  "firstCourtItem": "First: {court} · Item {item}",
+  "@firstCourtItem": {
+    "placeholders": {
+      "court": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "advanceCauseList": "Advance Cause List",
+  "downloadCauseList": "Download Cause List",
+  "toolWeeklyHint": "Review this week's matched matters.",
+  "toolAdvanceHint": "Open the AP High Court advanced cause-list search.",
+  "toolDownloadHint": "Download the AP High Court weekly PDF.",
+  "liveWaitingPublication": "Waiting for an accepted official publication for today's IST hearing date",
+  "monPendingAmongObserved": "Pending among observed ({count})",
+  "@monPendingAmongObserved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "earliestItemLine": "Earliest item {item}",
+  "@earliestItemLine": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "tabCases": "Cases",
+  "tabSittingNote": "Sitting Note",
+  "tabCourtInfo": "Court Info",
+  "headingUnavailable": "Heading unavailable",
+  "independentMatters": "Independent matters",
+  "connectedMatters": "Connected matters",
+  "courtAvailable": "Court is available.",
+  "courtInSession": "Court is in session.",
+  "courtNotSitting": "Court is not sitting on this date.",
+  "suggestedAction": "Suggested action: {action}",
+  "@suggestedAction": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestCheckLive": "Check live status",
+  "suggestProceed": "Proceed to this court based on item priority.",
+  "suggestNotSitting": "Check the court's notice before going.",
+  "currentItemChip": "Current item {item}",
+  "@currentItemChip": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "matchedMattersChip": "Matched matters {count}",
+  "@matchedMattersChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "earliestListedChip": "Earliest listed item {item}",
+  "@earliestListedChip": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "infoCourt": "Court",
+  "infoBenchType": "Bench type",
+  "infoJudges": "Judges",
+  "infoListHeading": "Official list heading",
+  "infoSittingTime": "Sitting time",
+  "infoProceedingMode": "Proceeding mode",
+  "infoLiveStatus": "Live status",
+  "infoSuggestion": "Suggestion",
+  "sittingNoteNone": "No sitting note is published for this court yet.",
+  "toolDailyHint": "Court-wise daily cause list and advocate-wise search.",
+  "toolSupplementaryHint": "Matters added after the daily list was published.",
+  "toolPassedOverHint": "Items the courts passed over today."
 }

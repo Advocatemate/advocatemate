@@ -843,11 +843,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customAlertsHint =>
-      'You are notified when the board is within 5 items, within 2 items, and when it reaches the item. Tap a row to remove an alert.';
+      'You are notified when the board is within 10, 5, 3 and 2 items, and when it reaches the item. Tap a row for the case details or to remove an alert.';
 
   @override
   String get customAlertSheetNote =>
-      'Notifications come from the APHC display board: within 5 items, within 2 items, and when it reaches this item.';
+      'Notifications come from the APHC display board, counted by main item number: within 10, 5, 3 and 2 items, and when it reaches this item.';
 
   @override
   String get deleteAlert => 'Delete alert';
@@ -972,4 +972,308 @@ class AppLocalizationsEn extends AppLocalizations {
   String linkOpenFailed(String url) {
     return 'Could not open the page. Visit $url in your browser.';
   }
+
+  @override
+  String get navCauseList => 'Cause List';
+
+  @override
+  String get savedAndFavourites => 'Favourites & saved cases';
+
+  @override
+  String trackedMattersOn(int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracked matters',
+      one: '1 tracked matter',
+      zero: 'no tracked matters',
+    );
+    return 'You have $_temp0 for $date.';
+  }
+
+  @override
+  String get monPendingCourtsNone =>
+      'Every sitting court has uploaded its cause list.';
+
+  @override
+  String advMattersAcross(int matters, int publications) {
+    String _temp0 = intl.Intl.pluralLogic(
+      matters,
+      locale: localeName,
+      other: '$matters matters',
+      one: '1 matter',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      publications,
+      locale: localeName,
+      other: '$publications publications',
+      one: '1 publication',
+    );
+    return '$_temp0 across $_temp1';
+  }
+
+  @override
+  String get catDaily => 'Daily';
+
+  @override
+  String get catWeekly => 'Weekly';
+
+  @override
+  String get catSupplementary => 'Supplementary';
+
+  @override
+  String get catPassedOver => 'Passed Over';
+
+  @override
+  String categoryCount(String category, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matters',
+      one: '1 matter',
+    );
+    return '$category · $_temp0';
+  }
+
+  @override
+  String mattersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matters',
+      one: '1 matter',
+      zero: 'No matters',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String courtsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count courts',
+      one: '1 court',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String courtEarliestItem(String court, String item) {
+    return '$court · Earliest item $item';
+  }
+
+  @override
+  String get singleBench => 'Single Bench';
+
+  @override
+  String get divisionBench => 'Division Bench';
+
+  @override
+  String get benchNotPublished => 'Bench not published yet for this date.';
+
+  @override
+  String get currentItemLabel => 'Current item';
+
+  @override
+  String get unavailable => 'Unavailable';
+
+  @override
+  String get matchedMatters => 'Matched matters';
+
+  @override
+  String get earliestListedItem => 'Earliest listed item';
+
+  @override
+  String listLabel(String list) {
+    return '$list Cause List';
+  }
+
+  @override
+  String advNoMattersOn(String date) {
+    return 'No matters are listed for this advocate on $date.';
+  }
+
+  @override
+  String get courtCauseListPdf => 'Court cause list PDF';
+
+  @override
+  String get causeListTools => 'Cause List Tools';
+
+  @override
+  String get causeListSelectAdvocate =>
+      'Select an advocate to view only their cause list';
+
+  @override
+  String get myListChip => 'My list';
+
+  @override
+  String liveNowInCourt(String court) {
+    return 'Now in Court $court';
+  }
+
+  @override
+  String liveBoardShowing(String item) {
+    return 'Board shows $item';
+  }
+
+  @override
+  String get liveNoCurrentItem =>
+      'The display board is not showing an item for this court right now.';
+
+  @override
+  String liveCurrentNotInList(String item) {
+    return 'Item $item is not in the synced cause list for this court and date.';
+  }
+
+  @override
+  String get customAlertDetails => 'Custom Alert Details';
+
+  @override
+  String get customAlertCasesUnavailable =>
+      'Custom Alert case information is unavailable. The court\'s cause list has not been synced for this date yet.';
+
+  @override
+  String trackedAdvocatesLabel(String names) {
+    return 'Tracked advocate: $names';
+  }
+
+  @override
+  String get favouriteAdvocateDetails => 'Favourite Advocate Details';
+
+  @override
+  String get causeListPdf => 'Cause List PDF';
+
+  @override
+  String get viewCauseList => 'View Cause List';
+
+  @override
+  String firstCourtItem(String court, String item) {
+    return 'First: $court · Item $item';
+  }
+
+  @override
+  String get advanceCauseList => 'Advance Cause List';
+
+  @override
+  String get downloadCauseList => 'Download Cause List';
+
+  @override
+  String get toolWeeklyHint => 'Review this week\'s matched matters.';
+
+  @override
+  String get toolAdvanceHint =>
+      'Open the AP High Court advanced cause-list search.';
+
+  @override
+  String get toolDownloadHint => 'Download the AP High Court weekly PDF.';
+
+  @override
+  String get liveWaitingPublication =>
+      'Waiting for an accepted official publication for today\'s IST hearing date';
+
+  @override
+  String monPendingAmongObserved(int count) {
+    return 'Pending among observed ($count)';
+  }
+
+  @override
+  String earliestItemLine(String item) {
+    return 'Earliest item $item';
+  }
+
+  @override
+  String get tabCases => 'Cases';
+
+  @override
+  String get tabSittingNote => 'Sitting Note';
+
+  @override
+  String get tabCourtInfo => 'Court Info';
+
+  @override
+  String get headingUnavailable => 'Heading unavailable';
+
+  @override
+  String get independentMatters => 'Independent matters';
+
+  @override
+  String get connectedMatters => 'Connected matters';
+
+  @override
+  String get courtAvailable => 'Court is available.';
+
+  @override
+  String get courtInSession => 'Court is in session.';
+
+  @override
+  String get courtNotSitting => 'Court is not sitting on this date.';
+
+  @override
+  String suggestedAction(String action) {
+    return 'Suggested action: $action';
+  }
+
+  @override
+  String get suggestCheckLive => 'Check live status';
+
+  @override
+  String get suggestProceed => 'Proceed to this court based on item priority.';
+
+  @override
+  String get suggestNotSitting => 'Check the court\'s notice before going.';
+
+  @override
+  String currentItemChip(String item) {
+    return 'Current item $item';
+  }
+
+  @override
+  String matchedMattersChip(int count) {
+    return 'Matched matters $count';
+  }
+
+  @override
+  String earliestListedChip(String item) {
+    return 'Earliest listed item $item';
+  }
+
+  @override
+  String get infoCourt => 'Court';
+
+  @override
+  String get infoBenchType => 'Bench type';
+
+  @override
+  String get infoJudges => 'Judges';
+
+  @override
+  String get infoListHeading => 'Official list heading';
+
+  @override
+  String get infoSittingTime => 'Sitting time';
+
+  @override
+  String get infoProceedingMode => 'Proceeding mode';
+
+  @override
+  String get infoLiveStatus => 'Live status';
+
+  @override
+  String get infoSuggestion => 'Suggestion';
+
+  @override
+  String get sittingNoteNone =>
+      'No sitting note is published for this court yet.';
+
+  @override
+  String get toolDailyHint =>
+      'Court-wise daily cause list and advocate-wise search.';
+
+  @override
+  String get toolSupplementaryHint =>
+      'Matters added after the daily list was published.';
+
+  @override
+  String get toolPassedOverHint => 'Items the courts passed over today.';
 }

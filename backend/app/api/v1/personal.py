@@ -245,10 +245,12 @@ def delete_custom_alert(alert_id: uuid.UUID, current: CurrentUser = Depends(get_
 # ------------------------------------------------------------------ office report
 @router.get("/office/report.pdf", tags=["pdf"], response_class=FileResponse,
             summary="AdvocateMate-generated office PDF: favourite advocates' matters and custom alerts for a date")
-def office_pdf(list_date: date | None = Query(None, alias="date"), current: CurrentUser = Depends(get_current_user),
-               db: Session = Depends(get_db)):
+def office_pdf(list_date: date | None = Query(None, alias="date"),
+               advocate: str | None = Query(None, description="One advocate only: their Cause List PDF"),
+               current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
     from app.api.v1.court_data import _pdf_response
+    from app.services.advocates import validate_code
 
     rate_limit.hit(f"office-pdf:{current.id}", 20, 3600)
-    doc = office_report.office_pdf(db, current.id, list_date)
+    doc = office_report.office_pdf(db, current.id, list_date, validate_code(advocate) if advocate else None)
     return _pdf_response(doc, f"office-report-{doc.list_date.isoformat()}-advocatemate-generated.pdf")

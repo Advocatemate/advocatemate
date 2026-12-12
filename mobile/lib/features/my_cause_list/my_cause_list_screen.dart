@@ -74,7 +74,7 @@ class _MyCauseListScreenState extends ConsumerState<MyCauseListScreen> {
     final l = context.l10n;
     final code = widget.advocateCode ?? ref.watch(currentMeProvider)?.advocateCode;
     if (code == null) {
-      return _framed(_ListHeader(title: l.myCauseList), Expanded(child: EmptyState(message: l.notYetAvailable)));
+      return _framed(NavyListHeader(title: l.myCauseList), Expanded(child: EmptyState(message: l.notYetAvailable)));
     }
     final key = (code: code, date: Fmt.isoDate(_date));
     final value = ref.watch(advocateCauseListProvider(key));
@@ -101,7 +101,7 @@ class _MyCauseListScreenState extends ConsumerState<MyCauseListScreen> {
       );
     }
     return _framed(
-      _ListHeader(
+      NavyListHeader(
         title: title,
         subtitle: Fmt.displayDate(_date, locale: context.localeName),
         onRefresh: () async {
@@ -224,8 +224,8 @@ class _MyCauseListScreenState extends ConsumerState<MyCauseListScreen> {
 }
 
 /// Navy header with a gold curved edge (as on Home): back (when pushed), title, date, refresh, date chips.
-class _ListHeader extends StatelessWidget {
-  const _ListHeader({required this.title, this.subtitle, this.onRefresh, this.dates});
+class NavyListHeader extends StatelessWidget {
+  const NavyListHeader({super.key, required this.title, this.subtitle, this.onRefresh, this.dates});
   final String title;
   final String? subtitle;
   final VoidCallback? onRefresh;

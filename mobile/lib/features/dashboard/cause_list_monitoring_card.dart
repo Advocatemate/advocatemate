@@ -6,7 +6,8 @@ import '../../core/formatters.dart';
 import '../../shared/models/models.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
-import 'dashboard_screen.dart';
+
+import '../../shared/hearing_date.dart';
 import 'favourite_advocates_section.dart';
 
 /// Statuses on APHC's upload board that mean the court is not sitting (same set as the backend).
@@ -95,11 +96,22 @@ class CauseListMonitoringCard extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(l.monNotObservedList(courts(m.notObservedCourts)), key: const Key('mon-notObservedList'), style: note),
             ),
-          if (m.pendingCourts.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(l.monPendingList(courts(m.pendingCourts)), style: note),
+          const SizedBox(height: AppSpacing.md),
+          // As on the reference: the court numbers only (no judge or upload status).
+          Text(l.monPendingAmongObserved(m.pendingCourts.length), style: t.textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.sm),
+          if (m.pendingCourts.isEmpty)
+            Text(l.monPendingCourtsNone, key: const Key('mon-pendingNone'), style: note)
+          else
+            Wrap(
+              key: const Key('mon-pendingCourts'),
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in m.pendingCourts) StatusChip(l.court(c), key: Key('mon-pendingCourt-$c'), color: AppColors.muted),
+              ],
             ),
+          const SizedBox(height: AppSpacing.sm),
           if (m.notSittingCourts.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -108,7 +120,13 @@ class CauseListMonitoringCard extends ConsumerWidget {
         ],
       );
     } else if (status is AsyncError) {
-      body = Text(l.notYetAvailable, style: note);
+      body = Row(
+        key: const Key('mon-error'),
+        children: [
+          Expanded(child: Text(l.notYetAvailable, style: note)),
+          TextButton(onPressed: () => ref.invalidate(publicationStatusProvider), child: Text(l.retry)),
+        ],
+      );
     } else {
       body = const Padding(padding: EdgeInsets.symmetric(vertical: AppSpacing.md), child: LinearProgressIndicator());
     }

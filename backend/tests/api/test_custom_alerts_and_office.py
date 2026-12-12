@@ -55,20 +55,63 @@ def test_items_ahead():
     assert custom_alerts.items_ahead(None, "D", "36") is None
 
 
-def test_alert_notifies_within_5_within_2_and_reached_once_each(client, user_headers):
+def test_alert_notifies_at_10_5_3_2_and_reached_once_each(client, user_headers):
     client.post("/api/v1/custom-alerts", headers=user_headers, json={"court_no": "5", "item_no": "36"})
     with db_session() as db:
         assert custom_alerts.check_board(db, [_row(current="D-20")]) == 0  # 15 ahead: nothing yet
+        assert custom_alerts.check_board(db, [_row(current="D-26")]) == 1  # 9 ahead: within 10
         assert custom_alerts.check_board(db, [_row(current="D-30")]) == 1  # 5 ahead
-        assert custom_alerts.check_board(db, [_row(current="D-31")]) == 0  # still the same stage
-        assert custom_alerts.check_board(db, [_row(current="D-34")]) == 1  # 1 ahead
+        assert custom_alerts.check_board(db, [_row(current="D-31")]) == 0  # 4 ahead: still the same stage
+        assert custom_alerts.check_board(db, [_row(current="D-32")]) == 1  # 3 ahead
+        assert custom_alerts.check_board(db, [_row(current="D-33")]) == 1  # 2 ahead
+        assert custom_alerts.check_board(db, [_row(current="D-34")]) == 0  # 1 ahead: no 1-item step
         assert custom_alerts.check_board(db, [_row(current="D-36")]) == 1  # reached
         assert custom_alerts.check_board(db, [_row(current="D-36")]) == 0
         assert custom_alerts.check_board(db, [_row(current="S-36")]) == 0  # supplementary list: not this item
     items = client.get("/api/v1/notifications", headers=user_headers).json()["items"]
     alerts = [n for n in items if n["category"] == "custom_alert"]
-    assert [n["body"] for n in reversed(alerts)] == ["5 items ahead", "1 item ahead", "Your item has been reached"]
+    assert [n["body"] for n in reversed(alerts)] == ["9 items ahead", "5 items ahead", "3 items ahead",
+                                                     "2 items ahead", "Your item has been reached"]
     assert alerts[0]["title"] == "Court 5 · Item 36" and alerts[0]["deep_link"] == "advocatemate://live"
+
+
+def test_alert_on_a_sub_item_is_reported_with_its_main_item(client, user_headers):
+    client.post("/api/v1/custom-alerts", headers=user_headers, json={"court_no": "5", "item_no": "75.1"})
+    with db_session() as db:
+        assert custom_alerts.check_board(db, [_row(current="D-72")]) == 1  # main items 73, 74 between: 2 ahead
+        assert custom_alerts.check_board(db, [_row(current="D-75")]) == 1  # main item 75 reached
+        assert custom_alerts.check_board(db, [_row(current="D-75.1")]) == 0  # same matter, already reached
+    items = client.get("/api/v1/notifications", headers=user_headers).json()["items"]
+    titles = {n["title"] for n in items if n["category"] == "custom_alert"}
+    assert titles == {"Court 5 · Item 75"}
+
+
+def test_alert_carries_the_listed_case_details(client, user_headers):
+    from app.models import AdvocateCaseLink, CauseList, CauseListItem
+    from app.services.cases import get_or_create_case
+    from app.utils.case_identity import CaseIdentity
+
+    d = passed_over.court_date()
+    with db_session() as db:
+        case = get_or_create_case(db, CaseIdentity.parse("WP/12345/2026"))
+        cl = CauseList(list_type="D", list_date=d, court_no="5", bench="THE HONOURABLE SRI JUSTICE A",
+                       item_count=2)
+        db.add(cl)
+        db.flush()
+        db.add(CauseListItem(cause_list_id=cl.id, sequence=1, item_no="36", case_id=case.id,
+                             case_display="WP/12345/2026", petitioner="RAMA RAO", respondent="STATE OF AP",
+                             petitioner_advocates=["ADVOCATE ONE"], respondent_advocates=["GP FOR REVENUE"]))
+        db.add(CauseListItem(cause_list_id=cl.id, sequence=2, item_no="37", case_display="WP/99999/2026"))
+        db.add(AdvocateCaseLink(advocate_code="12345", case_id=case.id, list_date=d, court_no="5", item_no="36",
+                                list_type="Daily", source="test"))
+    r = client.post("/api/v1/custom-alerts", headers=user_headers, json={"court_no": "5", "item_no": "36"})
+    assert r.status_code == 201, r.text
+    a = client.get("/api/v1/custom-alerts", headers=user_headers).json()[0]
+    assert a["bench"] == "THE HONOURABLE SRI JUSTICE A" and a["cause_list_synced"] is True
+    assert len(a["cases"]) == 1  # item 37 is another item
+    c = a["cases"][0]
+    assert (c["case_number"], c["petitioner"], c["respondent"]) == ("WP/12345/2026", "RAMA RAO", "STATE OF AP")
+    assert c["case_id"] == str(case.id) and c["tracked_advocates"] == ["ADVOCATE ONE"]
 
 
 def test_alert_for_a_court_not_in_session_is_silent(client, user_headers):
@@ -112,3 +155,18 @@ def test_office_report_contents(client, user_headers):
     two = next(a for a in rep["advocates"] if a["code"] == "67890")
     assert two["matters"] is None and "not yet available" in two["note"]
     assert office_report.render(rep).startswith(b"%PDF")
+
+
+def test_one_advocates_cause_list_pdf(client, user_headers):
+    """The "Cause List PDF" of one advocate (own code or a favourite): only that advocate, no custom alerts."""
+    client.post("/api/v1/favourites/advocates", headers=user_headers, json={"advocate_code": "67890"})
+    me = client.get("/api/v1/auth/me", headers=user_headers).json()
+    with db_session() as db:
+        import uuid
+
+        rep = office_report.build(db, uuid.UUID(me["user_id"]), date(2026, 11, 18), "12345")
+    assert [a["code"] for a in rep["advocates"]] == ["12345"] and rep["advocate"] == "ADVOCATE ONE"
+    assert len(rep["matters"]) == 3 and rep["alerts"] == []
+    r = client.get("/api/v1/office/report.pdf?date=2026-11-18&advocate=12345", headers=user_headers)
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert client.get("/api/v1/office/report.pdf?advocate=12ab", headers=user_headers).status_code == 422

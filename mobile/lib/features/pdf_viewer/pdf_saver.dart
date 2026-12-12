@@ -101,6 +101,7 @@ String pdfDownloadName({
   String? caseId,
   String? courtNo,
   String? isoDate,
+  String? advocateCode,
   DateTime? today,
 }) {
   String clean(String? s) => (s ?? '')
@@ -113,6 +114,8 @@ String pdfDownloadName({
     'summary' => 'AdvocateMate-Case-Summary-${or(clean(label), or(clean(caseId), 'Case'))}',
     'court' =>
       'APHC-Court-${or(clean(courtNo), 'X')}-Cause-List-${or(clean(isoDate), Fmt.isoDate(today ?? DateTime.now()))}',
+    'office' when advocateCode != null =>
+      'AdvocateMate-Cause-List-${clean(advocateCode)}-${or(clean(isoDate), Fmt.isoDate(today ?? DateTime.now()))}',
     'office' => 'AdvocateMate-Office-Report-${or(clean(isoDate), Fmt.isoDate(today ?? DateTime.now()))}',
     _ => 'APHC-Weekly-Cause-List-${Fmt.isoDate(today ?? DateTime.now())}',
   };

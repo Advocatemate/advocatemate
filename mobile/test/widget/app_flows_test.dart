@@ -61,6 +61,8 @@ void main() {
     // Next time, the code page is offered again and linking the code works as usual.
     routerOf(c).go('/more');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
     await googleThenCode(tester, '12345');
@@ -72,6 +74,8 @@ void main() {
     final c = await pumpApp(tester, deps);
     await googleThenCode(tester, '12345');
     routerOf(c).go('/more');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Log out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
@@ -182,34 +186,46 @@ void main() {
     ]) {
       expect(find.descendant(of: find.byKey(Key('mon-$key')), matching: find.text(value)), findsOneWidget, reason: key);
     }
-    expect(find.descendant(of: find.byKey(const Key('mon-tracked')), matching: find.text('0')), findsOneWidget);
+    // the user's own matters (ADVOCATE ONE: 3) count as tracked, as on the reference
+    expect(find.descendant(of: find.byKey(const Key('mon-tracked')), matching: find.text('3')), findsOneWidget);
+    expect(find.byKey(const Key('mon-pendingNone')), findsOneWidget);
     expect(find.text('Not observed (status unknown): Court 8, Court 14, Court 21, Court 25, Court 26, Court 27, Court 31'),
         findsOneWidget);
     expect(find.text('Not sitting / not applicable: Court 5'), findsOneWidget);
   });
 
-  testWidgets('dashboard shows my list summary, publication status and unread badge', (tester) async {
+  testWidgets('dashboard shows tracked matters, publication status and unread badge; no My List card or Quick Access',
+      (tester) async {
     final deps = await makeDeps(signedIn: true);
     await pumpApp(tester, deps);
     expect(find.text('Welcome, ADVOCATE ONE'), findsOneWidget);
-    expect(find.text('3 cases'), findsOneWidget);
+    expect(find.text('You have 3 tracked matters today.'), findsOneWidget);
     // Cause List Monitoring (this fake server sends no monitoring figures: the app works them out)
     expect(find.text('Cause List Monitoring'), findsOneWidget);
     expect(find.text('Hearing date: 18 November 2026'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('mon-configured')), matching: find.text('35')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('mon-uploaded')), matching: find.text('1')), findsOneWidget);
-    expect(find.text('Court 3 · 2'), findsOneWidget);
     expect(find.text('1'), findsWidgets); // unread badge
+    // The "My Cause List · Today" card and Quick Access are gone from Home.
+    expect(find.textContaining('My Cause List'), findsNothing);
+    expect(find.textContaining('Live Display'), findsNothing);
+    expect(find.text('Court 3 · 2'), findsNothing);
   });
 
-  testWidgets('my cause list groups by court and filters by search', (tester) async {
+  testWidgets('advocate-wise daily list groups by court and filters by search', (tester) async {
     final deps = await makeDeps(signedIn: true);
-    await pumpApp(tester, deps, goTo: '/my-list');
-    expect(find.text('My Cause List'), findsWidgets);
+    await pumpApp(tester, deps, goTo: '/cause-list/daily?view=advocate&code=12345&date=2026-11-18');
+    // the advocate's list: the innermost vertical scroller (the court pills scroll sideways)
+    final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last;
+    await tester.scrollUntilVisible(find.text('WP/11111/2026'), 200, scrollable: list);
     expect(find.text('WP/11111/2026'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('CMA/506/2012'), 200, scrollable: list);
     expect(find.text('CMA/506/2012'), findsOneWidget);
     expect(find.textContaining('IA/1/2026 – Condone Delay Petition'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'alpha');
+    // the list's own search box (the first field on this screen is the advocate code)
+    final search = find.descendant(of: list, matching: find.byType(TextField));
+    await tester.scrollUntilVisible(search, -200, scrollable: list);
+    await tester.enterText(search, 'alpha');
     await tester.pumpAndSettle();
     expect(find.text('WP/11111/2026'), findsOneWidget);
     expect(find.text('CMA/506/2012'), findsNothing);
@@ -334,15 +350,25 @@ void main() {
     expect(routerOf(c).state.uri.path, '/cases/c4');
   });
 
-  testWidgets('bottom navigation switches sections', (tester) async {
+  testWidgets('bottom navigation: Home, Search, Cause List, Live, More (no Saved)', (tester) async {
     final deps = await makeDeps(signedIn: true);
     final c = await pumpApp(tester, deps);
+    final nav = find.byType(AppBottomNav);
+    final labels = [
+      for (final t in tester.widgetList<Text>(find.descendant(of: nav, matching: find.byType(Text)))) t.data,
+    ];
+    expect(labels, ['Home', 'Search', 'Cause List', 'Live', 'More']);
+    await tester.tap(find.descendant(of: nav, matching: find.text('Cause List')));
+    await tester.pumpAndSettle();
+    expect(routerOf(c).state.uri.path, '/my-list');
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
     expect(routerOf(c).state.uri.path, '/search');
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.text('Log out'), findsOneWidget);
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
@@ -358,13 +384,12 @@ void main() {
     expect(find.text('D-52'), findsOneWidget);
     expect(find.byType(BackButton), findsNothing); // a tab, not a page pushed on top
 
-    await tester.tap(find.descendant(of: find.byType(AppBottomNav), matching: find.text('Home')));
+    await tester.tap(find.descendant(of: find.byType(AppBottomNav), matching: find.text('More')));
     await tester.pumpAndSettle();
-    final tile = find.textContaining('Live Display');
-    await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200)); // clear of the bottom bar
+    final row = find.text('Live Court Display');
+    await tester.ensureVisible(row);
     await tester.pumpAndSettle();
-    await tester.tap(tile);
+    await tester.tap(row);
     await tester.pumpAndSettle();
     expect(routerOf(c).state.uri.path, '/live');
     expect(find.byType(LiveCourtsScreen), findsOneWidget); // one Live screen, in its tab

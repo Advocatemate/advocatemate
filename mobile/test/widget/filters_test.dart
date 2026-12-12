@@ -59,13 +59,16 @@ void main() {
 
   testWidgets('My Cause List: All pill is the default, a court pill filters, All resets', (tester) async {
     final deps = await makeDeps(signedIn: true);
-    await pumpApp(tester, deps, goTo: '/my-list');
+    await pumpApp(tester, deps, goTo: '/cause-list/daily?view=advocate&code=12345&date=2026-11-18');
     final all = find.byKey(const Key('filterAll'));
     expect(find.descendant(of: all, matching: find.text('All')), findsOneWidget);
     bool selected(Finder f) => tester.getSemantics(f).flagsCollection.isSelected == Tristate.isTrue;
     expect(selected(all), isTrue);
     expect(find.text('WP(PIL)/22/2025'), findsOneWidget); // Court 1
+    final list = find.ancestor(of: find.text('WP(PIL)/22/2025'), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('WP/11111/2026'), 200, scrollable: list);
     expect(find.text('WP/11111/2026'), findsOneWidget); // Court 3
+    await tester.scrollUntilVisible(find.text('Court 3 · 2'), -200, scrollable: list);
 
     await tester.tap(find.text('Court 3 · 2'));
     await tester.pumpAndSettle();

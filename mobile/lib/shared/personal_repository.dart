@@ -44,9 +44,13 @@ class PersonalRepository {
     return [for (final j in json) CustomAlert.fromJson(j as Map<String, dynamic>)];
   }
 
-  Future<CustomAlert> addCustomAlert({required String courtNo, required String itemNo, String? label}) async =>
-      CustomAlert.fromJson(await _api.post('/custom-alerts',
-          data: {'court_no': courtNo, 'item_no': itemNo, if (label != null && label.isNotEmpty) 'label': label}));
+  Future<CustomAlert> addCustomAlert({required String courtNo, required String itemNo, String? label, String? listDate}) async =>
+      CustomAlert.fromJson(await _api.post('/custom-alerts', data: {
+        'court_no': courtNo,
+        'item_no': itemNo,
+        if (label != null && label.isNotEmpty) 'label': label,
+        'list_date': ?listDate,
+      }));
 
   Future<void> deleteCustomAlert(String id) => _api.delete('/custom-alerts/$id');
 

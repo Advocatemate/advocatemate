@@ -162,7 +162,10 @@ def parse_court_cause_list(page: str | bytes) -> ParsedCauseList:
                 if text.upper().startswith(("THE HONOURABLE", "HON'BLE", "THE HON'BLE")) and not result.bench:
                     result.bench = text
                 elif text.upper().startswith(("THE HONOURABLE", "HON'BLE", "THE HON'BLE")):
-                    pass
+                    # A Division Bench prints each judge on its own line before the first items; later
+                    # sections of the same list repeat the bench, which is already recorded.
+                    if seq == 0 and text not in result.bench:
+                        result.bench = f"{result.bench} AND {text}"
                 elif text.startswith("(") and text.endswith(")"):
                     list_section = text.strip("()").strip()
                     if text not in result.headings:
