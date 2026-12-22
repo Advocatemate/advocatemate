@@ -1,4 +1,5 @@
-"""Public web pages the app stores link to: the privacy policy and the account deletion page.
+"""Public web pages: the home page Google sign-in links to, and the privacy policy and account deletion
+pages the app stores link to.
 
 Plain HTML with no scripts or outside resources, served from files next to this module.
 """
@@ -11,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
 _DIR = Path(__file__).parent
-_PAGES = {"/privacy": "privacy.html", "/delete-account": "delete-account.html"}
+_PAGES = {"/": "home.html", "/privacy": "privacy.html", "/delete-account": "delete-account.html"}
 _HEADERS = {
     "Cache-Control": "public, max-age=3600",
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",

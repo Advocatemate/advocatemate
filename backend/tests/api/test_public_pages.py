@@ -1,6 +1,18 @@
-"""The privacy policy and account deletion pages that the Play Store listing links to."""
+"""The home page that Google sign-in links to, and the pages that the Play Store listing links to."""
 
 from __future__ import annotations
+
+
+def test_home_page(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    body = r.text
+    # Google's sign-in consent screen needs the app name, its purpose and a privacy policy link here.
+    assert "<h1>AdvocateMate</h1>" in body and "Signing in with Google" in body
+    assert 'href="/privacy"' in body and 'href="/delete-account"' in body
+    assert "not an official court service" in body
+    assert "<script" not in body
 
 
 def test_privacy_policy_page(client):
@@ -28,4 +40,4 @@ def test_delete_account_page(client):
 
 def test_pages_are_not_in_the_api_schema(client):
     paths = client.get("/openapi.json").json()["paths"]
-    assert "/privacy" not in paths and "/delete-account" not in paths
+    assert "/" not in paths and "/privacy" not in paths and "/delete-account" not in paths
