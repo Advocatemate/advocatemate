@@ -25,7 +25,7 @@ notification panel and lock screen whether the app is open, in the background or
 2. **Notification** – `notifications.notify` stores it (history in the app), de-duplicates per user and event
    (`dedupe_key`), checks the user's preference, then sends one FCM multicast to every active device of that
    user only. Invalid tokens are revoked; a temporary refusal by FCM is tried once more.
-3. **Delivery** – live events use the Android channel `advocatemate_live` (high importance: banner where the
+3. **Delivery** – live events and "New matter found" use the Android channel `advocatemate_live` (high importance: banner where the
    user allows it), everything else `advocatemate_updates`. A matter's updates share a tag (Android tag / iOS
    `apns-collapse-id`), so "2 items ahead" replaces "4 items ahead" instead of piling up.
 4. **App** – `mobile/lib/features/notifications/push_service.dart` registers the device token, creates the

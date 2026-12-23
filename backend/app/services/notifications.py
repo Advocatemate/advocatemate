@@ -136,10 +136,12 @@ def _prefs(db: Session, user_id: uuid.UUID) -> NotificationPreference:
 
 
 def notify(db: Session, user_id: uuid.UUID, *, category: str, title: str, body: str, dedupe_key: str,
-           deep_link: str | None = None, data: dict | None = None, push_tag: str | None = None) -> Notification | None:
+           deep_link: str | None = None, data: dict | None = None, push_tag: str | None = None,
+           urgent: bool = False) -> Notification | None:
     """Record (idempotently) and attempt delivery. Returns None if it was a duplicate.
 
     ``push_tag`` (optional) makes this notification replace an earlier one with the same tag on the device.
+    ``urgent`` sends it on the live (pop-up) channel whatever its category.
     """
     n = Notification(user_id=user_id, category=category, title=title[:200], body=body, deep_link=deep_link,
                      data=data or {}, dedupe_key=dedupe_key[:160])
@@ -165,7 +167,7 @@ def notify(db: Session, user_id: uuid.UUID, *, category: str, title: str, body: 
     try:
         payload = {"notification_id": str(n.id), "category": category, "deep_link": deep_link or ""}
         ok, invalid = sender().send(tokens, title, body, payload,
-                                    channel=LIVE_CHANNEL if category in LIVE_CATEGORIES else UPDATES_CHANNEL,
+                                    channel=LIVE_CHANNEL if urgent or category in LIVE_CATEGORIES else UPDATES_CHANNEL,
                                     tag=push_tag, thread=category)
         for t in db.scalars(select(DeviceToken).where(DeviceToken.token.in_(invalid))):
             t.revoked_at = utcnow()
@@ -253,7 +255,7 @@ def new_matters_found(db: Session, advocate_code: str, list_date: date, listing:
                     else f"advocatemate://cause-list/advocate/{advocate_code}?date={list_date.isoformat()}")
             for user_id in sorted(own | fav, key=str):
                 if notify(db, user_id, category="case_update" if user_id in own else "favourite_advocate",
-                          title=f"New matter found for {name}", body=body, dedupe_key=key, deep_link=link,
+                          title=f"New matter found for {name}", body=body, dedupe_key=key, deep_link=link, urgent=True,
                           data={"advocate_code": advocate_code, "court_no": court, "item_no": m.get("item_no"),
                                 "case_number": number, "list_date": list_date.isoformat()}):
                     count += 1

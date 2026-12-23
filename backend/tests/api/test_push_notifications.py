@@ -409,3 +409,13 @@ def test_same_new_token_sent_twice_at_once_is_one_device_not_an_error(client, mo
     with db_session() as db:
         rows = db.scalars(select(DeviceToken).where(DeviceToken.token == token)).all()
         assert len(rows) == 1 and rows[0].locale == "en" and str(rows[0].id) == r.json()["id"]
+
+
+def test_new_matter_found_uses_the_pop_up_channel_for_own_and_favourite(client, two_users, push):
+    listing = {"advocate_name": "ADVOCATE ONE", "courts": [{"court_no": "3", "cases": [
+        {"case_number": "WP/88888/2026", "item_no": "12", "list_type": "Daily"}]}]}
+    with db_session() as db:
+        assert notifications.new_matters_found(db, "12345", passed_over.court_date(), listing) == 2
+        assert notifications.new_matters_found(db, "12345", passed_over.court_date(), listing) == 0
+    assert {m["data"]["category"] for m in push.sent} == {"case_update", "favourite_advocate"}
+    assert {m["channel"] for m in push.sent} == {notifications.LIVE_CHANNEL}
