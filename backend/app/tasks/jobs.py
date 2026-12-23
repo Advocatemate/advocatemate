@@ -97,12 +97,16 @@ def refresh_saved_list(list_type: str, list_date: str | None = None, court_no: s
     try:
         with db_session() as db:
             if d and court_no:
-                cause_lists.get_court_listing(db, list_type, d, court_no)
+                out = cause_lists.get_court_listing(db, list_type, d, court_no)
             elif d:
-                cause_lists.courts_for(db, list_type, d)
+                out = cause_lists.courts_for(db, list_type, d)
             else:
-                cause_lists.available_dates(db, list_type)
-        return "ok"
+                out = cause_lists.available_dates(db, list_type)
+            if not out.get("stale"):
+                return "ok"
+            # The court's site could not be read, so the saved copy came back.
+            cause_lists.note_refresh_failed(db, list_type, d, court_no)
+            return "failed"
     except AppError as e:
         logger.warning("saved list refresh failed: %s", e.code)
         return e.code

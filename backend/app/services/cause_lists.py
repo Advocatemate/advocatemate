@@ -46,6 +46,20 @@ def _refresh_later(list_type: str, list_date: date | None = None, court_no: str 
         logger.warning("could not queue a cause-list refresh")
 
 
+def _failure_key(list_type: str, list_date: date | None, court_no: str | None) -> str:
+    return f"refresh_failed:{list_type}:{list_date.isoformat() if list_date else '-'}:{court_no or '-'}"
+
+
+def note_refresh_failed(db: Session, list_type: str, list_date: date | None, court_no: str | None) -> None:
+    sources.cache_put(db, _failure_key(list_type, list_date, court_no), {}, get_settings().cause_list_cache_minutes * 60)
+
+
+def _refresh_failed(db: Session, list_type: str, list_date: date | None = None, court_no: str | None = None) -> bool:
+    """Whether the last background refresh failed. Only then is a saved list "stale": the app tells users that the
+    court's website could not be reached."""
+    return sources.cache_get(db, _failure_key(list_type, list_date, court_no))[2]
+
+
 def _recent_enough(fetched_at) -> bool:
     limit = timedelta(minutes=get_settings().cause_list_saved_max_minutes)
     return fetched_at is not None and utcnow() - as_utc(fetched_at) <= limit
@@ -59,7 +73,7 @@ def available_dates(db: Session, list_type: str, *, saved_first: bool = False) -
     payload, fetched_at, fresh = sources.cache_get(db, key, allow_stale=True)
     if saved_first and not fresh and payload is not None and _recent_enough(fetched_at):
         _refresh_later(lt)
-        fresh = True
+        return {"list_type": lt, "dates": payload["dates"], "fetched_at": fetched_at, "stale": _refresh_failed(db, lt)}
     if not fresh:
         release_connection(db)
         try:
@@ -85,8 +99,8 @@ def courts_for(db: Session, list_type: str, list_date: date, *, saved_first: boo
     payload, fetched_at, fresh = sources.cache_get(db, key, allow_stale=True)
     if saved_first and not fresh and payload is not None and _recent_enough(fetched_at):
         _refresh_later(lt, list_date)
-        fresh = True
-    if not fresh:
+        fresh = not _refresh_failed(db, lt, list_date)
+    elif not fresh:
         release_connection(db)
         try:
             with translate_upstream():
@@ -214,7 +228,7 @@ def get_court_listing(db: Session, list_type: str, list_date: date, court_no: st
     if (needs and saved_first and not refresh and cl is not None and cl.status == "synced"
             and age <= timedelta(hours=get_settings().court_list_saved_max_hours)):
         _refresh_later(lt, list_date, court_no)
-        return with_pdf_check(db, cl, stale=not _recent_enough(cl.fetched_at))
+        return with_pdf_check(db, cl, stale=_refresh_failed(db, lt, list_date, court_no))
     if needs:
         try:
             cl = sync_court(db, lt, list_date, court_no)

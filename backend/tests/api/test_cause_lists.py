@@ -54,7 +54,8 @@ def test_upstream_failure_with_cache_serves_stale(client, user_headers, fake_aph
     from app.models import CauseList
 
     with engine.begin() as c:
-        c.execute(update(CauseList).values(fetched_at=utcnow() - timedelta(hours=3)))
+        # older than court_list_saved_max_hours, so the request itself asks the court's site
+        c.execute(update(CauseList).values(fetched_at=utcnow() - timedelta(hours=13)))
     fake_aphc.fail_with = UpstreamUnavailable("down")
     r = client.get("/api/v1/cause-list/court/3?list_type=D&date=2026-11-18", headers=user_headers)
     assert r.status_code == 200 and r.json()["stale"] is True and r.json()["total_cases"] == 4
@@ -135,13 +136,13 @@ def test_saved_lists_are_shown_at_once_and_refreshed_in_the_background(client, u
     assert queued == []
 
 
-def test_old_saved_lists_are_marked_or_fetched_again(client, user_headers, fake_aphc, engine, monkeypatch):
+def test_old_saved_lists_are_fetched_again(client, user_headers, fake_aphc, engine, monkeypatch):
     queued = _queue(monkeypatch)
     for path in (LIST, OVERVIEW):
         client.get(path, headers=user_headers)
     _age_everything(engine, hours=3)
     fake_aphc.calls.clear()
-    assert client.get(LIST, headers=user_headers).json()["stale"] is True and fake_aphc.calls == []
+    assert client.get(LIST, headers=user_headers).json()["stale"] is False and fake_aphc.calls == []
     client.get(OVERVIEW, headers=user_headers)  # dates older than 2 hours: wait for the court's site
     assert sorted(c[0] for c in fake_aphc.calls) == ["courts", "dates"]
     assert queued == [("D", "2026-11-18", "3")]
@@ -152,6 +153,26 @@ def test_old_saved_lists_are_marked_or_fetched_again(client, user_headers, fake_
     fake_aphc.calls.clear()
     client.get(LIST, headers=user_headers)
     assert [c[0] for c in fake_aphc.calls] == ["court_list"]
+
+
+def test_saved_lists_are_marked_stale_only_when_the_refresh_really_failed(client, user_headers, fake_aphc, engine,
+                                                                          monkeypatch):
+    """The app shows "The court website could not be reached" for stale lists."""
+    from app.tasks.jobs import refresh_saved_list
+
+    queued = _queue(monkeypatch)
+    for path in (LIST, OVERVIEW):
+        client.get(path, headers=user_headers)
+    _age_everything(engine, minutes=45)
+    for path in (LIST, OVERVIEW):
+        assert client.get(path, headers=user_headers).json()["stale"] is False
+    fake_aphc.fail_with = UpstreamUnavailable("down")
+    assert refresh_saved_list(*queued[0]) == "failed" and refresh_saved_list(*queued[1]) == "failed"
+    for path in (LIST, "/api/v1/cause-list/dates?list_type=D"):
+        assert client.get(path, headers=user_headers).json()["stale"] is True
+    fake_aphc.fail_with = None
+    assert refresh_saved_list(*queued[0]) == "ok"
+    assert client.get(LIST, headers=user_headers).json()["stale"] is False
 
 
 def test_saved_list_is_shown_even_when_the_refresh_cannot_be_queued(client, user_headers, engine, monkeypatch):
