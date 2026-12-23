@@ -103,3 +103,24 @@ def test_cause_list_monitoring_buckets_and_configured_courts():
     assert (m["observed"], m["uploaded"], m["pending"], m["not_sitting"]) == (5, 2, 1, 2)
     assert m["pending_courts"] == ["2"] and m["not_sitting_courts"] == ["5", "7"]
     assert m["not_observed_courts"][:4] == ["3", "4", "6", "8"] and m["not_observed"] == 30
+
+
+def test_court_taken_off_the_upload_board_is_not_observed_or_pending(client, user_headers):
+    """APHC lists some courts as IN PROCESS in the evening and removes them later."""
+    from datetime import timedelta
+
+    from app.db.base import utcnow
+    from app.db.session import db_session
+    from app.models import PublicationStatus
+    from app.services.live_board import poll_publication_status
+
+    with db_session() as db:
+        list_date = poll_publication_status(db)["list_date"]
+        db.add(PublicationStatus(list_date=list_date, court_no="14", status="IN PROCESS",
+                                 fetched_at=utcnow() - timedelta(hours=12)))
+    body = client.get("/api/v1/cause-list/status", headers=user_headers).json()
+    assert "14" not in [c["court_no"] for c in body["courts"]] and "IN PROCESS" not in body["summary"]
+    m = body["monitoring"]
+    assert m["pending"] == 0 and m["pending_courts"] == [] and "14" in m["not_observed_courts"]
+    assert m["observed"] == m["uploaded"] + m["pending"] + m["not_sitting"] == len(body["courts"])
+    assert m["observed"] + m["not_observed"] == m["configured_courts"]

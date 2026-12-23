@@ -105,6 +105,7 @@ def poll_publication_status(db: Session) -> dict:
     finally:
         client.close()
     changes = []
+    read_at = utcnow()  # one time for the whole reading: publication_status shows only the latest one
     for r in board.rows:
         row = db.scalar(
             select(PublicationStatus).where(
@@ -122,7 +123,7 @@ def poll_publication_status(db: Session) -> dict:
         row.coram = r.coram
         row.uploaded_at_text = r.uploaded_at_text
         row.pdf_path = r.pdf_path
-        row.fetched_at = utcnow()
+        row.fetched_at = read_at
         court = db.get(Court, r.court_no)
         if court is None:
             db.add(Court(court_no=r.court_no, bench_code=r.bench_code, coram=r.coram))
@@ -193,6 +194,9 @@ def publication_status(db: Session) -> dict:
         latest = db.scalar(select(PublicationStatus.list_date).order_by(PublicationStatus.list_date.desc()).limit(1))
     rows = db.scalars(select(PublicationStatus).where(PublicationStatus.list_date == latest)).all()
     fetched = max((as_utc(r.fetched_at) for r in rows), default=None)
+    # APHC takes some courts off the board again (e.g. shown IN PROCESS the evening before, gone by morning).
+    # Their old rows are kept but are not "observed" any more: count only what the latest reading showed.
+    rows = [r for r in rows if fetched - as_utc(r.fetched_at) < timedelta(minutes=1)]
     stale = fetched is None or utcnow() - fetched > timedelta(minutes=get_settings().publication_poll_minutes * 3)
     counts: dict[str, int] = {}
     for r in rows:
