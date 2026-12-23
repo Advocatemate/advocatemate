@@ -99,13 +99,21 @@ class PushSender:
                 payload=messaging.APNSPayload(aps=messaging.Aps(sound="default", thread_id=thread)),
             ),
         )
-        resp = messaging.send_each_for_multicast(msg)
-        invalid = [
-            tokens[i]
-            for i, r in enumerate(resp.responses)
-            if not r.success and type(r.exception).__name__ in ("UnregisteredError", "SenderIdMismatchError")
-        ]
-        return resp.success_count, invalid
+        ok, invalid, retry = 0, [], []
+        for attempt in (1, 2):  # a temporary refusal is tried once more: a live alert is no use later
+            retry = []
+            for token, r in zip(msg.tokens, messaging.send_each_for_multicast(msg).responses, strict=True):
+                if r.success:
+                    ok += 1
+                elif type(r.exception).__name__ in ("UnregisteredError", "SenderIdMismatchError"):
+                    invalid.append(token)
+                else:
+                    retry.append(token)
+                    logger.warning("push refused (attempt %s): %s", attempt, type(r.exception).__name__)
+            if not retry:
+                break
+            msg.tokens = retry
+        return ok, invalid
 
 
 _sender: PushSender | None = None

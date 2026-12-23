@@ -2,7 +2,8 @@
 
 Notifications come only from what the APHC display board shows for that court (the backend's poll), with
 the same steps as every tracked matter (progress_steps): 10, 5, 3 and 2 items ahead, then when the board
-reaches the item. Sub-items are counted and reported with their main item (an alert on 75.1 says "Item 75").
+reaches the item. Each notice names the advocate(s) on the item. Sub-items are counted and reported
+with their main item (an alert on 75.1 says "Item 75").
 
 Each alert carries the case(s) listed at its court and item on that date (from the synced court cause list,
 or the advocate-wise list when the court list has not been synced), so the app can show what it is for.
@@ -20,11 +21,21 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, Conflict, NotFound
-from app.models import Advocate, AdvocateCaseLink, Case, CauseList, CustomAlert, PublicationStatus
+from app.models import (
+    Advocate,
+    AdvocateCaseLink,
+    AdvocateProfile,
+    Case,
+    CauseList,
+    CustomAlert,
+    FavouriteAdvocate,
+    Notification,
+    PublicationStatus,
+)
 from app.services import notifications
 from app.services.board_progress import parse_current
 from app.services.passed_over import court_date
-from app.services.progress_steps import main_item, main_items_ahead, stage_for
+from app.services.progress_steps import distance_text, main_item, main_items_ahead, names_text, stage_for
 
 logger = logging.getLogger(__name__)
 MAX_PER_DATE = 50
@@ -173,6 +184,25 @@ def items_ahead(current: tuple[str, str] | None, prefix: str, item_no: str) -> i
     return None
 
 
+def _advocate_names(db: Session, a: CustomAlert) -> str:
+    """Whose matter the alert is for: the user's own or favourite advocates listed on the item, else the
+    advocates printed on it in the court's list; "" when neither is known yet."""
+    main = main_item(a.item_no)
+    followed = db.execute(
+        select(AdvocateCaseLink.item_no, AdvocateCaseLink.list_type, Advocate.name)
+        .join(Advocate, Advocate.advocate_code == AdvocateCaseLink.advocate_code)
+        .where(AdvocateCaseLink.list_date == a.list_date, AdvocateCaseLink.court_no == a.court_no,
+               AdvocateCaseLink.advocate_code.in_(
+                   select(AdvocateProfile.advocate_code).where(AdvocateProfile.user_id == a.user_id).union(
+                       select(FavouriteAdvocate.advocate_code).where(FavouriteAdvocate.user_id == a.user_id))))).all()
+    names = sorted({name for item, lt, name in followed if name and main_item(item) == main
+                    and (lt or "D").strip()[:1].upper() == a.list_prefix})
+    if not names:
+        names = [n for c in alert_details(db, a)["cases"]
+                 for n in (*c["petitioner_advocates"], *c["respondent_advocates"], *c["tracked_advocates"])]
+    return names_text(names)
+
+
 def check_board(db: Session, rows, list_date: date | None = None) -> int:
     """Notify custom alerts from one display-board snapshot. Returns notifications recorded."""
     d = list_date or court_date()
@@ -195,11 +225,16 @@ def check_board(db: Session, rows, list_date: date | None = None) -> int:
         stage = stage_for(ahead, reached)
         if stage is None:
             continue
-        body = "Your item has been reached" if stage == "reached" else f"{ahead} items ahead"
-        title = f"Court {a.court_no} · Item {main}" + (f" · {a.label}" if a.label else "")
+        key = f"alert:{a.id}:{stage}"
+        if db.scalar(select(Notification.id).where(Notification.user_id == a.user_id, Notification.dedupe_key == key)):
+            continue  # already sent: no need to look the advocates up on every poll
+        where = f"Court {a.court_no} · Item {main}" + (f" · {a.label}" if a.label else "")
+        text = "Your item has been reached" if stage == "reached" else distance_text(ahead)
+        names = _advocate_names(db, a)
+        title, body = (f"Advocate {names}", f"{where}: {text}") if names else (where, text)
         if notifications.notify(
             db, a.user_id, category="custom_alert", title=title, body=body,
-            dedupe_key=f"alert:{a.id}:{stage}", deep_link="advocatemate://live",
+            dedupe_key=key, deep_link="advocatemate://live",
             push_tag=f"alert:{a.id}",
             data={"alert_id": str(a.id), "court_no": a.court_no, "item_no": main, "alert_item_no": a.item_no,
                   "list_prefix": a.list_prefix, "ahead": ahead, "stage": stage, "label": a.label},

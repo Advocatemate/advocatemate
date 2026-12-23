@@ -64,7 +64,7 @@ def test_alert_notifies_at_10_5_3_2_and_reached_once_each(client, user_headers):
         assert custom_alerts.check_board(db, [_row(current="D-31")]) == 0  # 4 ahead: still the same stage
         assert custom_alerts.check_board(db, [_row(current="D-32")]) == 1  # 3 ahead
         assert custom_alerts.check_board(db, [_row(current="D-33")]) == 1  # 2 ahead
-        assert custom_alerts.check_board(db, [_row(current="D-34")]) == 0  # 1 ahead: no 1-item step
+        assert custom_alerts.check_board(db, [_row(current="D-34")]) == 0  # 1 ahead: "2 items ahead" was already sent
         assert custom_alerts.check_board(db, [_row(current="D-36")]) == 1  # reached
         assert custom_alerts.check_board(db, [_row(current="D-36")]) == 0
         assert custom_alerts.check_board(db, [_row(current="S-36")]) == 0  # supplementary list: not this item
@@ -106,6 +106,10 @@ def test_alert_carries_the_listed_case_details(client, user_headers):
                                 list_type="Daily", source="test"))
     r = client.post("/api/v1/custom-alerts", headers=user_headers, json={"court_no": "5", "item_no": "36"})
     assert r.status_code == 201, r.text
+    with db_session() as db:
+        assert custom_alerts.check_board(db, [_row(current="D-30")]) == 1
+    n = client.get("/api/v1/notifications", headers=user_headers).json()["items"][0]
+    assert (n["title"], n["body"]) == ("Advocate ADVOCATE ONE", "Court 5 · Item 36: 5 items ahead")
     a = client.get("/api/v1/custom-alerts", headers=user_headers).json()[0]
     assert a["bench"] == "THE HONOURABLE SRI JUSTICE A" and a["cause_list_synced"] is True
     assert len(a["cases"]) == 1  # item 37 is another item

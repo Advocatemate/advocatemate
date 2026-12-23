@@ -8,9 +8,12 @@ notification panel and lock screen whether the app is open, in the background or
 1. **Events** – the backend polls the APHC display board (`live_board.poll_display_board`). Each poll runs:
    * `board_progress.record_board` + `notifications.cases_completed` – **Case Completed** (the board moved on
      twice without keeping the item back).
-   * `custom_alerts.check_board` – custom alerts: within 5 items, within 2, reached.
+   * `custom_alerts.check_board` – custom alerts, same steps as below.
    * `matter_progress.check_board` – the user's own matters, saved cases and favourite advocates' matters:
-     within 5 items, 3, 2, next, reached ("now being heard"); **court has started** for a favourite advocate;
+     10, 5, 3 and 2 items ahead, then reached ("now being heard"). The board often jumps several items; the
+     closest step is then sent with the real distance ("1 item ahead", "next to be called"), never skipped.
+     Every notice names the advocate (saved case or custom alert: the followed advocate on the item, else the
+     counsel printed in the court's list); **court has started** for a followed matter;
      **Possible Matter Clash** when two followed matters in different courts are both within 5 items, repeated
      as the farther one comes to 4, 3, 2 and then 1 or none ahead (up to five notices per clash).
    * Cause List Monitoring (`cause_list_watch`): APHC's upload board is read every minute; a newly uploaded
@@ -19,7 +22,7 @@ notification panel and lock screen whether the app is open, in the background or
    * Other jobs: cause list published, saved case listed, case details ready.
 2. **Notification** – `notifications.notify` stores it (history in the app), de-duplicates per user and event
    (`dedupe_key`), checks the user's preference, then sends one FCM multicast to every active device of that
-   user only. Invalid tokens are revoked.
+   user only. Invalid tokens are revoked; a temporary refusal by FCM is tried once more.
 3. **Delivery** – live events use the Android channel `advocatemate_live` (high importance: banner where the
    user allows it), everything else `advocatemate_updates`. A matter's updates share a tag (Android tag / iOS
    `apns-collapse-id`), so "2 items ahead" replaces "4 items ahead" instead of piling up.

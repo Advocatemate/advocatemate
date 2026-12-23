@@ -94,15 +94,17 @@ def two_users(client, user_headers, push):
 def test_progress_steps_sent_once_each_to_the_right_users_and_devices(client, two_users, push):
     one, two, case_id = two_users
     # item 10: 8 ahead (within 10), 5 ahead, 3 ahead, 3 ahead again (no repeat), 2 ahead,
-    # 1 ahead (no "1 item" step), reached
+    # 1 ahead (no extra notice: "2 items ahead" was sent), reached
     assert _poll("D-1", "D-4", "D-6", "D-6", "D-7", "D-8", "D-10") == 10  # 5 steps x 2 users
 
     mine = [m for m in push.sent if m["tokens"] == ["one-phone-fcm-token-0001", "one-tablet-fcm-token-0002"]]
     theirs = [m for m in push.sent if m["tokens"] == ["two-phone-fcm-token-0003"]]
     assert len(mine) == 5 and len(theirs) == 5 and len(push.sent) == 10  # nothing to anyone else
 
-    assert [m["title"] for m in mine] == ["Court 3 · Item 10"] * 4 + ["Case Reached"]
-    assert [m["body"].split(" ahead")[0] for m in mine[:4]] == ["8 items", "5 items", "3 items", "2 items"]
+    assert [m["title"] for m in mine] == ["Advocate ADVOCATE ONE"] * 4 + ["Case Reached"]
+    assert [m["body"] for m in mine[:4]] == [
+        f"Court 3, Item 10 (WP/11111/2026): {n} items ahead." for n in (8, 5, 3, 2)]
+    assert "Advocate ADVOCATE ONE" in mine[4]["body"]
     assert [_meta(m)["stage"] for m in mine] == ["ahead10", "ahead5", "ahead3", "ahead2", "reached"]
     assert not any("1 item" in m["body"] or "next" in m["body"] for m in push.sent)
     assert "has been reached in Court 3, Item 10" in mine[4]["body"] and "WP/11111/2026" in mine[4]["body"]
@@ -136,8 +138,66 @@ def test_sub_items_count_with_their_main_item_and_are_never_notified_alone(clien
     assert item78[-1]["title"] == "Case Reached" and "Item 78." in item78[-1]["body"]
     # 80.2 is counted from main item 80: 6 ahead at 73, 4 ahead at 75.1, 1 ahead at 78.1
     item80 = [m for m in push.sent if _meta(m)["item_no"] == "80"]
-    assert [_meta(m)["stage"] for m in item80] == ["ahead10", "ahead5"]
-    assert item80[0]["title"] == "Court 3 · Item 80"
+    assert [_meta(m)["stage"] for m in item80] == ["ahead10", "ahead5", "ahead2"]
+    assert "Court 3, Item 80 " in item80[0]["body"] and "1 item ahead." in item80[2]["body"]
+
+
+def test_board_jumps_never_leave_a_matter_without_its_alert(client, user_headers, push):
+    """As seen on 23 Dec: the board went 60 -> 65 -> 66 for item 67, so 5, 3 and 2 ahead were never shown."""
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    _link(item="67")
+    _poll("D-56", "D-60", "D-65", "D-66", "D-67")
+    assert [m["body"].split(": ")[-1] for m in push.sent[:2]] == ["10 items ahead.", "1 item ahead."]
+    assert [_meta(m)["stage"] for m in push.sent] == ["ahead10", "ahead2", "reached"]  # one closing step, not two
+    _link(item="90", case="WP/22222/2026")
+    push.sent.clear()
+    _poll("D-89")  # straight to the item before it
+    assert [m["body"] for m in push.sent] == ["Court 3, Item 90 (WP/22222/2026): next to be called."]
+
+
+def test_saved_case_alert_names_the_counsel_in_the_list(client, user_headers, push):
+    from app.models import AdvocateProfile, CauseList, CauseListItem, FavouriteCase
+
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    with db_session() as db:
+        case = get_or_create_case(db, CaseIdentity.parse("WP/77777/2026"))
+        user_id = db.scalar(select(AdvocateProfile.user_id).where(AdvocateProfile.advocate_code == "12345"))
+        db.add(FavouriteCase(user_id=user_id, case_id=case.id))
+        cl = CauseList(list_type="D", list_date=passed_over.court_date(), court_no="3", item_count=1)
+        db.add(cl)
+        db.flush()
+        db.add(CauseListItem(cause_list_id=cl.id, sequence=1, item_no="30", case_id=case.id,
+                             case_display="WP/77777/2026", petitioner_advocates=["ADVOCATE X", "ADVOCATE Y"],
+                             respondent_advocates=["GP FOR REVENUE"]))
+    _poll("D-24")
+    assert [(m["title"], m["body"]) for m in push.sent] == [
+        ("Advocate ADVOCATE X, ADVOCATE Y +1 more", "Court 3, Item 30 (WP/77777/2026): 5 items ahead.")]
+
+
+def test_push_refused_for_a_moment_is_tried_again(monkeypatch):
+    class UnregisteredError(Exception):
+        pass
+
+    class Reply:
+        def __init__(self, exc=None):
+            self.success, self.exception = exc is None, exc
+
+    calls = []
+
+    class Messaging:
+        def __getattr__(self, name):
+            return lambda **kw: type("M", (), kw)()
+
+        def send_each_for_multicast(self, msg):
+            calls.append(list(msg.tokens))
+            first = {"good": Reply(), "gone": Reply(UnregisteredError()), "busy": Reply(RuntimeError())}
+            return type("R", (), {"responses": [first[t] if len(calls) == 1 else Reply() for t in msg.tokens]})()
+
+    s = notifications.PushSender()
+    s.enabled = True
+    monkeypatch.setattr(s, "_messaging", lambda: Messaging())
+    assert s.send(["good", "gone", "busy"], "t", "b", {}) == (2, ["gone"])
+    assert calls == [["good", "gone", "busy"], ["busy"]]  # only the refused phone, never a second copy
 
 
 def test_two_advocates_on_one_item_are_two_matters(client, user_headers, push):

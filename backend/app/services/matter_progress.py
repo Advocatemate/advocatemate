@@ -13,7 +13,9 @@ sub-item never gets a notification of its own. Two advocates listed on the same 
 each is notified on its own, so neither is skipped because the other shares its item number.
 
 Steps (each sent once per matter per day): 10, 5, 3 and 2 items ahead, then when the board reaches the
-item. There is no "1 item ahead" step. On the device each new step replaces the last (same push tag);
+item. When the board jumps past a step, the closest step is sent with the real distance (progress_steps).
+Every notice names the advocate: the one followed, or for a saved case the counsel printed in the court's list.
+On the device each new step replaces the last (same push tag);
 "Case Completed" (notifications.cases_completed) replaces the final one. "Session started" is sent once
 per court per day to every user following a matter in that court, when the board first shows the court
 in session. A "Possible Matter Clash" is sent when two followed matters in different courts are both within 5
@@ -46,7 +48,7 @@ from app.models import (
 from app.services import notifications
 from app.services.board_progress import parse_current
 from app.services.passed_over import court_date
-from app.services.progress_steps import main_item, main_items_ahead, stage_for
+from app.services.progress_steps import distance_text, main_item, main_items_ahead, names_text, stage_for
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +71,7 @@ class Followed:
     items: list[str] = field(default_factory=list)  # exact items listed (78, 78.1)
     advocates: dict[str, str] = field(default_factory=dict)  # code -> name
     label: str | None = None
+    counsel: list[str] = field(default_factory=list)  # saved case: advocates printed in the court's list
 
     @property
     def key(self) -> tuple[str, str, str, str]:
@@ -77,6 +80,9 @@ class Followed:
     @property
     def case_text(self) -> str:
         return ", ".join(self.cases)
+
+    def advocate_text(self) -> str:
+        return names_text(sorted(self.advocates.values()) or self.counsel)
 
     def who(self) -> str:
         if self.role == "alert":
@@ -134,17 +140,18 @@ def followed_matters(db: Session, list_date: date) -> dict[uuid.UUID, dict[tuple
 
     saved = db.execute(
         select(FavouriteCase.user_id, CauseList.court_no, CauseList.list_type, CauseListItem.item_no,
-               CauseListItem.case_id)
+               CauseListItem.case_id, CauseListItem.petitioner_advocates, CauseListItem.respondent_advocates)
         .join(CauseListItem, CauseListItem.case_id == FavouriteCase.case_id)
         .join(CauseList, CauseList.id == CauseListItem.cause_list_id)
         .where(CauseList.list_date == list_date, CauseList.list_type.in_(TRACKED_PREFIXES))).all()
-    for user_id, court_no, lt, item_no, case_id in saved:
+    for user_id, court_no, lt, item_no, case_id, pet, res in saved:
         main = main_item(item_no)
         # A saved case already followed through one of the user's advocates is the same matter: no second notice.
         if any(f.court_no == court_no and f.prefix == lt and f.item_no == main and case_id in f.case_ids
                for f in out.get(user_id, {}).values()):
             continue
-        add(user_id, Followed(court_no, lt, main, "saved", f"case:{case_id}"), item_no, db.get(Case, case_id))
+        add(user_id, Followed(court_no, lt, main, "saved", f"case:{case_id}",
+                              counsel=[*(pet or []), *(res or [])]), item_no, db.get(Case, case_id))
 
     for a in db.scalars(select(CustomAlert).where(CustomAlert.list_date == list_date)):
         add(a.user_id, Followed(a.court_no, a.list_prefix, main_item(a.item_no), "alert", f"alert:{a.id}",
@@ -156,18 +163,18 @@ def _message(f: Followed, stage: str, ahead: int) -> tuple[str, str, str]:
     """(category, title, body) for one progress step. Always the main item: "Item 78", never "78.1"."""
     where = f"Court {f.court_no}, Item {f.item_no}"
     case = f" ({f.case_text})" if f.case_text else ""
-    items = f"{ahead} items"
+    name = f.advocate_text()
+    title = f"Advocate {name}" if name else f"Court {f.court_no} · Item {f.item_no}"
     if f.role == "favourite":
-        title = f"Advocate {f.who()}"
         if stage == "reached":
             body = f"Your favourite advocate's case has been reached in {where}{case}. It is now being heard."
         else:
-            body = f"{where}{case}: {items} ahead."
+            body = f"{where}{case}: {distance_text(ahead)}."
         return "favourite_progress", title, body
     if stage == "reached":
-        return "case_progress", "Case Reached", f"Your case{case} has been reached in {where}. It is now being heard."
-    title = f"Court {f.court_no} · Item {f.item_no}"
-    return "case_progress", title, f"{items} ahead of your case." + (f" {f.case_text}" if f.case_text else "")
+        by = f"Advocate {name}: your" if name else "Your"
+        return "case_progress", "Case Reached", f"{by} case{case} has been reached in {where}. It is now being heard."
+    return "case_progress", title, f"{where}{case}: {distance_text(ahead)}."
 
 
 def _clash_label(f: Followed, now_text: str, ahead: int) -> str:
