@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import NotFound
 from app.db.base import as_utc, utcnow
+from app.db.session import release_connection
 from app.integrations.aphc.client import WEEKLY_PDF_PATH
 from app.models import Case, PdfDocument, PublicationStatus
 from app.services import circuit, sources
@@ -68,6 +69,7 @@ def _fetch_official(db: Session, kind: str, key: str, path: str, ttl: timedelta,
     cached = _cached(db, kind, key)
     if cached:
         return cached
+    release_connection(db)
     client = sources.aphc_client()
     try:
         with translate_upstream():

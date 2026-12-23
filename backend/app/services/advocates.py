@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError, NotFound
 from app.db.base import as_utc, utcnow
+from app.db.session import release_connection
 from app.models import Advocate, AdvocateCaseLink, CauseList, CauseListItem, PublicationStatus
 from app.services import circuit, sources
 from app.services.cases import get_or_create_case
@@ -50,6 +51,7 @@ def lookup(db: Session, code: str, *, force: bool = False) -> tuple[Advocate, li
     ttl = timedelta(hours=get_settings().advocate_lookup_cache_hours)
     if adv and cached and fresh and not force and utcnow() - as_utc(adv.fetched_at) < ttl:
         return adv, [date.fromisoformat(d) for d in cached["dates"]]
+    release_connection(db)
     with _lexika_advocate():
         result = circuit.call(circuit.LEXIKA, lambda: sources.lexika_client().advocate_lookup(code))
     adv = upsert_advocate(db, code, result.name)
@@ -90,6 +92,7 @@ def advocate_cause_list(db: Session, code: str, list_date: date, *, refresh: boo
 
 
 def _fetch_and_store(db: Session, code: str, list_date: date):
+    release_connection(db)
     with _lexika_advocate():
         lookup_result, rows = circuit.call(
             circuit.LEXIKA, lambda: sources.lexika_client().advocate_cause_list(code, list_date)

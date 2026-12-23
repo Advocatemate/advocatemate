@@ -26,6 +26,9 @@ class Settings(BaseSettings):
 
     # --- persistence -------------------------------------------------------
     database_url: str = "postgresql+psycopg://advocatemate:advocatemate@localhost:5432/advocatemate"
+    # Most database connections one process may hold. The live database allows about 22 in all:
+    # 2 API processes x 6 + 3 worker processes x 2 (docker/entrypoint.sh) = 18, the rest is for migrations and tools.
+    db_pool_size: int = 6
     redis_url: str = "redis://localhost:6379/0"
     storage_dir: str = "./var/storage"
 

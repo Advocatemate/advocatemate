@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.base import as_utc, utcnow
+from app.db.session import release_connection
 from app.integrations.aphc import parsers
 from app.integrations.aphc.client import LIST_TYPES
 from app.models import CauseList, CauseListItem, Court
@@ -40,6 +41,7 @@ def available_dates(db: Session, list_type: str) -> dict:
     key = f"dates:{lt}"
     payload, fetched_at, fresh = sources.cache_get(db, key, allow_stale=True)
     if not fresh:
+        release_connection(db)
         try:
             with translate_upstream():
                 client = sources.aphc_client()
@@ -62,6 +64,7 @@ def courts_for(db: Session, list_type: str, list_date: date) -> dict:
     key = f"courts:{lt}:{list_date.isoformat()}"
     payload, fetched_at, fresh = sources.cache_get(db, key, allow_stale=True)
     if not fresh:
+        release_connection(db)
         try:
             with translate_upstream():
                 def fetch():
@@ -167,6 +170,7 @@ def sync_court(db: Session, list_type: str, list_date: date, court_no: str, sess
         with sources.aphc_client().session(lt, list_date) as sess:
             return sess.court_list(court_no)
 
+    release_connection(db)
     with translate_upstream():
         parsed = circuit.call(circuit.HCDBS_CAUSE_LIST, fetch)
     return _store(db, lt, list_date, court_no, parsed)

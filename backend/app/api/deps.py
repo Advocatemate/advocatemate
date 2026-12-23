@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.core.errors import Forbidden, Unauthorized
 from app.core.security import decode_access_token
 from app.db.base import utcnow
-from app.db.session import get_db
+from app.db.session import get_db, release_connection
 from app.models import AdvocateProfile, AuthSession, User
 
 bearer = HTTPBearer(auto_error=False)
@@ -68,6 +68,9 @@ def get_current_user(
     assert_access_allowed(db, profile, user=user, session_id=session_id)
     session.last_seen_at = utcnow()
     rate_limit.hit(f"user:{user.id}", get_settings().rate_limit_per_minute, 60)
+    # The endpoint runs as a separate thread-pool job. Holding a connection until it gets a thread can lock up
+    # the API: the threads all wait for connections that belong to requests waiting for a thread.
+    release_connection(db)
     return CurrentUser(user=user, session_id=session_id, profile=profile)
 
 
