@@ -83,3 +83,96 @@ def test_advocate_date_not_offered_returns_empty(client, user_headers):
 def test_overview(client, user_headers):
     r = client.get("/api/v1/cause-list?list_type=D", headers=user_headers)
     assert r.status_code == 200 and r.json()["date_offered_by_source"] and len(r.json()["courts"]) == 2
+
+
+def _age_everything(engine, **age):
+    from datetime import timedelta
+
+    from sqlalchemy import update
+
+    from app.db.base import utcnow
+    from app.models import CauseList, SourceCache
+
+    then = utcnow() - timedelta(**age)
+    with engine.begin() as c:
+        c.execute(update(CauseList).values(fetched_at=then))
+        c.execute(update(SourceCache).values(fetched_at=then, expires_at=then + timedelta(minutes=30)))
+
+
+def _queue(monkeypatch):
+    from app.tasks.jobs import refresh_saved_list
+
+    queued = []
+    monkeypatch.setattr(refresh_saved_list, "apply_async", lambda args, **k: queued.append(args))
+    return queued
+
+
+LIST, OVERVIEW = "/api/v1/cause-list/court/3?list_type=D&date=2026-11-18", "/api/v1/cause-list?list_type=D"
+
+
+def test_saved_lists_are_shown_at_once_and_refreshed_in_the_background(client, user_headers, fake_aphc, engine,
+                                                                       monkeypatch):
+    from app.tasks.jobs import refresh_saved_list
+
+    queued = _queue(monkeypatch)
+    for path in (LIST, OVERVIEW):
+        client.get(path, headers=user_headers)
+    assert queued == []
+    _age_everything(engine, minutes=45)
+    fake_aphc.calls.clear()
+    r = client.get(LIST, headers=user_headers)
+    assert r.json()["total_cases"] == 4 and r.json()["stale"] is False
+    r = client.get(OVERVIEW, headers=user_headers)
+    assert len(r.json()["courts"]) == 2 and r.json()["stale"] is False
+    assert fake_aphc.calls == []  # nobody waited for the court's site
+    assert queued == [("D", "2026-11-18", "3"), ("D", None, None), ("D", "2026-11-18", None)]
+    # The same list asked for twice is fetched once.
+    assert [refresh_saved_list(*a) for a in queued + queued] == ["ok"] * 6
+    assert sorted(c[0] for c in fake_aphc.calls) == ["court_list", "courts", "dates"]
+    queued.clear()
+    client.get(LIST, headers=user_headers)
+    client.get(OVERVIEW, headers=user_headers)
+    assert queued == []
+
+
+def test_old_saved_lists_are_marked_or_fetched_again(client, user_headers, fake_aphc, engine, monkeypatch):
+    queued = _queue(monkeypatch)
+    for path in (LIST, OVERVIEW):
+        client.get(path, headers=user_headers)
+    _age_everything(engine, hours=3)
+    fake_aphc.calls.clear()
+    assert client.get(LIST, headers=user_headers).json()["stale"] is True and fake_aphc.calls == []
+    client.get(OVERVIEW, headers=user_headers)  # dates older than 2 hours: wait for the court's site
+    assert sorted(c[0] for c in fake_aphc.calls) == ["courts", "dates"]
+    assert queued == [("D", "2026-11-18", "3")]
+    fake_aphc.calls.clear()
+    assert client.get(LIST + "&refresh=true", headers=user_headers).json()["stale"] is False
+    assert [c[0] for c in fake_aphc.calls] == ["court_list"]  # pull-to-refresh always asks the court
+    _age_everything(engine, hours=13)
+    fake_aphc.calls.clear()
+    client.get(LIST, headers=user_headers)
+    assert [c[0] for c in fake_aphc.calls] == ["court_list"]
+
+
+def test_saved_list_is_shown_even_when_the_refresh_cannot_be_queued(client, user_headers, engine, monkeypatch):
+    from app.tasks.jobs import refresh_saved_list
+
+    client.get(LIST, headers=user_headers)
+    _age_everything(engine, minutes=45)
+
+    def down(*a, **k):
+        raise ConnectionError("no redis")
+
+    monkeypatch.setattr(refresh_saved_list, "apply_async", down)
+    assert client.get(LIST, headers=user_headers).status_code == 200
+
+
+def test_list_overviews_are_kept_ready(client, user_headers, fake_aphc, monkeypatch):
+    from app.tasks.jobs import refresh_list_overviews
+
+    queued = _queue(monkeypatch)
+    assert refresh_list_overviews() == {"D": "ok", "W": "ok", "S": "ok"}
+    fake_aphc.calls.clear()
+    for lt in "DWS":
+        assert client.get(f"/api/v1/cause-list?list_type={lt}", headers=user_headers).status_code == 200
+    assert fake_aphc.calls == [] and queued == []

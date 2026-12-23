@@ -169,7 +169,7 @@ def build(db: Session, case: Case, *, user_id: uuid.UUID | None = None, request_
         },
         "unavailable_sections": unavailable,
         "unavailable_note": (
-            "Orders, case history, IA/USR/MP and connected-matter details are not yet retrieved: "
-            "their upstream contract has not been verified (see docs/APHC_INTEGRATION.md)."
+            "Orders, case history, IA/USR/MP and connected-matter details are not available in "
+            "AdvocateMate yet. Please check the High Court website for them."
         ),
     }

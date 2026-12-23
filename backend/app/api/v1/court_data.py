@@ -82,30 +82,31 @@ def passed_over_list(list_date: date | None = Query(None, alias="date"), db: Ses
 
 @router.get("/cause-list/dates", tags=["cause lists"], summary="Dates APHC currently offers for a list type")
 def cause_list_dates(list_type: str = Query("D", description="D, W or S"), db: Session = Depends(get_db)):
-    return cause_lists.available_dates(db, list_type)
+    return cause_lists.available_dates(db, list_type, saved_first=True)
 
 
 @router.get("/cause-list/courts", tags=["cause lists"])
 def cause_list_courts(list_type: str = "D", list_date: date | None = Query(None, alias="date"),
                       db: Session = Depends(get_db)):
-    return cause_lists.courts_for(db, list_type, list_date or _today())
+    return cause_lists.courts_for(db, list_type, list_date or _today(), saved_first=True)
 
 
 @router.get("/cause-list/court/{court_no}", tags=["cause lists"])
 def court_cause_list(court_no: str, list_type: str = "D", list_date: date | None = Query(None, alias="date"),
                      refresh: bool = False, db: Session = Depends(get_db)):
-    return cause_lists.get_court_listing(db, list_type, list_date or _today(), court_no, refresh=refresh)
+    return cause_lists.get_court_listing(db, list_type, list_date or _today(), court_no, refresh=refresh,
+                                         saved_first=True)
 
 
 @router.get("/cause-list", tags=["cause lists"], summary="Overview of a list (dates + courts) for one type/date")
 def cause_list_overview(list_type: str = "D", list_date: date | None = Query(None, alias="date"),
                         db: Session = Depends(get_db)):
-    dates = cause_lists.available_dates(db, list_type)
+    dates = cause_lists.available_dates(db, list_type, saved_first=True)
     chosen = list_date
     if chosen is None:
         chosen = date.fromisoformat(dates["dates"][0]) if dates["dates"] else _today()
     offered = chosen.isoformat() in dates["dates"]
-    courts = cause_lists.courts_for(db, list_type, chosen) if offered else None
+    courts = cause_lists.courts_for(db, list_type, chosen, saved_first=True) if offered else None
     return {"list_type": dates["list_type"], "list_date": chosen, "date_offered_by_source": offered,
             "available_dates": dates["dates"], "courts": courts["courts"] if courts else [],
             "fetched_at": (courts or dates)["fetched_at"], "stale": (courts or dates)["stale"]}

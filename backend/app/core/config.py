@@ -96,6 +96,10 @@ class Settings(BaseSettings):
     lexika_max_calls_per_case: int = 6
 
     cause_list_cache_minutes: int = 30
+    # After that, the app is still shown the saved copy at once while a background job refreshes it (the court's
+    # site takes about 7 s): up to 2 hours for dates/courts, 12 hours for a court's list (marked stale after 2).
+    cause_list_saved_max_minutes: int = 120
+    court_list_saved_max_hours: int = 12
     advocate_lookup_cache_hours: int = 24
     live_board_poll_seconds: int = 10  # the reference refreshes every 5 s; 60 s missed short hearings
     live_board_stale_seconds: int = 180

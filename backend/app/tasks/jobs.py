@@ -87,6 +87,45 @@ def parse_cause_list_pdfs() -> dict | str:
         return e.code
 
 
+@celery_app.task(name="app.tasks.jobs.refresh_saved_list")
+def refresh_saved_list(list_type: str, list_date: str | None = None, court_no: str | None = None) -> str:
+    """Refresh a saved list that was just shown to someone: dates, a date's courts or one court's list.
+    Several people may ask for the same one; it is fetched only if it is still due."""
+    from datetime import date
+
+    d = date.fromisoformat(list_date) if list_date else None
+    try:
+        with db_session() as db:
+            if d and court_no:
+                cause_lists.get_court_listing(db, list_type, d, court_no)
+            elif d:
+                cause_lists.courts_for(db, list_type, d)
+            else:
+                cause_lists.available_dates(db, list_type)
+        return "ok"
+    except AppError as e:
+        logger.warning("saved list refresh failed: %s", e.code)
+        return e.code
+
+
+@celery_app.task(name="app.tasks.jobs.refresh_list_overviews")
+def refresh_list_overviews() -> dict:
+    """Keep the dates and the newest date's courts of each list type ready, so opening them never waits."""
+    from datetime import date
+
+    out = {}
+    for lt in ("D", "W", "S"):
+        try:
+            with db_session() as db:
+                dates = cause_lists.available_dates(db, lt)["dates"]
+                if dates:
+                    cause_lists.courts_for(db, lt, date.fromisoformat(dates[0]))
+            out[lt] = "ok"
+        except AppError as e:
+            out[lt] = e.code
+    return out
+
+
 @celery_app.task(name="app.tasks.jobs.sync_latest_daily_lists")
 def sync_latest_daily_lists() -> dict | str:
     try:

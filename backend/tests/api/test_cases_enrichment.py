@@ -121,3 +121,8 @@ def test_generated_summary_pdf_is_labelled_and_order_pdf_unavailable(client, use
 def test_unknown_case_id(client, user_headers):
     r = client.get("/api/v1/cases/00000000-0000-0000-0000-000000000000", headers=user_headers)
     assert r.status_code == 404
+
+
+def test_case_page_note_is_plain_language(client, user_headers):
+    note = client.get("/api/v1/case-details?case_number=WP/32115/2023", headers=user_headers).json()["unavailable_note"]
+    assert "not available" in note and "upstream" not in note and "docs/" not in note

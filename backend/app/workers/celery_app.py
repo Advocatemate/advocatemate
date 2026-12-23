@@ -24,6 +24,9 @@ celery_app.conf.update(
     task_routes={
         "app.tasks.jobs.run_enrichment_job": {"queue": "enrichment"},
         "app.tasks.jobs.dispatch_enrichment": {"queue": "enrichment"},
+        # Not on "sync": that worker reads the live board every few seconds and must not wait for these.
+        "app.tasks.jobs.refresh_saved_list": {"queue": "enrichment"},
+        "app.tasks.jobs.refresh_list_overviews": {"queue": "enrichment"},
         "app.tasks.jobs.poll_display_board": {"queue": "sync"},
         "app.tasks.jobs.poll_publication_status": {"queue": "sync"},
         "app.tasks.jobs.sync_latest_daily_lists": {"queue": "sync"},
@@ -46,6 +49,10 @@ celery_app.conf.update(
         "poll-publication-status": {
             "task": "app.tasks.jobs.poll_publication_status",
             "schedule": float(s.publication_poll_minutes * 60),
+        },
+        "refresh-list-overviews": {
+            "task": "app.tasks.jobs.refresh_list_overviews",
+            "schedule": crontab(minute=50, hour="6-22"),
         },
         "sync-latest-daily-lists": {
             "task": "app.tasks.jobs.sync_latest_daily_lists",

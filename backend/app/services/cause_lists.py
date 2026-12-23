@@ -35,11 +35,31 @@ def validate_list_type(list_type: str) -> str:
     return lt
 
 
+def _refresh_later(list_type: str, list_date: date | None = None, court_no: str | None = None) -> None:
+    """Have a worker refresh a saved list; without a queue the saved copy is still served."""
+    from app.tasks.jobs import refresh_saved_list
+
+    try:
+        refresh_saved_list.apply_async((list_type, list_date.isoformat() if list_date else None, court_no),
+                                       retry=False, ignore_result=True, expires=600)
+    except Exception:  # noqa: BLE001 - the list on screen matters more than its refresh
+        logger.warning("could not queue a cause-list refresh")
+
+
+def _recent_enough(fetched_at) -> bool:
+    limit = timedelta(minutes=get_settings().cause_list_saved_max_minutes)
+    return fetched_at is not None and utcnow() - as_utc(fetched_at) <= limit
+
+
 # ------------------------------------------------------------------ dates
-def available_dates(db: Session, list_type: str) -> dict:
+def available_dates(db: Session, list_type: str, *, saved_first: bool = False) -> dict:
+    """``saved_first``: show a recent saved copy at once and refresh it in the background."""
     lt = validate_list_type(list_type)
     key = f"dates:{lt}"
     payload, fetched_at, fresh = sources.cache_get(db, key, allow_stale=True)
+    if saved_first and not fresh and payload is not None and _recent_enough(fetched_at):
+        _refresh_later(lt)
+        fresh = True
     if not fresh:
         release_connection(db)
         try:
@@ -59,10 +79,13 @@ def available_dates(db: Session, list_type: str) -> dict:
 
 
 # ------------------------------------------------------------------ courts
-def courts_for(db: Session, list_type: str, list_date: date) -> dict:
+def courts_for(db: Session, list_type: str, list_date: date, *, saved_first: bool = False) -> dict:
     lt = validate_list_type(list_type)
     key = f"courts:{lt}:{list_date.isoformat()}"
     payload, fetched_at, fresh = sources.cache_get(db, key, allow_stale=True)
+    if saved_first and not fresh and payload is not None and _recent_enough(fetched_at):
+        _refresh_later(lt, list_date)
+        fresh = True
     if not fresh:
         release_connection(db)
         try:
@@ -176,7 +199,8 @@ def sync_court(db: Session, list_type: str, list_date: date, court_no: str, sess
     return _store(db, lt, list_date, court_no, parsed)
 
 
-def get_court_listing(db: Session, list_type: str, list_date: date, court_no: str, refresh: bool = False) -> dict:
+def get_court_listing(db: Session, list_type: str, list_date: date, court_no: str, refresh: bool = False, *,
+                      saved_first: bool = False) -> dict:
     lt = validate_list_type(list_type)
     if not court_no.isdigit():
         raise AppError("court_no must be numeric", status_code=422)
@@ -187,6 +211,10 @@ def get_court_listing(db: Session, list_type: str, list_date: date, court_no: st
     age = utcnow() - as_utc(cl.fetched_at) if cl else None
     needs = cl is None or age > ttl or (refresh and age > MIN_FORCED_REFRESH)
     stale = False
+    if (needs and saved_first and not refresh and cl is not None and cl.status == "synced"
+            and age <= timedelta(hours=get_settings().court_list_saved_max_hours)):
+        _refresh_later(lt, list_date, court_no)
+        return with_pdf_check(db, cl, stale=not _recent_enough(cl.fetched_at))
     if needs:
         try:
             cl = sync_court(db, lt, list_date, court_no)
