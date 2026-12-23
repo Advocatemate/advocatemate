@@ -541,6 +541,7 @@ _PublicationStatus _$PublicationStatusFromJson(Map<String, dynamic> json) =>
     _PublicationStatus(
       listDate: json['list_date'] as String,
       fetchedAt: json['fetched_at'] as String?,
+      nextCheckAt: json['next_check_at'] as String?,
       stale: json['stale'] as bool? ?? false,
       summary:
           (json['summary'] as Map<String, dynamic>?)?.map(
@@ -563,6 +564,7 @@ Map<String, dynamic> _$PublicationStatusToJson(_PublicationStatus instance) =>
     <String, dynamic>{
       'list_date': instance.listDate,
       'fetched_at': ?instance.fetchedAt,
+      'next_check_at': ?instance.nextCheckAt,
       'stale': instance.stale,
       'summary': instance.summary,
       'courts': instance.courts.map((e) => e.toJson()).toList(),

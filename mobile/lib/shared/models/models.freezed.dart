@@ -5478,7 +5478,7 @@ as List<String>,
 /// @nodoc
 mixin _$PublicationStatus {
 
- String get listDate; String? get fetchedAt; bool get stale; Map<String, int> get summary; List<PublicationCourt> get courts; CauseListMonitoring? get monitoring;
+ String get listDate; String? get fetchedAt; String? get nextCheckAt; bool get stale; Map<String, int> get summary; List<PublicationCourt> get courts; CauseListMonitoring? get monitoring;
 /// Create a copy of PublicationStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -5492,20 +5492,20 @@ $PublicationStatusCopyWith<PublicationStatus> get copyWith => _$PublicationStatu
 @override
 bool operator ==(Object other) {
   final _this = this as PublicationStatus;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PublicationStatus&&(identical(other.listDate, _this.listDate) || other.listDate == _this.listDate)&&(identical(other.fetchedAt, _this.fetchedAt) || other.fetchedAt == _this.fetchedAt)&&(identical(other.stale, _this.stale) || other.stale == _this.stale)&&const DeepCollectionEquality().equals(other.summary, _this.summary)&&const DeepCollectionEquality().equals(other.courts, _this.courts)&&(identical(other.monitoring, _this.monitoring) || other.monitoring == _this.monitoring));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PublicationStatus&&(identical(other.listDate, _this.listDate) || other.listDate == _this.listDate)&&(identical(other.fetchedAt, _this.fetchedAt) || other.fetchedAt == _this.fetchedAt)&&(identical(other.nextCheckAt, _this.nextCheckAt) || other.nextCheckAt == _this.nextCheckAt)&&(identical(other.stale, _this.stale) || other.stale == _this.stale)&&const DeepCollectionEquality().equals(other.summary, _this.summary)&&const DeepCollectionEquality().equals(other.courts, _this.courts)&&(identical(other.monitoring, _this.monitoring) || other.monitoring == _this.monitoring));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PublicationStatus;
-  return Object.hash(runtimeType,_this.listDate,_this.fetchedAt,_this.stale,const DeepCollectionEquality().hash(_this.summary),const DeepCollectionEquality().hash(_this.courts),_this.monitoring);
+  return Object.hash(runtimeType,_this.listDate,_this.fetchedAt,_this.nextCheckAt,_this.stale,const DeepCollectionEquality().hash(_this.summary),const DeepCollectionEquality().hash(_this.courts),_this.monitoring);
 }
 
 @override
 String toString() {
   final _this = this as PublicationStatus;
-  return 'PublicationStatus(listDate: ${_this.listDate}, fetchedAt: ${_this.fetchedAt}, stale: ${_this.stale}, summary: ${_this.summary}, courts: ${_this.courts}, monitoring: ${_this.monitoring})';
+  return 'PublicationStatus(listDate: ${_this.listDate}, fetchedAt: ${_this.fetchedAt}, nextCheckAt: ${_this.nextCheckAt}, stale: ${_this.stale}, summary: ${_this.summary}, courts: ${_this.courts}, monitoring: ${_this.monitoring})';
 }
 
 
@@ -5516,7 +5516,7 @@ abstract mixin class $PublicationStatusCopyWith<$Res>  {
   factory $PublicationStatusCopyWith(PublicationStatus value, $Res Function(PublicationStatus) _then) = _$PublicationStatusCopyWithImpl;
 @useResult
 $Res call({
- String listDate, String? fetchedAt, bool stale, Map<String, int> summary, List<PublicationCourt> courts, CauseListMonitoring? monitoring
+ String listDate, String? fetchedAt, String? nextCheckAt, bool stale, Map<String, int> summary, List<PublicationCourt> courts, CauseListMonitoring? monitoring
 });
 
 
@@ -5533,10 +5533,11 @@ class _$PublicationStatusCopyWithImpl<$Res>
 
 /// Create a copy of PublicationStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? listDate = null,Object? fetchedAt = freezed,Object? stale = null,Object? summary = null,Object? courts = null,Object? monitoring = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? listDate = null,Object? fetchedAt = freezed,Object? nextCheckAt = freezed,Object? stale = null,Object? summary = null,Object? courts = null,Object? monitoring = freezed,}) {
   return _then(PublicationStatus(
 listDate: null == listDate ? _self.listDate : listDate // ignore: cast_nullable_to_non_nullable
 as String,fetchedAt: freezed == fetchedAt ? _self.fetchedAt : fetchedAt // ignore: cast_nullable_to_non_nullable
+as String?,nextCheckAt: freezed == nextCheckAt ? _self.nextCheckAt : nextCheckAt // ignore: cast_nullable_to_non_nullable
 as String?,stale: null == stale ? _self.stale : stale // ignore: cast_nullable_to_non_nullable
 as bool,summary: null == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
 as Map<String, int>,courts: null == courts ? _self.courts : courts // ignore: cast_nullable_to_non_nullable
@@ -5638,10 +5639,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String listDate,  String? fetchedAt,  String? nextCheckAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PublicationStatus() when $default != null:
-return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
+return $default(_that.listDate,_that.fetchedAt,_that.nextCheckAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
   return orElse();
 
 }
@@ -5659,10 +5660,10 @@ return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String listDate,  String? fetchedAt,  String? nextCheckAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)  $default,) {final _that = this;
 switch (_that) {
 case _PublicationStatus():
-return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
+return $default(_that.listDate,_that.fetchedAt,_that.nextCheckAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -5679,10 +5680,10 @@ return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String listDate,  String? fetchedAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String listDate,  String? fetchedAt,  String? nextCheckAt,  bool stale,  Map<String, int> summary,  List<PublicationCourt> courts,  CauseListMonitoring? monitoring)?  $default,) {final _that = this;
 switch (_that) {
 case _PublicationStatus() when $default != null:
-return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
+return $default(_that.listDate,_that.fetchedAt,_that.nextCheckAt,_that.stale,_that.summary,_that.courts,_that.monitoring);case _:
   return null;
 
 }
@@ -5694,11 +5695,12 @@ return $default(_that.listDate,_that.fetchedAt,_that.stale,_that.summary,_that.c
 @JsonSerializable()
 
 class _PublicationStatus implements PublicationStatus {
-  const _PublicationStatus({required this.listDate, this.fetchedAt, this.stale = false,  Map<String, int> summary = const {},  List<PublicationCourt> courts = const [], this.monitoring}): _summary = summary,_courts = courts;
+  const _PublicationStatus({required this.listDate, this.fetchedAt, this.nextCheckAt, this.stale = false,  Map<String, int> summary = const {},  List<PublicationCourt> courts = const [], this.monitoring}): _summary = summary,_courts = courts;
   factory _PublicationStatus.fromJson(Map<String, dynamic> json) => _$PublicationStatusFromJson(json);
 
 @override final  String listDate;
 @override final  String? fetchedAt;
+@override final  String? nextCheckAt;
 @override@JsonKey() final  bool stale;
  final  Map<String, int> _summary;
 @override@JsonKey() Map<String, int> get summary {
@@ -5729,18 +5731,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PublicationStatus&&(identical(other.listDate, listDate) || other.listDate == listDate)&&(identical(other.fetchedAt, fetchedAt) || other.fetchedAt == fetchedAt)&&(identical(other.stale, stale) || other.stale == stale)&&const DeepCollectionEquality().equals(other.summary, _summary)&&const DeepCollectionEquality().equals(other.courts, _courts)&&(identical(other.monitoring, monitoring) || other.monitoring == monitoring));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PublicationStatus&&(identical(other.listDate, listDate) || other.listDate == listDate)&&(identical(other.fetchedAt, fetchedAt) || other.fetchedAt == fetchedAt)&&(identical(other.nextCheckAt, nextCheckAt) || other.nextCheckAt == nextCheckAt)&&(identical(other.stale, stale) || other.stale == stale)&&const DeepCollectionEquality().equals(other.summary, _summary)&&const DeepCollectionEquality().equals(other.courts, _courts)&&(identical(other.monitoring, monitoring) || other.monitoring == monitoring));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,listDate,fetchedAt,stale,const DeepCollectionEquality().hash(_summary),const DeepCollectionEquality().hash(_courts),monitoring);
+    return Object.hash(runtimeType,listDate,fetchedAt,nextCheckAt,stale,const DeepCollectionEquality().hash(_summary),const DeepCollectionEquality().hash(_courts),monitoring);
 }
 
 @override
 String toString() {
-    return 'PublicationStatus(listDate: $listDate, fetchedAt: $fetchedAt, stale: $stale, summary: $summary, courts: $courts, monitoring: $monitoring)';
+    return 'PublicationStatus(listDate: $listDate, fetchedAt: $fetchedAt, nextCheckAt: $nextCheckAt, stale: $stale, summary: $summary, courts: $courts, monitoring: $monitoring)';
 }
 
 
@@ -5751,7 +5753,7 @@ abstract mixin class _$PublicationStatusCopyWith<$Res> implements $PublicationSt
   factory _$PublicationStatusCopyWith(_PublicationStatus value, $Res Function(_PublicationStatus) _then) = __$PublicationStatusCopyWithImpl;
 @override @useResult
 $Res call({
- String listDate, String? fetchedAt, bool stale, Map<String, int> summary, List<PublicationCourt> courts, CauseListMonitoring? monitoring
+ String listDate, String? fetchedAt, String? nextCheckAt, bool stale, Map<String, int> summary, List<PublicationCourt> courts, CauseListMonitoring? monitoring
 });
 
 
@@ -5768,10 +5770,11 @@ class __$PublicationStatusCopyWithImpl<$Res>
 
 /// Create a copy of PublicationStatus
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? listDate = null,Object? fetchedAt = freezed,Object? stale = null,Object? summary = null,Object? courts = null,Object? monitoring = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? listDate = null,Object? fetchedAt = freezed,Object? nextCheckAt = freezed,Object? stale = null,Object? summary = null,Object? courts = null,Object? monitoring = freezed,}) {
   return _then(_PublicationStatus(
 listDate: null == listDate ? _self.listDate : listDate // ignore: cast_nullable_to_non_nullable
 as String,fetchedAt: freezed == fetchedAt ? _self.fetchedAt : fetchedAt // ignore: cast_nullable_to_non_nullable
+as String?,nextCheckAt: freezed == nextCheckAt ? _self.nextCheckAt : nextCheckAt // ignore: cast_nullable_to_non_nullable
 as String?,stale: null == stale ? _self.stale : stale // ignore: cast_nullable_to_non_nullable
 as bool,summary: null == summary ? _self._summary : summary // ignore: cast_nullable_to_non_nullable
 as Map<String, int>,courts: null == courts ? _self._courts : courts // ignore: cast_nullable_to_non_nullable

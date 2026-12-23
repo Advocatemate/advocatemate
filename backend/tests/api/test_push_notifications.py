@@ -216,6 +216,28 @@ def test_possible_matter_clash_once(client, user_headers, push):
     assert clash[0]["data"]["deep_link"] == "advocatemate://live"
 
 
+def test_clash_warns_from_five_items_ahead_and_at_each_step(client, user_headers, push):
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    _link(court="3", item="20")
+    assert client.post("/api/v1/custom-alerts", headers=user_headers,
+                       json={"court_no": "5", "item_no": "20", "label": "Bail"}).status_code == 201
+
+    def clashes(now):
+        push.sent.clear()
+        with db_session() as db:
+            matter_progress.check_board(db, [_row(court="3", current=f"D-{now}"), _row(court="5", current="D-19")])
+        return [m for m in push.sent if m["data"]["category"] == "matter_clash"]
+
+    assert clashes(13) == []  # 6 items ahead
+    first = clashes(14)
+    assert len(first) == 1 and "5 items ahead" in first[0]["body"] and "Both are within 5 items." in first[0]["body"]
+    assert clashes(14) == []
+    later = [clashes(n) for n in (15, 16, 17, 18, 19, 20)]
+    assert [len(x) for x in later] == [1, 1, 1, 1, 0, 0]  # 4, 3, 2 and 1 ahead: five notices in all
+    assert "Both are next or being heard now." in later[3][0]["body"]
+    assert {x[0]["tag"] for x in later[:4]} == {first[0]["tag"]}  # each replaces the last on the phone
+
+
 def test_clash_between_two_advocates_names_both(client, user_headers, push):
     _device(client, user_headers, "one-phone-fcm-token-0001")
     _favourite(user_headers, client, "22222", "ADVOCATE B")

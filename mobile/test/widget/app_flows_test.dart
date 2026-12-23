@@ -280,7 +280,8 @@ void main() {
     expect(find.byKey(const Key('enrichment-completed')), findsOneWidget);
     expect(find.text('The District Collector.,'), findsOneWidget);
     expect(find.text('ADVOCATE ONE'), findsOneWidget);
-    expect(find.text('Official order PDFs are not available yet.'), findsOneWidget);
+    expect(find.byKey(const Key('additionalCaseDetails')), findsOneWidget);
+    expect(find.text('Complete Order History'), findsOneWidget);
   });
 
   testWidgets('live board current vs stale', (tester) async {

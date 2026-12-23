@@ -19,6 +19,7 @@ from app.services import (
     cause_lists,
     enrichment,
     live_board,
+    official_details,
     passed_over,
     pdfs,
     search,
@@ -167,6 +168,13 @@ def case_refresh(case_id: uuid.UUID, current: CurrentUser = Depends(get_current_
     case = get_case_or_404(db, case_id)
     enrichment.request_enrichment(db, case, user_id=current.id, force=True)
     return enrichment.status_payload(db, case)
+
+
+@router.post("/cases/{case_id}/official-details", tags=["cases"],
+             summary="Additional case details from the court (prayer, filings, connected cases, lower court, orders)")
+def case_official_details(case_id: uuid.UUID, refresh: bool = False,
+                          current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+    return official_details.load(db, get_case_or_404(db, case_id), refresh=refresh, user_id=current.id)
 
 
 @router.get("/cases/{case_id}/pdf", tags=["pdf"], response_class=FileResponse,

@@ -95,6 +95,12 @@ class CourtRepository {
   Future<EnrichmentStatus> requestRefresh(String caseId) async =>
       EnrichmentStatus.fromJson(await _api.post('/cases/$caseId/refresh'));
 
+  /// Prayer, filings, connected cases, lower court and orders, read by the server from the court's case page.
+  Future<Loaded<OfficialDetails>> officialDetails(String caseId, {bool refresh = false}) => _cached(
+      'official:$caseId',
+      () => _api.post('/cases/$caseId/official-details', query: {if (refresh) 'refresh': 'true'}),
+      OfficialDetails.fromJson);
+
   // ------------------------------------------------------------------ search
   Future<SearchResponse> search({String? q, String? caseType, int? year, String? party, String? advocate}) async =>
       SearchResponse.fromJson(await _api.get('/search/cases', query: {

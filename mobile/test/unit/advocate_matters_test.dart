@@ -133,6 +133,16 @@ void main() {
     test('today stays the hearing date while courts sit, even when tomorrow is published', () {
       expect(resolveHearingDate(now: sat, published: '2026-12-14', sittingToday: true), '2026-12-12');
     });
+    test('after 16:15 IST the date moves to the next published lists, whatever the board still shows', () {
+      DateTime ist(int h, int m) => DateTime.utc(2026, 12, 22, h, m).subtract(const Duration(hours: 5, minutes: 30));
+      expect(courtDayOver(ist(16, 14)), isFalse);
+      expect(courtDayOver(ist(16, 15)), isTrue);
+      String? at(DateTime now, String published) =>
+          resolveHearingDate(now: now.toLocal(), published: published, sittingToday: true);
+      expect(at(ist(16, 14), '2026-12-23'), '2026-12-22');
+      expect(at(ist(16, 15), '2026-12-23'), '2026-12-23');
+      expect(at(ist(17, 0), '2026-12-22'), '2026-12-22'); // the next lists are not out yet: never assumed
+    });
     test('waits for the board before moving to a later date', () {
       expect(resolveHearingDate(now: sat, published: '2026-12-14'), isNull);
     });

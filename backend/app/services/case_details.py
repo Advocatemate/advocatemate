@@ -19,11 +19,34 @@ from app.models import (
     LexikaCaseParty,
     LexikaCaseVakalathMapping,
 )
-from app.services import enrichment
+from app.services import enrichment, official_details
 
 
 def _drop_empty(d: dict) -> dict:
     return {k: v for k, v in d.items() if v not in (None, "", [], {})}
+
+
+def _fill_from_official(o: dict, identity: dict, information: dict, parties: dict, advocates: dict) -> None:
+    """Add what the court's own case page says wherever the case-status source left a gap; never replaces it."""
+    for k, v in _drop_empty({"main_number": o.get("case_number"), "sr_number": o.get("source_case_number"),
+                             "cino": o.get("cino")}).items():
+        identity.setdefault(k, v)
+    for k, v in (o.get("information") or {}).items():
+        information.setdefault(k, v)
+    if parties.get("summary_source") == "cause_list" and (o.get("petitioner") or o.get("respondent")):
+        for k in ("petitioner_summary", "respondent_summary", "summary_source"):
+            parties.pop(k, None)
+    for k in ("petitioner", "respondent"):
+        if o.get(k):
+            parties.setdefault(f"{k}_summary", o[k])
+        if o.get(f"{k}_advocate"):
+            advocates.setdefault(f"{k}_advocate", o[f"{k}_advocate"])
+    for k in ("petitioners", "respondents"):
+        if o.get(k) and not parties.get(k):
+            parties[k] = [_drop_empty({"party_no": p.get("party_no"), "name": p.get("name"),
+                                       "description": p.get("address")}) for p in o[k]]
+    if o.get("vakalath") and not advocates.get("vakalath"):
+        advocates["vakalath"] = o["vakalath"]
 
 
 def build(db: Session, case: Case, *, user_id: uuid.UUID | None = None, request_enrichment: bool = True) -> dict:
@@ -144,9 +167,12 @@ def build(db: Session, case: Case, *, user_id: uuid.UUID | None = None, request_
     if links:
         advocates["listed_for_advocate_codes"] = sorted({link.advocate_code for link in links})
 
-    unavailable = [
+    official = official_details.saved(db, case.id)
+    if official is not None:
+        _fill_from_official(official.details, identity, information, parties, advocates)
+    # Until they have been loaded (POST /cases/{id}/official-details; app versions before 1.0.10 do not ask).
+    unavailable = [] if official is not None else [
         "orders",
-        "case_history",
         "connected_matters",
         "lower_court_details",
         "ia_details",
@@ -168,8 +194,8 @@ def build(db: Session, case: Case, *, user_id: uuid.UUID | None = None, request_
             "sections": row.sections if row else {},
         },
         "unavailable_sections": unavailable,
-        "unavailable_note": (
-            "Orders, case history, IA/USR/MP and connected-matter details are not available in "
-            "AdvocateMate yet. Please check the High Court website for them."
+        "unavailable_note": None if official is not None else (
+            "Orders, filings, connected cases and lower-court details are not available here yet. "
+            "They load when the case is opened in the latest version of the app."
         ),
     }

@@ -16,8 +16,8 @@ Steps (each sent once per matter per day): 10, 5, 3 and 2 items ahead, then when
 item. There is no "1 item ahead" step. On the device each new step replaces the last (same push tag);
 "Case Completed" (notifications.cases_completed) replaces the final one. "Session started" is sent once
 per court per day to every user following a matter in that court, when the board first shows the court
-in session. A "Possible Matter Clash" is sent when two followed matters in different courts are both next
-or being heard at the same time.
+in session. A "Possible Matter Clash" is sent when two followed matters in different courts are both within 5
+items, and again as the farther one comes to 4, 3, 2 and then 1 or none ahead: up to five notices per clash.
 """
 
 from __future__ import annotations
@@ -52,6 +52,7 @@ logger = logging.getLogger(__name__)
 
 TRACKED_PREFIXES = {"D", "S"}
 _ROLE_RANK = {"own": 0, "favourite": 1, "saved": 2, "alert": 3}
+CLASH_WITHIN = 5  # items ahead
 COURT_STARTED_WINDOW = timedelta(minutes=10)
 
 
@@ -169,6 +170,12 @@ def _message(f: Followed, stage: str, ahead: int) -> tuple[str, str, str]:
     return "case_progress", title, f"{items} ahead of your case." + (f" {f.case_text}" if f.case_text else "")
 
 
+def _clash_label(f: Followed, now_text: str, ahead: int) -> str:
+    case = f", {f.case_text}" if f.case_text and f.role != "alert" else ""
+    away = f", {ahead} items ahead" if ahead > 1 else ""
+    return f"Court {f.court_no} Item {f.item_no} ({f.who()}{case}) - board at {now_text}{away}"
+
+
 def _first_seen_today(db: Session, list_date: date) -> dict[str, datetime]:
     """Court -> when the board first showed it calling an item today."""
     rows = db.execute(select(BoardItemObservation.court_no, func.min(BoardItemObservation.first_current_at))
@@ -239,7 +246,7 @@ def check_board(db: Session, rows, observed_at: datetime | None = None) -> int:
             ):
                 sent += 1
 
-        near: list[tuple[Followed, str]] = []
+        near: list[tuple[Followed, str, int]] = []
         for f in ordered:
             if f.court_no not in board:
                 continue
@@ -249,8 +256,8 @@ def check_board(db: Session, rows, observed_at: datetime | None = None) -> int:
                 continue
             reached = ahead == 0 and current is not None and main_item(current[1]) == f.item_no
             now_text = f"{current[0]}-{current[1]}" if current else ""
-            if reached or ahead <= 1:
-                near.append((f, now_text))
+            if ahead <= CLASH_WITHIN:
+                near.append((f, now_text, ahead))
             if f.role == "alert":
                 continue  # custom alerts send their own progress notices
             stage = stage_for(ahead, reached)
@@ -269,27 +276,25 @@ def check_board(db: Session, rows, observed_at: datetime | None = None) -> int:
             ):
                 sent += 1
 
-        # Possible clash: two followed matters in different courts both next / being heard right now. Every
-        # matter counts (two advocates at one item are two matters), identified by advocate and case.
+        # Possible clash: two followed matters in different courts both close now. Every matter counts (two
+        # advocates at one item are two matters), identified by advocate and case.
         near.sort(key=lambda x: (x[0].court_no, x[0].item_no, x[0].identity))
-        for i, (a, a_now) in enumerate(near):
-            for b, b_now in near[i + 1:]:
+        for i, (a, a_now, a_ahead) in enumerate(near):
+            for b, b_now, b_ahead in near[i + 1:]:
                 if a.court_no == b.court_no:
                     continue
-
-                def label(f: Followed) -> str:
-                    case = f", {f.case_text}" if f.case_text and f.role != "alert" else ""
-                    return f"Court {f.court_no} Item {f.item_no} ({f.who()}{case})"
-
-                body = (f"{label(a)} - board at {a_now}; {label(b)} - board at {b_now}. "
-                        "Both are next or being heard now.")
+                # Both are at least this close; one notice for each of 5, 4, 3, 2 and 1-or-none.
+                step = max(a_ahead, b_ahead, 1)
+                body = f"{_clash_label(a, a_now, a_ahead)}; {_clash_label(b, b_now, b_ahead)}. " + (
+                    "Both are next or being heard now." if step == 1 else f"Both are within {step} items.")
                 pair = sorted([f"{a.court_no}:{a.prefix}-{a.item_no}:{a.identity}",
                                f"{b.court_no}:{b.prefix}-{b.item_no}:{b.identity}"])
                 if notifications.notify(
                     db, user_id, category="matter_clash", title="Possible Matter Clash", body=body,
-                    dedupe_key=f"clash:{d.isoformat()}:{pair[0]}:{pair[1]}"[:160], deep_link="advocatemate://live",
-                    data={"matters": pair, "board": {a.court_no: a_now, b.court_no: b_now}},
-                    push_tag=f"clash:{d.isoformat()}",
+                    dedupe_key=f"clash:{d.isoformat()}:{step}:{pair[0]}:{pair[1]}", deep_link="advocatemate://live",
+                    data={"matters": pair, "within": step, "board": {a.court_no: a_now, b.court_no: b_now}},
+                    # each step replaces the same clash's last one; another clash keeps its own notification
+                    push_tag=f"clash:{d.isoformat()}:{pair[0]}:{pair[1]}",
                 ):
                     sent += 1
     return sent

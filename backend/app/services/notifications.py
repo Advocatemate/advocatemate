@@ -199,19 +199,19 @@ def publication_changes(db: Session, list_date: date, changes: list[tuple[str, s
     return count
 
 
-def _name_key(name: str | None) -> str:
+def name_key(name: str | None) -> str:
     return " ".join(re.sub(r"[^A-Z0-9]+", " ", (name or "").upper()).split())
 
 
 def advocate_side(name: str | None, matter: dict) -> str | None:
     """"Petitioner" / "Respondent" when the advocate's name appears on exactly one side of the matter in the
     court's printed list; None when the list is not synced or the name is on both or neither side."""
-    key = _name_key(name)
+    key = name_key(name)
     if not key:
         return None
 
     def on(names) -> bool:
-        return any(key == (n := _name_key(x)) or (len(key) > 5 and key in n) for x in names or [])
+        return any(key == (n := name_key(x)) or (len(key) > 5 and key in n) for x in names or [])
 
     pet, res = on(matter.get("petitioner_advocates")), on(matter.get("respondent_advocates"))
     if pet != res:

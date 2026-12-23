@@ -30,7 +30,9 @@ celery_app.conf.update(
         "app.tasks.jobs.poll_display_board": {"queue": "sync"},
         "app.tasks.jobs.poll_publication_status": {"queue": "sync"},
         "app.tasks.jobs.sync_latest_daily_lists": {"queue": "sync"},
-        "app.tasks.jobs.notify_favourites": {"queue": "sync"},
+        "app.tasks.jobs.notify_favourites": {"queue": "enrichment"},
+        "app.tasks.jobs.sync_uploaded_lists": {"queue": "enrichment"},
+        "app.tasks.jobs.sync_weekly_lists": {"queue": "enrichment"},
     },
     task_acks_late=True,
     worker_prefetch_multiplier=1,
@@ -46,9 +48,11 @@ celery_app.conf.update(
             "task": "app.tasks.jobs.poll_display_board",
             "schedule": float(s.live_board_poll_seconds),
         },
+        # Cause List Monitoring's watcher: one small page a minute; new uploads are read and notified at once.
         "poll-publication-status": {
             "task": "app.tasks.jobs.poll_publication_status",
-            "schedule": float(s.publication_poll_minutes * 60),
+            "schedule": float(s.publication_poll_seconds),
+            "options": {"expires": s.publication_poll_seconds},
         },
         "refresh-list-overviews": {
             "task": "app.tasks.jobs.refresh_list_overviews",
@@ -63,10 +67,14 @@ celery_app.conf.update(
             "task": "app.tasks.jobs.parse_cause_list_pdfs",
             "schedule": crontab(minute="5,35", hour="6-22"),
         },
-        # Hourly while lists are published (after each court-list sync at :15), so new matters are reported
-        # soon after APHC publishes them; each matter is notified once.
-        "notify-favourites": {"task": "app.tasks.jobs.notify_favourites",
-                              "schedule": crontab(minute=40, hour="6-9,17-22")},
+        # The regular check behind the watcher: every 5 minutes while lists are published (from 16:00), every 15
+        # before that. Each matter is notified once.
+        "check-matters-active": {"task": "app.tasks.jobs.notify_favourites",
+                                 "schedule": crontab(minute="*/5", hour="16-23"), "options": {"expires": 240}},
+        "check-matters": {"task": "app.tasks.jobs.notify_favourites",
+                          "schedule": crontab(minute="*/15", hour="0-15"), "options": {"expires": 240}},
+        "sync-weekly-lists": {"task": "app.tasks.jobs.sync_weekly_lists",
+                              "schedule": crontab(minute=20, hour="*/3", day_of_week="sat,sun")},
         "housekeeping": {"task": "app.tasks.jobs.housekeeping", "schedule": crontab(minute=5, hour=3)},
     },
 )

@@ -36,6 +36,7 @@ from app.db.base import Base  # noqa: E402
 from app.db.session import set_engine  # noqa: E402
 from app.integrations import google_identity  # noqa: E402
 from app.integrations.aphc import parsers as aphc_parsers  # noqa: E402
+from app.integrations.aphc.case_details import parse_case_details  # noqa: E402
 from app.integrations.google_identity import GoogleIdentity  # noqa: E402
 from app.integrations.lexika import parsers as lx  # noqa: E402
 from app.integrations.lexika.client import CaseStatusResult  # noqa: E402
@@ -139,6 +140,7 @@ class FakeAphc:
     def __init__(self):
         self.calls = []
         self.fail_with = None
+        self.details_fail_with = None
         self.pdf_bytes = b"%PDF-1.4\n% synthetic test pdf\n%%EOF"
 
     def session(self, list_type, list_date):
@@ -149,6 +151,12 @@ class FakeAphc:
         if self.fail_with:
             raise self.fail_with
         return aphc_parsers.parse_list_dates(fixture_text("hcdbs/dates_D.txt"))
+
+    def case_details(self, identity):
+        self.calls.append(("case_details", identity.slash))
+        if self.details_fail_with:
+            raise self.details_fail_with
+        return parse_case_details(fixture_text("hcdbs/case_details.json"), identity)
 
     def publication_board(self):
         self.calls.append(("board",))

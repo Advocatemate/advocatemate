@@ -12,6 +12,7 @@ import '../../shared/personal_repository.dart';
 import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 import '../favourites/favourites_screen.dart';
+import 'additional_case_details.dart';
 
 typedef CaseKey = ({String? id, String? number});
 
@@ -74,6 +75,7 @@ class _CaseDetailsScreenState extends ConsumerState<CaseDetailsScreen> {
   }
 
   Future<void> _refresh(String caseId) async {
+    unawaited(refreshOfficialDetails(ref, caseId));
     try {
       final s = await ref.read(courtRepositoryProvider).requestRefresh(caseId);
       setState(() {
@@ -92,6 +94,20 @@ class _CaseDetailsScreenState extends ConsumerState<CaseDetailsScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final value = ref.watch(caseDetailsProvider(_key));
+    final caseId = value.value?.data.caseId;
+    var hasOfficial = false;
+    if (caseId != null) {
+      // Loaded as soon as the case opens. When they arrive, the page is read again once: the server also fills
+      // the parties, dates and status from them where the other source had nothing.
+      ref.listen(officialDetailsProvider(caseId), (_, next) {
+        final got = next.value;
+        final page = ref.read(caseDetailsProvider(_key)).value?.data;
+        if (!next.isLoading && got != null && !got.fromCache && page != null && page.unavailableSections.isNotEmpty) {
+          ref.invalidate(caseDetailsProvider(_key));
+        }
+      });
+      hasOfficial = ref.watch(officialDetailsProvider(caseId)).hasValue;
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(value.value?.data.display ?? widget.caseNumber ?? l.caseDetails),
@@ -127,7 +143,9 @@ class _CaseDetailsScreenState extends ConsumerState<CaseDetailsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 FreshnessBanner(loaded),
-                EnrichmentBanner(status: status, onRetry: () => _refresh(d.caseId)),
+                // The court's own page answers for a case the other source does not have.
+                if (!(hasOfficial && (status.state == 'failed' || status.state == 'not_requested')))
+                  EnrichmentBanner(status: status, onRetry: () => _refresh(d.caseId)),
                 Padding(
                   padding: AppLayout.page(context, top: AppSpacing.md),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _sections(context, d)),
@@ -148,7 +166,7 @@ class _CaseDetailsScreenState extends ConsumerState<CaseDetailsScreen> {
     Widget kv(Map<String, dynamic> m, {Set<String> skip = const {}}) => Column(children: [
           for (final e in m.entries)
             if (!skip.contains(e.key) && e.value != null && e.value is! Map && !(e.value is List && (e.value as List).isEmpty))
-              if (e.value is! List || (e.value as List).every((x) => x is! Map)) LabelValue(Fmt.humanise(e.key), fmt(e.key, e.value)),
+              if (e.value is! List || (e.value as List).every((x) => x is! Map)) LabelValue(e.key == 'cino' ? 'CINO' : Fmt.humanise(e.key), fmt(e.key, e.value)),
         ]);
     Widget gap() => const SizedBox(height: AppSpacing.lg);
 
@@ -218,6 +236,8 @@ class _CaseDetailsScreenState extends ConsumerState<CaseDetailsScreen> {
           ),
         ),
       ],
+      gap(),
+      AdditionalCaseDetails(caseData: d),
       if (d.observedListings.isNotEmpty) ...[
         gap(),
         SectionCard(
@@ -239,30 +259,14 @@ class _CaseDetailsScreenState extends ConsumerState<CaseDetailsScreen> {
           ),
         ),
       ],
-      gap(),
-      SectionCard(
-        title: l.additionalInformation,
-        icon: AppIcons.info,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (d.additional['other_source_fields'] is Map)
-              kv(Map<String, dynamic>.from(d.additional['other_source_fields'] as Map)),
-            Text(l.officialOrdersUnavailable, style: Theme.of(context).textTheme.bodySmall),
-            if (d.unavailableNote != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                d.unavailableNote!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.tokens.textTertiary),
-              ),
-            ],
-            if (d.provenance['source'] != null) ...[
-              const SizedBox(height: 8),
-              Text(l.source('${d.provenance['source']}'), style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ],
+      if (d.additional['other_source_fields'] is Map) ...[
+        gap(),
+        SectionCard(
+          title: l.additionalInformation,
+          icon: AppIcons.info,
+          child: kv(Map<String, dynamic>.from(d.additional['other_source_fields'] as Map)),
         ),
-      ),
+      ],
       const SizedBox(height: AppSpacing.xxl),
     ];
   }

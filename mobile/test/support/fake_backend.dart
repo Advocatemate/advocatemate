@@ -256,6 +256,25 @@ FakeBackend standardBackend() {
         'unavailable_note': 'Orders are not yet retrieved.',
       };
   b.on('GET', '/cases/c1', (_) => details(enrichmentPolls >= 1 ? 'completed' : 'pending'));
+  b.on('POST', '/cases/c1/official-details', (_) => {
+        'details': {
+          'case_number': 'WP/11111/2026', 'source_case_number': 'WPSR 22222/2026', 'cino': 'APHC010000012026',
+          'prayer': 'pleased to issue a Writ of Mandamus (sample prayer)',
+          'ia_sr_filings': [],
+          'miscellaneous_petitions': [
+            {'number': 'IA 1/2026', 'filing_date': '2026-10-26', 'advocate_name': 'ADVOCATE ONE', 'paper_type': 'Stay Petition', 'order_text': 'Pending'},
+          ],
+          'usr_filings': [], 'other_filings': [],
+          'connected_cases': [{'case_number': 'WP 11112/2026'}],
+          'lower_court_records': [],
+          'orders': [
+            {'case_number': 'WP 11111/2026', 'order_date': '2026-11-02', 'judge_name': 'SAMPLE JUDGE', 'document_name': 'Court Proceedings',
+              'order_number': '206300111112026_1', 'document_url': 'https://aphc.gov.in/hcorders/2026/206300111112026_1.pdf'},
+          ],
+          'scrutiny': {}, 'historical_judges': ['SAMPLE JUDGE'],
+        },
+        'fetched_at': '2026-11-18T10:00:00Z', 'stale': false,
+      });
   b.on('GET', '/case-details', (_) => details('pending'));
   b.on('GET', '/cases/c1/enrichment-status', (_) {
     enrichmentPolls++;

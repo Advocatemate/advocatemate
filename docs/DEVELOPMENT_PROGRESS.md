@@ -8,11 +8,11 @@ access to `Advocatemate/advocatemate`, and the remote repository is empty.
 |---|---|---|
 | 1 Foundation (monorepo, Flutter, FastAPI, PostgreSQL, Alembic, Redis/Celery, Docker, docs) | ✅ Done | compose file, Dockerfile, migration 0001, docs/ |
 | 2 Backend foundation (models, auth, schemas, errors, logging, security) | ✅ Done | 108 backend tests |
-| 3 APHC source integration | ✅ Done for verified sources; ⛔ case-details JSON blocked | live smoke + E2E (APHC_INTEGRATION.md) |
+| 3 APHC source integration | ✅ Done for verified sources; case-details JSON added 2026-12-23 | live smoke + E2E (APHC_INTEGRATION.md) |
 | 4 Mobile foundation (architecture, theme, navigation, API client, storage, state, widgets) | ✅ Done | flutter analyze clean |
 | 5 Core mobile (splash, login, profile, dashboard, My Cause List) | ✅ Done | widget tests |
 | 6 Cause lists (daily, weekly, supplementary, court-wise, search/filters) | ✅ Done | widget tests |
-| 7 Case management (details, enrichment, parties, vakalath, PDF viewing) | ✅ Done; orders/history ⛔ (no verified source) | backend + widget tests |
+| 7 Case management (details, enrichment, parties, vakalath, PDF viewing) | ✅ Done; orders, filings and connected cases added 2026-12-23 | backend + widget tests |
 | 8 Advanced (live court, favourites, notifications, offline, i18n) | ✅ Done; push ⚠ needs Firebase project | tests |
 | 9 Administration (dashboard, sync, jobs, source health, audit) | ✅ API done; no admin web UI | admin API tests |
 | 10 Testing & security | ✅ automated suites + security review; ⚠ integration tests on device, perf tests, pen test pending | TESTING.md, SECURITY.md |
@@ -30,8 +30,6 @@ access to `Advocatemate/advocatemate`, and the remote repository is empty.
 ## Not available / not done
 | Item | Reason | Needed |
 |---|---|---|
-| Orders, case history, IA/USR/MP, connected matters, lower court | `caseDetails1.jsp` blocks server requests; chatbot ops beyond the 6-call cap unverified | APHC permission/whitelist or official API; approval to extend the call cap |
-| Official per-case order PDFs | same as above | same |
 | Real Google sign-in on devices | no Google Cloud project / OAuth clients yet | Web + Android (debug and release SHA-1) + iOS OAuth clients; `GOOGLE_CLIENT_IDS`, `GOOGLE_SERVER_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID` |
 | Real advocate registry | no authoritative list of advocate codes with registered emails | official registry export + permission; load with `scripts/import_registry.py` |
 | Push notifications on devices | no Firebase project/config | Firebase project, `google-services.json`, `GoogleService-Info.plist`, APNs key, backend service account |

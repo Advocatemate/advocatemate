@@ -21,7 +21,9 @@ from datetime import date
 import httpx
 
 from app.integrations.aphc import parsers
+from app.integrations.aphc.case_details import parse_case_details
 from app.integrations.http import new_client, request
+from app.utils.case_identity import CaseIdentity
 
 CLIENT_VERSION = "1.0"
 LIST_TYPES = {"D": "daily", "W": "weekly", "S": "supplementary"}
@@ -133,6 +135,16 @@ class AphcClient:
     def display_board(self) -> list[parsers.DisplayBoardRow]:
         resp = request(self._c(), "GET", f"{_BASE}/displaytext.jsp")
         return parsers.parse_display_text(resp.text)
+
+    def case_details(self, identity: CaseIdentity) -> dict:
+        """Complete details of one case (prayer, filings, connected cases, lower court, orders)."""
+        resp = request(
+            self._c(),
+            "POST",
+            f"{_BASE}/caseDetails1.jsp?casedet={identity.slash}",
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        return parse_case_details(resp.text, identity)
 
     def session(self, list_type: str, list_date: date) -> HcdbsSession:
         return HcdbsSession(list_type, list_date)

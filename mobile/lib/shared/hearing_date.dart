@@ -11,10 +11,18 @@ final publicationStatusProvider = FutureProvider.autoDispose<Loaded<PublicationS
   (ref) => ref.watch(courtRepositoryProvider).publicationStatus(),
 );
 
+/// The court rises at 16:15 IST (same as the backend's COURT_DAY_END). From then on the lists APHC uploads are
+/// for the next hearing date, and the display board only repeats the day's last items.
+bool courtDayOver(DateTime now) {
+  final ist = now.toUtc().add(const Duration(hours: 5, minutes: 30));
+  return ist.hour * 60 + ist.minute >= 16 * 60 + 15;
+}
+
 /// The hearing date Home follows (tracked matters, favourite advocates, Cause List Monitoring), as on the
 /// reference app: the date APHC is publishing cause lists for. On a day the court is sitting (the display
 /// board shows a court in session today) that day stays the hearing date until the court rises, even when
-/// tomorrow's lists are already being published. Null while still being worked out.
+/// tomorrow's lists are already being published. After 16:15 the date moves on as soon as the next lists are
+/// published, whatever the board still shows. Null while still being worked out.
 String? resolveHearingDate({
   required DateTime now,
   String? published,
@@ -22,6 +30,7 @@ String? resolveHearingDate({
   bool? sittingToday,
 }) {
   final today = Fmt.isoDate(now);
+  if (courtDayOver(now)) sittingToday = false;
   if (sittingToday == true) return today;
   if (published == null) return statusFailed ? today : null;
   if (published.compareTo(today) <= 0) return today;

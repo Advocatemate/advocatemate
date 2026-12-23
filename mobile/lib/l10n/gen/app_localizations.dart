@@ -2162,6 +2162,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Items the courts passed over today.'**
   String get toolPassedOverHint;
+
+  /// No description provided for @additionalCaseDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional Case Details'**
+  String get additionalCaseDetails;
+
+  /// No description provided for @acdPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer'**
+  String get acdPrayer;
+
+  /// No description provided for @acdIaSr.
+  ///
+  /// In en, this message translates to:
+  /// **'IA-SR Filings'**
+  String get acdIaSr;
+
+  /// No description provided for @acdMp.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscellaneous Petitions'**
+  String get acdMp;
+
+  /// No description provided for @acdUsr.
+  ///
+  /// In en, this message translates to:
+  /// **'USR Filings'**
+  String get acdUsr;
+
+  /// No description provided for @acdOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Vakalat and Other Filings'**
+  String get acdOther;
+
+  /// No description provided for @acdConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected Cases'**
+  String get acdConnected;
+
+  /// No description provided for @acdLower.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower-Court Records'**
+  String get acdLower;
+
+  /// No description provided for @acdOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Order History'**
+  String get acdOrders;
+
+  /// No description provided for @acdCino.
+  ///
+  /// In en, this message translates to:
+  /// **'CINO and Source/SR Number'**
+  String get acdCino;
+
+  /// No description provided for @acdScrutiny.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrutiny and Registration Information'**
+  String get acdScrutiny;
+
+  /// No description provided for @acdHistoricalJudges.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical Judges'**
+  String get acdHistoricalJudges;
+
+  /// No description provided for @acdNotProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'Details not provided'**
+  String get acdNotProvided;
+
+  /// No description provided for @acdLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading details from the High Court…'**
+  String get acdLoading;
+
+  /// No description provided for @acdFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The High Court\'s case page could not be read just now.'**
+  String get acdFailed;
+
+  /// No description provided for @acdNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The High Court has no additional details for this case.'**
+  String get acdNotFound;
+
+  /// No description provided for @acdStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved details. The High Court website could not be reached.'**
+  String get acdStale;
+
+  /// No description provided for @acdSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: High Court of Andhra Pradesh (aphc.gov.in)'**
+  String get acdSource;
+
+  /// No description provided for @acdViewOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'View order'**
+  String get acdViewOrder;
+
+  /// No description provided for @acdCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy case details'**
+  String get acdCopy;
+
+  /// No description provided for @acdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Case details copied'**
+  String get acdCopied;
+
+  /// No description provided for @monLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked: {time}'**
+  String monLastSync(String time);
+
+  /// No description provided for @monNextCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Next check: {time}'**
+  String monNextCheck(String time);
 }
 
 class _AppLocalizationsDelegate

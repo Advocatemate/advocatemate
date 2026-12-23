@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -28,6 +29,7 @@ from app.services import (
 from app.services.upstream_errors import translate_upstream
 
 logger = logging.getLogger(__name__)
+IST = ZoneInfo("Asia/Kolkata")
 BOARD_KEY = "live_board:displaytext"
 
 
@@ -105,6 +107,7 @@ def poll_publication_status(db: Session) -> dict:
     finally:
         client.close()
     changes = []
+    uploaded = []  # courts whose list is new or was uploaded again since the last reading
     read_at = utcnow()  # one time for the whole reading: publication_status shows only the latest one
     for r in board.rows:
         row = db.scalar(
@@ -112,12 +115,16 @@ def poll_publication_status(db: Session) -> dict:
                 PublicationStatus.list_date == board.list_date, PublicationStatus.court_no == r.court_no
             )
         )
-        if row is None:
+        is_new = row is None
+        if is_new:
             row = PublicationStatus(list_date=board.list_date, court_no=r.court_no, status=r.status)
             db.add(row)
             changes.append((r.court_no, None, r.status))
         elif row.status != r.status:
             changes.append((r.court_no, row.status, r.status))
+        if r.status == "UPLOADED" and (is_new or row.status != r.status
+                                       or row.uploaded_at_text != r.uploaded_at_text):
+            uploaded.append(r.court_no)
         row.status = r.status
         row.bench_code = r.bench_code
         row.coram = r.coram
@@ -130,7 +137,7 @@ def poll_publication_status(db: Session) -> dict:
         else:
             court.bench_code, court.coram = r.bench_code, r.coram
     db.flush()
-    return {"list_date": board.list_date, "changes": changes}
+    return {"list_date": board.list_date, "changes": changes, "uploaded": uploaded}
 
 
 NOT_SITTING_STATUSES = {"ON LEAVE", "LEAVE", "OD", "NOT SITTING", "NOT APPLICABLE", "N/A", "NA"}
@@ -184,7 +191,23 @@ def cause_list_monitoring(rows) -> dict:
     }
 
 
-def publication_status(db: Session) -> dict:
+def court_day_over(now: datetime | None = None) -> bool:
+    """Whether the court has risen for the day (IST)."""
+    return (now or utcnow()).astimezone(IST).time() >= time.fromisoformat(get_settings().court_day_end)
+
+
+def monitored_date(db: Session, latest: date, now: datetime | None = None) -> date:
+    """The hearing date Cause List Monitoring shows: the newest date APHC is publishing, except that on a court
+    day the day's own lists stay until the court rises, even if the next date's are already going up."""
+    now = now or utcnow()
+    today = now.astimezone(IST).date()
+    if latest > today and not court_day_over(now) and db.scalar(
+            select(PublicationStatus.id).where(PublicationStatus.list_date == today).limit(1)):
+        return today
+    return latest
+
+
+def publication_status(db: Session, now: datetime | None = None) -> dict:
     latest = db.scalar(select(PublicationStatus.list_date).order_by(PublicationStatus.list_date.desc()).limit(1))
     if latest is None:
         try:
@@ -192,18 +215,23 @@ def publication_status(db: Session) -> dict:
         except AppError as e:
             raise ServiceUnavailable("Cause-list publication status is not available yet.", code="status_unavailable") from e
         latest = db.scalar(select(PublicationStatus.list_date).order_by(PublicationStatus.list_date.desc()).limit(1))
+    last_read = db.scalar(select(func.max(PublicationStatus.fetched_at)))
+    latest = monitored_date(db, latest, now)
     rows = db.scalars(select(PublicationStatus).where(PublicationStatus.list_date == latest)).all()
     fetched = max((as_utc(r.fetched_at) for r in rows), default=None)
     # APHC takes some courts off the board again (e.g. shown IN PROCESS the evening before, gone by morning).
     # Their old rows are kept but are not "observed" any more: count only what the latest reading showed.
     rows = [r for r in rows if fetched - as_utc(r.fetched_at) < timedelta(minutes=1)]
-    stale = fetched is None or utcnow() - fetched > timedelta(minutes=get_settings().publication_poll_minutes * 3)
+    # The board shows one date at a time, so its age is that of the last reading, whichever date it was for.
+    last_read = as_utc(last_read) if last_read else None
+    stale = last_read is None or utcnow() - last_read > timedelta(minutes=get_settings().publication_poll_minutes * 3)
     counts: dict[str, int] = {}
     for r in rows:
         counts[r.status] = counts.get(r.status, 0) + 1
     return {
         "list_date": latest,
-        "fetched_at": fetched,
+        "fetched_at": last_read,
+        "next_check_at": last_read + timedelta(seconds=get_settings().publication_poll_seconds) if last_read else None,
         "stale": stale,
         "summary": counts,
         "courts": sorted(

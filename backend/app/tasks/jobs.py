@@ -8,21 +8,20 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.base import utcnow
 from app.db.session import db_session
 from app.models import (
     AdvocateCaseLink,
     CauseListPdfParse,
-    FavouriteAdvocate,
-    FavouriteCase,
     OtpRecord,
     PassedOverItem,
     PdfDocument,
     RefreshToken,
     SourceCache,
 )
-from app.services import cause_list_pdfs, cause_lists, enrichment, live_board, notifications
+from app.services import cause_list_pdfs, cause_list_watch, cause_lists, enrichment, live_board, notifications
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -70,8 +69,16 @@ def poll_publication_status() -> dict | str:
     try:
         with db_session() as db:
             result = live_board.poll_publication_status(db)
-            notifications.publication_changes(db, result["list_date"], result["changes"])
-            return {"list_date": result["list_date"].isoformat(), "changes": len(result["changes"])}
+            d = result["list_date"]
+            notifications.publication_changes(db, d, result["changes"])
+            waiting = cause_list_watch.note_uploaded(db, d, result["uploaded"])
+        if waiting:  # after the commit, so the other worker finds the courts
+            try:
+                sync_uploaded_lists.apply_async((d.isoformat(),), retry=False, ignore_result=True,
+                                                expires=max(get_settings().publication_poll_seconds, 30))
+            except Exception:  # noqa: BLE001 - the courts stay noted; the next reading queues them again
+                logger.warning("could not queue the uploaded lists")
+        return {"list_date": d.isoformat(), "changes": len(result["changes"]), "uploaded": len(result["uploaded"])}
     except AppError as e:
         logger.warning("publication poll failed: %s", e.code)
         return e.code
@@ -145,44 +152,42 @@ def sync_latest_daily_lists() -> dict | str:
         return e.code
 
 
-@celery_app.task(name="app.tasks.jobs.notify_favourites")
-def notify_favourites() -> dict:
-    """For the next list date: "New matter found" for each matter of favourite advocates and of users' own
-    codes (each matter once per user), and saved cases appearing in synced lists. Fetching the users' own
-    codes also stores their matters for the hearing date, so they are tracked live with the favourites'.
-    """
+@celery_app.task(name="app.tasks.jobs.sync_uploaded_lists")
+def sync_uploaded_lists(list_date: str) -> dict | str:
+    """Read the courts' lists APHC has just uploaded and notify the matters found in them."""
     from datetime import date
 
-    from app.models import AdvocateProfile, CauseList, CauseListItem
-    from app.services import advocates
+    try:
+        return cause_list_watch.sync_uploaded(db_session, date.fromisoformat(list_date))
+    except AppError as e:
+        logger.warning("uploaded list sync failed: %s", e.code)
+        return e.code
 
-    sent = {"advocates": 0, "cases": 0}
-    with db_session() as db:
-        try:
-            dates = cause_lists.available_dates(db, "D")["dates"]
-        except AppError:
-            return sent
-    if not dates:
-        return sent
-    target = date.fromisoformat(dates[0])
-    with db_session() as db:
-        codes = set(db.scalars(select(FavouriteAdvocate.advocate_code)))
-        codes |= set(db.scalars(select(AdvocateProfile.advocate_code).where(AdvocateProfile.advocate_code.is_not(None))))
-    for code in sorted(codes)[:400]:
-        try:
-            with db_session() as db:
-                result = advocates.advocate_cause_list(db, code, target)
-                sent["advocates"] += notifications.new_matters_found(db, code, target, result)
-        except AppError:
-            continue
-    with db_session() as db:
-        rows = db.execute(
-            select(CauseListItem.case_id, CauseList.court_no, CauseListItem.item_no)
-            .join(CauseList).where(CauseList.list_date == target,
-                                   CauseListItem.case_id.in_(select(FavouriteCase.case_id)))).all()
-        for case_id, court_no, item_no in rows:
-            sent["cases"] += notifications.favourite_case_listed(db, case_id, target, court_no, item_no)
-    return sent
+
+@celery_app.task(name="app.tasks.jobs.sync_weekly_lists")
+def sync_weekly_lists() -> dict | str:
+    from datetime import date
+
+    try:
+        with db_session() as db:
+            dates = cause_lists.available_dates(db, "W")["dates"]
+        return cause_lists.sync_all_courts(db_session, "W", date.fromisoformat(dates[0])) if dates else "no_dates"
+    except AppError as e:
+        logger.warning("weekly list sync failed: %s", e.code)
+        return e.code
+
+
+@celery_app.task(name="app.tasks.jobs.notify_favourites")
+def notify_favourites() -> dict | str:
+    """The regular check of every followed advocate's matters and saved cases for the next list date."""
+    with cause_list_watch.lease(db_session, "check_matters") as got:
+        if not got:
+            return "already_running"
+        with db_session() as db:
+            target = cause_list_watch.target_date(db)
+        if target is None:
+            return {"advocates": 0, "cases": 0}
+        return cause_list_watch.check_matters(db_session, target)
 
 
 @celery_app.task(name="app.tasks.jobs.housekeeping")

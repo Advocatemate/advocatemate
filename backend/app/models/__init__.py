@@ -7,7 +7,7 @@ from app.models.admin import (
     SyncEvent,
     UserDailyActivity,
 )
-from app.models.cases import AdvocateCaseLink, Case
+from app.models.cases import AdvocateCaseLink, Case, OfficialCaseDetails
 from app.models.cause_lists import (
     BoardItemObservation,
     CauseList,
@@ -78,6 +78,7 @@ __all__ = [
     "LexikaSafetyCircuit",
     "Notification",
     "NotificationPreference",
+    "OfficialCaseDetails",
     "OtpRecord",
     "PdfDocument",
     "PassedOverItem",

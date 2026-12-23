@@ -1276,4 +1276,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolPassedOverHint => 'Items the courts passed over today.';
+
+  @override
+  String get additionalCaseDetails => 'Additional Case Details';
+
+  @override
+  String get acdPrayer => 'Prayer';
+
+  @override
+  String get acdIaSr => 'IA-SR Filings';
+
+  @override
+  String get acdMp => 'Miscellaneous Petitions';
+
+  @override
+  String get acdUsr => 'USR Filings';
+
+  @override
+  String get acdOther => 'Vakalat and Other Filings';
+
+  @override
+  String get acdConnected => 'Connected Cases';
+
+  @override
+  String get acdLower => 'Lower-Court Records';
+
+  @override
+  String get acdOrders => 'Complete Order History';
+
+  @override
+  String get acdCino => 'CINO and Source/SR Number';
+
+  @override
+  String get acdScrutiny => 'Scrutiny and Registration Information';
+
+  @override
+  String get acdHistoricalJudges => 'Historical Judges';
+
+  @override
+  String get acdNotProvided => 'Details not provided';
+
+  @override
+  String get acdLoading => 'Loading details from the High Court…';
+
+  @override
+  String get acdFailed =>
+      'The High Court\'s case page could not be read just now.';
+
+  @override
+  String get acdNotFound =>
+      'The High Court has no additional details for this case.';
+
+  @override
+  String get acdStale =>
+      'Showing saved details. The High Court website could not be reached.';
+
+  @override
+  String get acdSource => 'Source: High Court of Andhra Pradesh (aphc.gov.in)';
+
+  @override
+  String get acdViewOrder => 'View order';
+
+  @override
+  String get acdCopy => 'Copy case details';
+
+  @override
+  String get acdCopied => 'Case details copied';
+
+  @override
+  String monLastSync(String time) {
+    return 'Last checked: $time';
+  }
+
+  @override
+  String monNextCheck(String time) {
+    return 'Next check: $time';
+  }
 }

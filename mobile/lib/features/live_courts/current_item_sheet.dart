@@ -37,12 +37,27 @@ Future<void> showCurrentItemSheet(BuildContext context, BoardCourt court) => sho
   builder: (_) => _CurrentItemSheet(court: court),
 );
 
-class _CurrentItemSheet extends ConsumerWidget {
+class _CurrentItemSheet extends ConsumerStatefulWidget {
   const _CurrentItemSheet({required this.court});
   final BoardCourt court;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CurrentItemSheet> createState() => _CurrentItemSheetState();
+}
+
+class _CurrentItemSheetState extends ConsumerState<_CurrentItemSheet> {
+  bool _opened = false;
+
+  void _open(ListingItem i) {
+    if (_opened) return;
+    _opened = true;
+    Navigator.pop(context);
+    openCase(context, caseId: i.caseId, caseNumber: i.caseNumber);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final court = widget.court;
     final l = context.l10n;
     final t = Theme.of(context);
     final tk = context.tokens;
@@ -63,6 +78,12 @@ class _CurrentItemSheet extends ConsumerWidget {
         AsyncData(value: Loaded(:final data)) => () {
           final items = runningItems(data, item);
           if (items.isEmpty) return Text(l.liveCurrentNotInList(item), key: const Key('currentItemNotListed'), style: note);
+          // One case only: nothing to choose, so go straight to its details (as on the reference).
+          if (items.length == 1) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _open(items.single);
+            });
+          }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -77,10 +98,7 @@ class _CurrentItemSheet extends ConsumerWidget {
                     respondent: i.respondent,
                     subtitle: [?i.stage, ?i.district].join(' · '),
                     advocates: [...i.petitionerAdvocates, ...i.respondentAdvocates],
-                    onTap: () {
-                      Navigator.pop(context);
-                      openCase(context, caseId: i.caseId, caseNumber: i.caseNumber);
-                    },
+                    onTap: () => _open(i),
                   ),
                 ),
             ],

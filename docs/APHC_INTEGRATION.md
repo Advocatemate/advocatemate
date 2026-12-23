@@ -131,16 +131,16 @@ Live check, 20-11-2026, all 27 published court PDFs: read with 0 failures; 4,340
 (99.9 %); 26 courts fully verified. The 4 differences (court 1) are real: the online list names an advocate
 that the PDF does not.
 
-### 7. Complete case details (`caseDetails1.jsp`) — BLOCKED
-The official cause-list page calls `POST /Hcdbs/caseDetails1.jsp?casedet=WP/11111/2026` from the browser. From
-the backend it returned **404 with the block page** (both raw and URL-encoded identity, with and without
-`X-Requested-With`). No further attempts were made. The response field names are visible in the official page
-JavaScript (`casenum, mainnum, cino, filingdate, registrationdate, pdrstatus, petitioner, respondent, advocate,
-resadv, district, judname, purname, nexthdate, iasrdetails[], usrdetails[], mpdetails[], vakalathdetails[],
-orderdetails[] …`) and the same JS builds order links as
-`https://aphc.gov.in/hcorders/{cino[12:16]}/{orderno}.pdf`. **Because the endpoint cannot be reached, orders,
-IA/USR/MP lists and connected matters are not implemented**; the app labels them "not yet available".
-Unblocking this needs APHC permission/whitelisting (see Approvals).
+### 7. Complete case details (`caseDetails1.jsp`) — VERIFIED (2026-12-23)
+`POST /Hcdbs/caseDetails1.jsp?casedet=WP/11111/2026` returns the case as JSON: prayer, IA-SR filings, miscellaneous
+petitions, vakalat and other filings, connected cases, lower-court records, orders, CINO, scrutiny and judges. The
+404 seen in November no longer occurs with the backend's own client, from the development PC or the live server (a
+POST without `Content-Length`, as plain `curl -X POST` sends, still gets 404).
+* Parser: `app/integrations/aphc/case_details.py`. Order PDFs: `https://aphc.gov.in/hcorders/{cino[12:16]}/{orderno}.pdf`,
+  opened by the phone from the court's site.
+* Read only when a user opens a case (`POST /api/v1/cases/{id}/official-details`), saved for 12 hours, at most 120
+  readings per user per hour. If the court's site fails, the last good copy is shown, marked stale.
+* Own circuit: `aphc_hcdbs_case_details`.
 
 ### 8. Other references in the supplied document
 | Reference | Status |
@@ -162,7 +162,7 @@ Every source has its own circuit (`lexika_safety_circuits` rows: `aphc_hcdbs_cau
 1. **Written permission from the AP High Court (Registrar / IT cell)** for automated, production-scale access to
    Hcdbs and the chatbot, request-rate limits, and attribution requirements. No site terms specific to
    automated access were found; that is not the same as permission.
-2. Access to `caseDetails1.jsp` (or an official case-status/orders API) for orders, IA and connected matters.
+2. Permission covering `caseDetails1.jsp` (orders, IA, connected matters), which is reachable but unpublished.
 3. Whether VC links on the online board may be shown to advocates (currently intentionally excluded).
 
 ## How to re-verify

@@ -307,6 +307,7 @@ abstract class PublicationStatus with _$PublicationStatus {
   const factory PublicationStatus({
     required String listDate,
     String? fetchedAt,
+    String? nextCheckAt, // when the server reads APHC's upload board next
     @Default(false) bool stale,
     @Default({}) Map<String, int> summary,
     @Default([]) List<PublicationCourt> courts,
@@ -371,6 +372,18 @@ extension CaseDetailsX on CaseDetails {
   List<Map<String, dynamic>> get respondents => _list(parties, 'respondents');
   List<Map<String, dynamic>> get vakalath => _list(advocates, 'vakalath');
   List<Map<String, dynamic>> get observedListings => _list(additional, 'observed_listings');
+}
+
+/// "Additional Case Details" from the court's own case page (POST /cases/{id}/official-details).
+class OfficialDetails {
+  const OfficialDetails(this.details);
+  factory OfficialDetails.fromJson(Map<String, dynamic> json) =>
+      OfficialDetails(Map<String, dynamic>.from(json['details'] as Map));
+  final Map<String, dynamic> details;
+
+  String? text(String key) => details[key] as String?;
+  List<Map<String, dynamic>> records(String key) =>
+      [for (final r in (details[key] as List?) ?? const []) Map<String, dynamic>.from(r as Map)];
 }
 
 // ------------------------------------------------------------------ live board

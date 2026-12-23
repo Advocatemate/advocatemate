@@ -103,11 +103,16 @@ class Settings(BaseSettings):
     advocate_lookup_cache_hours: int = 24
     live_board_poll_seconds: int = 10  # the reference refreshes every 5 s; 60 s missed short hearings
     live_board_stale_seconds: int = 180
-    publication_poll_minutes: int = 10
+    publication_poll_seconds: int = 60  # how soon a newly uploaded list is noticed
+    publication_poll_minutes: int = 10  # no reading for three of these: the status is out of date
+    # The court rises at 16:15 IST. Until then the day's own lists are shown; after it, the next hearing
+    # date's lists as APHC uploads them.
+    court_day_end: str = "16:15"
     # Courts the cause-list monitor expects on APHC's upload board: numbers and ranges, e.g. "1-35" or "1-30,33".
     configured_courts: str = "1-35"
 
     enrichment_cache_hours: int = 12
+    official_details_cache_hours: int = 12
     enrichment_max_attempts: int = 3
     enrichment_lease_seconds: int = 180
     enrichment_backoff_base_seconds: int = 60

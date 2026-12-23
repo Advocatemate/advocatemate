@@ -29,7 +29,8 @@ HCDBS_CAUSE_LIST = "aphc_hcdbs_cause_list"
 HCDBS_PUBLICATION = "aphc_hcdbs_online_board"
 HCDBS_DISPLAY = "aphc_hcdbs_display_board"
 HCDBS_PDF = "aphc_hcdbs_pdf"
-ALL_SOURCES = (LEXIKA, HCDBS_CAUSE_LIST, HCDBS_PUBLICATION, HCDBS_DISPLAY, HCDBS_PDF)
+HCDBS_CASE_DETAILS = "aphc_hcdbs_case_details"
+ALL_SOURCES = (LEXIKA, HCDBS_CAUSE_LIST, HCDBS_PUBLICATION, HCDBS_DISPLAY, HCDBS_PDF, HCDBS_CASE_DETAILS)
 
 # Errors that say nothing about upstream health (the source answered correctly).
 _NEUTRAL_CODES = {"not_found", "identity_mismatch"}

@@ -6,7 +6,7 @@ from datetime import date, datetime
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, Timestamps, UUIDPk, utcnow
+from app.db.base import Base, JsonType, Timestamps, UUIDPk, utcnow
 
 
 class Case(UUIDPk, Timestamps, Base):
@@ -43,4 +43,16 @@ class AdvocateCaseLink(UUIDPk, Base):
     application_key: Mapped[str] = mapped_column(String(40), default="", nullable=False)
     application_description: Mapped[str | None] = mapped_column(String(255))
     source: Mapped[str] = mapped_column(String(64), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class OfficialCaseDetails(Base):
+    """The last complete case details the court's site returned for a case (integrations/aphc/case_details.py).
+    Kept when a later refresh fails, so the app can go on showing them."""
+
+    __tablename__ = "official_case_details"
+
+    case_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("cases.id", ondelete="CASCADE"), primary_key=True)
+    details: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    parser_version: Mapped[str] = mapped_column(String(16), nullable=False)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

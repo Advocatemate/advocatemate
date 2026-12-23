@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,7 @@ import '../../shared/widgets/widgets.dart';
 import '../../theme/app_theme.dart';
 
 import '../../shared/hearing_date.dart';
+import '../my_cause_list/my_cause_list_screen.dart' show advocateCauseListProvider;
 import 'favourite_advocates_section.dart';
 
 /// Statuses on APHC's upload board that mean the court is not sitting (same set as the backend).
@@ -41,11 +44,59 @@ CauseListMonitoring monitoringFor(PublicationStatus s) {
 
 /// "Cause List Monitoring": how far today's cause lists are published, court by court, from the APHC upload
 /// board, plus the matters the user tracks.
-class CauseListMonitoringCard extends ConsumerWidget {
-  const CauseListMonitoringCard({super.key});
+///
+/// While Home is on screen it follows the server on its own: the hearing date changes after the court rises,
+/// and the tracked matters are read again when more courts' lists are uploaded.
+class CauseListMonitoringCard extends ConsumerStatefulWidget {
+  const CauseListMonitoringCard({super.key, this.refreshInterval = const Duration(minutes: 1)});
+  final Duration refreshInterval;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CauseListMonitoringCard> createState() => _CauseListMonitoringCardState();
+}
+
+class _CauseListMonitoringCardState extends ConsumerState<CauseListMonitoringCard> with WidgetsBindingObserver {
+  Timer? _timer;
+  bool _visible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(widget.refreshInterval, (_) => _refresh());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.valuesOf(context).enabled; // false on the tabs that are not showing
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _refresh() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (!mounted || !_visible || (state != null && state != AppLifecycleState.resumed)) return;
+    ref.invalidate(publicationStatusProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(publicationStatusProvider, (before, after) {
+      final a = before?.value?.data, b = after.value?.data;
+      if (a == null || b == null || a.listDate != b.listDate) return; // a new date reads its own lists
+      if (monitoringFor(a).uploaded != monitoringFor(b).uploaded) ref.invalidate(advocateCauseListProvider);
+    });
     final l = context.l10n;
     final t = Theme.of(context);
     final tk = context.tokens;
@@ -155,6 +206,17 @@ class CauseListMonitoringCard extends ConsumerWidget {
             ),
           const SizedBox(height: AppSpacing.md),
           body,
+          if (data?.fetchedAt != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              [
+                l.monLastSync(Fmt.timestamp(data!.fetchedAt, locale: context.localeName)),
+                if (data.nextCheckAt != null) l.monNextCheck(Fmt.timestamp(data.nextCheckAt, locale: context.localeName)),
+              ].join('\n'),
+              key: const Key('mon-checked'),
+              style: note,
+            ),
+          ],
         ],
       ),
     );

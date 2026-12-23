@@ -1278,4 +1278,78 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get toolPassedOverHint => 'ఈరోజు కోర్టులు దాటవేసిన అంశాలు.';
+
+  @override
+  String get additionalCaseDetails => 'అదనపు కేసు వివరాలు';
+
+  @override
+  String get acdPrayer => 'ప్రార్థన';
+
+  @override
+  String get acdIaSr => 'IA-SR దాఖలాలు';
+
+  @override
+  String get acdMp => 'ఇతర పిటిషన్లు';
+
+  @override
+  String get acdUsr => 'USR దాఖలాలు';
+
+  @override
+  String get acdOther => 'వకాలత్ మరియు ఇతర దాఖలాలు';
+
+  @override
+  String get acdConnected => 'సంబంధిత కేసులు';
+
+  @override
+  String get acdLower => 'దిగువ కోర్టు రికార్డులు';
+
+  @override
+  String get acdOrders => 'పూర్తి ఉత్తర్వుల చరిత్ర';
+
+  @override
+  String get acdCino => 'CINO మరియు మూల/SR నంబర్';
+
+  @override
+  String get acdScrutiny => 'పరిశీలన మరియు నమోదు సమాచారం';
+
+  @override
+  String get acdHistoricalJudges => 'గత న్యాయమూర్తులు';
+
+  @override
+  String get acdNotProvided => 'వివరాలు ఇవ్వలేదు';
+
+  @override
+  String get acdLoading => 'హైకోర్టు నుండి వివరాలు లోడ్ అవుతున్నాయి…';
+
+  @override
+  String get acdFailed => 'హైకోర్టు కేసు పేజీని ప్రస్తుతం చదవలేకపోయాము.';
+
+  @override
+  String get acdNotFound => 'ఈ కేసుకు హైకోర్టులో అదనపు వివరాలు లేవు.';
+
+  @override
+  String get acdStale =>
+      'సేవ్ చేసిన వివరాలు చూపుతున్నాము. హైకోర్టు వెబ్‌సైట్ అందుబాటులో లేదు.';
+
+  @override
+  String get acdSource => 'మూలం: ఆంధ్రప్రదేశ్ హైకోర్టు (aphc.gov.in)';
+
+  @override
+  String get acdViewOrder => 'ఉత్తర్వు చూడండి';
+
+  @override
+  String get acdCopy => 'కేసు వివరాలు కాపీ చేయండి';
+
+  @override
+  String get acdCopied => 'కేసు వివరాలు కాపీ అయ్యాయి';
+
+  @override
+  String monLastSync(String time) {
+    return 'చివరి తనిఖీ: $time';
+  }
+
+  @override
+  String monNextCheck(String time) {
+    return 'తదుపరి తనిఖీ: $time';
+  }
 }
