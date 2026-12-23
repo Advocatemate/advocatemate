@@ -12,6 +12,8 @@ notification panel and lock screen whether the app is open, in the background or
    * `matter_progress.check_board` – the user's own matters, saved cases and favourite advocates' matters:
      10, 5, 3 and 2 items ahead, then reached ("now being heard"). The board often jumps several items; the
      closest step is then sent with the real distance ("1 item ahead", "next to be called"), never skipped.
+     When the board goes past an item without ever showing it, one **was passed** notice replaces the last step
+     (confirmed on two readings, within 10 minutes of the jump; it says when the court has kept the item back).
      Every notice names the advocate (saved case or custom alert: the followed advocate on the item, else the
      counsel printed in the court's list); **court has started** for a followed matter;
      **Possible Matter Clash** when two followed matters in different courts are both within 5 items, repeated

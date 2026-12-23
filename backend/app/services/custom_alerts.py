@@ -33,7 +33,7 @@ from app.models import (
     PublicationStatus,
 )
 from app.services import notifications
-from app.services.board_progress import parse_current
+from app.services.board_progress import PassedItems, parse_current
 from app.services.passed_over import court_date
 from app.services.progress_steps import distance_text, main_item, main_items_ahead, names_text, stage_for
 
@@ -214,22 +214,27 @@ def check_board(db: Session, rows, list_date: date | None = None) -> int:
         get = (lambda k, r=row: r.get(k)) if isinstance(row, dict) else (lambda k, r=row: getattr(r, k))
         if get("state") == "in_progress":
             board[str(get("court_no"))] = parse_current(get("current_item"))
+    passed_items = PassedItems(db, rows, d)
     sent = 0
     for a in alerts:
         current = board.get(a.court_no)
         main = main_item(a.item_no)
         ahead = main_items_ahead(current, a.list_prefix, a.item_no)
-        if ahead is None:
+        passed = passed_items.text(a.court_no, a.list_prefix, main) if ahead is None else None
+        if ahead is None and passed is None:
             continue
         reached = ahead == 0 and current is not None and main_item(current[1]) == main
-        stage = stage_for(ahead, reached)
+        stage = "passed" if ahead is None else stage_for(ahead, reached)
         if stage is None:
             continue
         key = f"alert:{a.id}:{stage}"
         if db.scalar(select(Notification.id).where(Notification.user_id == a.user_id, Notification.dedupe_key == key)):
             continue  # already sent: no need to look the advocates up on every poll
         where = f"Court {a.court_no} · Item {main}" + (f" · {a.label}" if a.label else "")
-        text = "Your item has been reached" if stage == "reached" else distance_text(ahead)
+        if ahead is None:
+            text = f"Your item {passed}"
+        else:
+            text = "Your item has been reached" if stage == "reached" else distance_text(ahead)
         names = _advocate_names(db, a)
         title, body = (f"Advocate {names}", f"{where}: {text}") if names else (where, text)
         if notifications.notify(

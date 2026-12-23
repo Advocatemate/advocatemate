@@ -75,6 +75,20 @@ def test_alert_notifies_at_10_5_3_2_and_reached_once_each(client, user_headers):
     assert alerts[0]["title"] == "Court 5 · Item 36" and alerts[0]["deep_link"] == "advocatemate://live"
 
 
+def test_alert_says_when_the_board_skipped_the_item(client, user_headers):
+    from app.db.base import utcnow
+    from app.services import board_progress
+
+    client.post("/api/v1/custom-alerts", headers=user_headers, json={"court_no": "5", "item_no": "36"})
+    with db_session() as db:
+        for i, sent in enumerate((0, 1, 0)):
+            rows = [_row(current="D-40")]
+            board_progress.record_board(db, rows, utcnow() + timedelta(seconds=i))
+            assert custom_alerts.check_board(db, rows) == sent
+    n = client.get("/api/v1/notifications", headers=user_headers).json()["items"][0]
+    assert n["title"] == "Court 5 · Item 36" and n["body"].startswith("Your item was passed. The board is now at Item 40")
+
+
 def test_alert_on_a_sub_item_is_reported_with_its_main_item(client, user_headers):
     client.post("/api/v1/custom-alerts", headers=user_headers, json={"court_no": "5", "item_no": "75.1"})
     with db_session() as db:

@@ -32,6 +32,7 @@ _CURRENT_RE = re.compile(r"^([A-Za-z])-(\d{1,4}(?:\.\d{1,3})?)$")
 _MAX_GAP = timedelta(minutes=45)  # longer gaps (lunch, a break) are not part of the court's pace
 _PACE_TRANSITIONS = 10
 _MIN_ITEMS_FOR_PACE = 2
+_PASSED_WINDOW = timedelta(minutes=10)  # an older jump is not news (a matter followed later, a restart)
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,44 @@ def record_board(db: Session, rows, observed_at: datetime | None = None) -> list
                 completed.append(CompletedItem(list_date, court_no, o.list_prefix, o.item_no))
     db.flush()
     return completed
+
+
+class PassedItems:
+    """Items the board went past without ever showing them, for one poll (each court's record is read once)."""
+
+    def __init__(self, db: Session, rows, list_date: date, now: datetime | None = None):
+        self._db, self._date, self._now = db, list_date, as_utc(now or utcnow())
+        self._rows = {str(_field(r, "court_no")): r for r in rows}
+        self._seen: dict[str, list[BoardItemObservation]] = {}
+
+    def text(self, court_no: str, prefix: str, item_no: str) -> str | None:
+        """What to tell the user when the board has just gone past this main item without showing it, else None.
+
+        Sent only once a later item has been seen on two polls (or two later items), so one wrong reading
+        never counts, and only within a few minutes of the jump."""
+        row = self._rows.get(court_no)
+        current = parse_current(_field(row, "current_item")) if row and _field(row, "state") == "in_progress" else None
+        if current is None or current[0] != prefix or not item_no.isdigit():
+            return None
+        target, at = int(item_no), int(float(current[1]))
+        if at <= target:
+            return None
+        if court_no not in self._seen:
+            self._seen[court_no] = list(self._db.scalars(select(BoardItemObservation).where(
+                BoardItemObservation.list_date == self._date, BoardItemObservation.court_no == court_no)))
+        shown = [(int(float(o.item_no)), o) for o in self._seen[court_no] if o.list_prefix == prefix]
+        later = [o for n, o in shown if n > target]
+        if not later or any(n == target for n, _ in shown):
+            return None
+        if self._now - min(as_utc(o.first_current_at) for o in later) > _PASSED_WINDOW:
+            return None
+        if len(later) < 2 and as_utc(later[0].last_current_at) <= as_utc(later[0].first_current_at):
+            return None
+        kept = [*(parse_item_numbers(_field(row, "kept_back")) or []),
+                *(parse_item_numbers(",".join(_field(row, "pending_serials") or [])) or [])]
+        return f"was passed. The board is now at Item {at} and did not show Item {item_no}. " + (
+            "The court has kept it back." if any(k.split(".")[0] == item_no for k in kept)
+            else "It may be called later; please check with the court.")
 
 
 def court_paces(db: Session, list_date: date | None = None) -> dict[str, float]:

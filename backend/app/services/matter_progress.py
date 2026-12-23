@@ -14,6 +14,7 @@ each is notified on its own, so neither is skipped because the other shares its 
 
 Steps (each sent once per matter per day): 10, 5, 3 and 2 items ahead, then when the board reaches the
 item. When the board jumps past a step, the closest step is sent with the real distance (progress_steps).
+If the board goes past an item without showing it, a "was passed" notice is sent (board_progress.PassedItems).
 Every notice names the advocate: the one followed, or for a saved case the counsel printed in the court's list.
 On the device each new step replaces the last (same push tag);
 "Case Completed" (notifications.cases_completed) replaces the final one. "Session started" is sent once
@@ -46,7 +47,7 @@ from app.models import (
     FavouriteCase,
 )
 from app.services import notifications
-from app.services.board_progress import parse_current
+from app.services.board_progress import PassedItems, parse_current
 from app.services.passed_over import court_date
 from app.services.progress_steps import distance_text, main_item, main_items_ahead, names_text, stage_for
 
@@ -159,12 +160,14 @@ def followed_matters(db: Session, list_date: date) -> dict[uuid.UUID, dict[tuple
     return out
 
 
-def _message(f: Followed, stage: str, ahead: int) -> tuple[str, str, str]:
+def _message(f: Followed, stage: str, ahead: int | None, passed: str = "") -> tuple[str, str, str]:
     """(category, title, body) for one progress step. Always the main item: "Item 78", never "78.1"."""
     where = f"Court {f.court_no}, Item {f.item_no}"
     case = f" ({f.case_text})" if f.case_text else ""
     name = f.advocate_text()
     title = f"Advocate {name}" if name else f"Court {f.court_no} · Item {f.item_no}"
+    if stage == "passed":
+        return ("favourite_progress" if f.role == "favourite" else "case_progress"), title, f"{where}{case} {passed}"
     if f.role == "favourite":
         if stage == "reached":
             body = f"Your favourite advocate's case has been reached in {where}{case}. It is now being heard."
@@ -226,6 +229,7 @@ def check_board(db: Session, rows, observed_at: datetime | None = None) -> int:
     started = _sessions_started(db, rows, d, now)
     if not board and not started:
         return 0
+    passed_items = PassedItems(db, rows, d, now)
     sent = 0
     for user_id, matters in followed_matters(db, d).items():
         ordered = sorted(matters.values(), key=lambda f: (_ROLE_RANK[f.role], f.identity))
@@ -259,18 +263,21 @@ def check_board(db: Session, rows, observed_at: datetime | None = None) -> int:
                 continue
             current = board[f.court_no]
             ahead = main_items_ahead(current, f.prefix, f.item_no)
+            passed = None
             if ahead is None:
-                continue
+                passed = passed_items.text(f.court_no, f.prefix, f.item_no) if f.role != "alert" else None
+                if passed is None:
+                    continue
             reached = ahead == 0 and current is not None and main_item(current[1]) == f.item_no
             now_text = f"{current[0]}-{current[1]}" if current else ""
-            if ahead <= CLASH_WITHIN:
+            if ahead is not None and ahead <= CLASH_WITHIN:
                 near.append((f, now_text, ahead))
             if f.role == "alert":
                 continue  # custom alerts send their own progress notices
-            stage = stage_for(ahead, reached)
+            stage = "passed" if ahead is None else stage_for(ahead, reached)
             if stage is None:
                 continue
-            category, title, body = _message(f, stage, ahead)
+            category, title, body = _message(f, stage, ahead, passed or "")
             deep = f"advocatemate://cases/{f.case_id}" if f.case_id else "advocatemate://live"
             data = {"court_no": f.court_no, "item_no": f.item_no, "items": f.items, "list_prefix": f.prefix,
                     "role": f.role, "identity": f.identity, "items_ahead": ahead, "board_now": now_text,

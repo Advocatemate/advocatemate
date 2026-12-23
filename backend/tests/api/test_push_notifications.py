@@ -155,6 +155,48 @@ def test_board_jumps_never_leave_a_matter_without_its_alert(client, user_headers
     assert [m["body"] for m in push.sent] == ["Court 3, Item 90 (WP/22222/2026): next to be called."]
 
 
+def _live(*currents, kept=None, at=None):
+    """The board as the live poll reads it: recorded first, then checked against every followed matter."""
+    with db_session() as db:
+        start = at or utcnow()
+        for i, c in enumerate(currents):
+            now, rows = start + timedelta(seconds=10 * i), [_row(current=c) | {"kept_back": kept}]
+            board_progress.record_board(db, rows, now)
+            matter_progress.check_board(db, rows, now)
+
+
+def test_item_the_board_skipped_is_reported_once_as_passed(client, user_headers, push):
+    """As seen on 23 Dec: 81 -> 88 left "2 items ahead" on the phone for item 84."""
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    _link(item="84")
+    _live("D-81", "D-88")
+    assert [_meta(m)["stage"] for m in push.sent if _meta(m)["stage"] != "session_started"] == ["ahead2"]  # one reading
+    _live("D-88", "D-88", "D-90")
+    last = push.sent[-1]
+    assert [_meta(m)["stage"] for m in push.sent].count("passed") == 1
+    assert (last["title"], last["body"]) == (
+        "Advocate ADVOCATE ONE", "Court 3, Item 84 (WP/11111/2026) was passed. The board is now at Item 88 and did "
+        "not show Item 84. It may be called later; please check with the court.")
+    assert last["tag"] == f"m:{passed_over.court_date().isoformat()}:3:D-84"  # replaces "2 items ahead"
+    _live("D-84")  # the court comes back to it
+    assert _meta(push.sent[-1])["stage"] == "reached"
+
+
+def test_passed_is_not_sent_for_shown_items_or_old_jumps_and_says_when_kept_back(client, user_headers, push):
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    _link(item="10")
+    _link(item="20", case="WP/22222/2026")
+    _live("D-10", "D-15", "D-15")  # 10 was shown
+    start = utcnow()
+    assert "passed" not in [_meta(m)["stage"] for m in push.sent]
+    _live("D-25", "D-25", kept="20", at=start)
+    assert push.sent[-1]["body"].endswith("The court has kept it back.")
+    _link(item="22", case="WP/33333/2026")  # followed only after the board had gone by
+    push.sent.clear()
+    _live("D-26", "D-26", at=start + timedelta(minutes=11))
+    assert "passed" not in [_meta(m)["stage"] for m in push.sent]
+
+
 def test_saved_case_alert_names_the_counsel_in_the_list(client, user_headers, push):
     from app.models import AdvocateProfile, CauseList, CauseListItem, FavouriteCase
 
