@@ -29,10 +29,13 @@ from app.models import (
     DeviceToken,
     FavouriteAdvocate,
     FavouriteCase,
+    LexikaCaseStatusCache,
     LexikaCaseStatusEnrichmentJob,
+    LexikaCaseVakalathMapping,
     Notification,
     NotificationPreference,
 )
+from app.services.progress_steps import names_text
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +183,29 @@ def notify(db: Session, user_id: uuid.UUID, *, category: str, title: str, body: 
 
 
 # ----------------------------------------------------------------- triggers
+def case_advocate_names(db: Session, user_id: uuid.UUID, case_id: uuid.UUID) -> str:
+    """Whose case it is, for this user: their own or favourite advocates on it, else the advocates printed in
+    the latest court list, else those in the saved case status; "" when none is known."""
+    followed = select(AdvocateProfile.advocate_code).where(AdvocateProfile.user_id == user_id).union(
+        select(FavouriteAdvocate.advocate_code).where(FavouriteAdvocate.user_id == user_id))
+    on_case = select(AdvocateCaseLink.advocate_code).where(AdvocateCaseLink.case_id == case_id).union(
+        select(LexikaCaseVakalathMapping.advocate_code).where(LexikaCaseVakalathMapping.case_id == case_id,
+                                                              LexikaCaseVakalathMapping.advocate_code.is_not(None)))
+    names = db.scalars(select(Advocate.name).where(
+        Advocate.advocate_code.in_(followed), Advocate.advocate_code.in_(on_case)).order_by(Advocate.name)).all()
+    if text := names_text(list(names)):
+        return text
+    listed = db.execute(
+        select(CauseListItem.petitioner_advocates, CauseListItem.respondent_advocates)
+        .join(CauseList, CauseList.id == CauseListItem.cause_list_id).where(CauseListItem.case_id == case_id)
+        .order_by(CauseList.list_date.desc(), CauseListItem.sequence).limit(1)).first()
+    if listed and (text := names_text([*(listed[0] or []), *(listed[1] or [])])):
+        return text
+    status = db.execute(select(LexikaCaseStatusCache.petitioner_advocate, LexikaCaseStatusCache.respondent_advocate)
+                        .where(LexikaCaseStatusCache.case_id == case_id)).first()
+    return names_text([n for n in status if n]) if status else ""
+
+
 def enrichment_finished(case_id: uuid.UUID, job_id: uuid.UUID, succeeded: bool) -> None:
     with db_session() as db:
         job = db.get(LexikaCaseStatusEnrichmentJob, job_id)
@@ -187,8 +213,10 @@ def enrichment_finished(case_id: uuid.UUID, job_id: uuid.UUID, succeeded: bool) 
         if not job or not case or not job.requested_by_user_id:
             return
         title = "Case details updated" if succeeded else "Case details could not be updated"
-        body = (f"Latest details for {case.canonical_key} are now available."
-                if succeeded else f"We could not retrieve details for {case.canonical_key}. Showing saved information.")
+        names = case_advocate_names(db, job.requested_by_user_id, case_id)
+        who = f"Advocate {names}: " if names else ""
+        body = (f"{who}Latest details for {case.canonical_key} are now available."
+                if succeeded else f"{who}We could not retrieve details for {case.canonical_key}. Showing saved information.")
         notify(db, job.requested_by_user_id, category="enrichment", title=title, body=body,
                dedupe_key=f"enrich:{job_id}:{job.status}", deep_link=f"advocatemate://cases/{case_id}",
                data={"case_id": str(case_id)})

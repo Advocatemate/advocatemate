@@ -419,3 +419,60 @@ def test_new_matter_found_uses_the_pop_up_channel_for_own_and_favourite(client, 
         assert notifications.new_matters_found(db, "12345", passed_over.court_date(), listing) == 0
     assert {m["data"]["category"] for m in push.sent} == {"case_update", "favourite_advocate"}
     assert {m["channel"] for m in push.sent} == {notifications.LIVE_CHANNEL}
+
+
+def _details_ready(case: str, succeeded: bool = True) -> None:
+    from app.models import AdvocateProfile, LexikaCaseStatusEnrichmentJob
+
+    with db_session() as db:
+        c = get_or_create_case(db, CaseIdentity.parse(case))
+        user_id = db.scalar(select(AdvocateProfile.user_id).where(AdvocateProfile.advocate_code == "12345"))
+        job = LexikaCaseStatusEnrichmentJob(case_id=c.id, status="succeeded" if succeeded else "failed",
+                                            requested_by_user_id=user_id)
+        db.add(job)
+        db.flush()
+        ids = c.id, job.id
+    notifications.enrichment_finished(*ids, succeeded)
+
+
+def test_case_details_notice_names_the_followed_advocate(client, user_headers, push):
+    from app.models import Advocate
+
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    _link(case="WP/11111/2026")
+    _link(code="55555", case="WP/11111/2026")  # on the case, but not followed by this user
+    with db_session() as db:
+        db.add(Advocate(advocate_code="55555", name="NOT FOLLOWED", source="test"))
+        name = db.get(Advocate, "12345").name
+    _details_ready("WP/11111/2026")
+    _details_ready("WP/11111/2026", succeeded=False)
+    assert [(m["title"], m["body"]) for m in push.sent] == [
+        ("Case details updated", f"Advocate {name}: Latest details for WP/11111/2026 are now available."),
+        ("Case details could not be updated", f"Advocate {name}: We could not retrieve details for WP/11111/2026. "
+                                              "Showing saved information.")]
+
+
+def test_case_details_notice_falls_back_to_the_list_then_the_case_status(client, user_headers, push):
+    from app.models import CauseList, CauseListItem, LexikaCaseStatusCache
+
+    _device(client, user_headers, "one-phone-fcm-token-0001")
+    with db_session() as db:
+        case = get_or_create_case(db, CaseIdentity.parse("WP/77777/2026"))
+        db.add(LexikaCaseStatusCache(case_id=case.id, compact_key=case.compact_key, petitioner_advocate="STATUS ADV",
+                                     client_version="t", parser_version="t"))
+    _details_ready("WP/77777/2026")
+    with db_session() as db:
+        case = get_or_create_case(db, CaseIdentity.parse("WP/77777/2026"))
+        for days, who in ((1, "OLD LIST ADV"), (0, "LIST ADV")):
+            cl = CauseList(list_type="D", list_date=passed_over.court_date() - timedelta(days=days), court_no="3",
+                           item_count=1)
+            db.add(cl)
+            db.flush()
+            db.add(CauseListItem(cause_list_id=cl.id, sequence=1, item_no="30", case_id=case.id,
+                                 case_display="WP/77777/2026", petitioner_advocates=[who], respondent_advocates=[]))
+    _details_ready("WP/77777/2026")
+    _details_ready("WP/66666/2026")  # nothing known: no empty "Advocate"
+    assert [m["body"] for m in push.sent] == [
+        "Advocate STATUS ADV: Latest details for WP/77777/2026 are now available.",
+        "Advocate LIST ADV: Latest details for WP/77777/2026 are now available.",
+        "Latest details for WP/66666/2026 are now available."]

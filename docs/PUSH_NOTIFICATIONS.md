@@ -21,7 +21,7 @@ notification panel and lock screen whether the app is open, in the background or
    * Cause List Monitoring (`cause_list_watch`): APHC's upload board is read every minute; a newly uploaded
      court list is read at once and "New matter found" is sent for the followed advocates in it. A full check of
      every followed advocate runs every 5 minutes from 16:00 and every 15 minutes before that.
-   * Other jobs: cause list published, saved case listed, case details ready.
+   * Other jobs: cause list published, saved case listed, case details ready (names the advocate).
 2. **Notification** – `notifications.notify` stores it (history in the app), de-duplicates per user and event
    (`dedupe_key`), checks the user's preference, then sends one FCM multicast to every active device of that
    user only. Invalid tokens are revoked; a temporary refusal by FCM is tried once more.
